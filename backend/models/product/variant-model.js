@@ -1,85 +1,161 @@
 const mongoose = require("mongoose");
+const { Product } = require("./product-model");
+const { generateSKU } = require("../../utils/helpers");
 
-// Attribute schema for each variant
-const productAttributeSchema = new mongoose.Schema({
-  name: { type: String, required: true, index: true }, // e.g. "RAM"
-  value: { type: mongoose.Schema.Types.Mixed, index: true }, // e.g. "16GB", 512, true
-});
+// one purchasable item: one combination of the product's options, with its own sku, price and stock.
+// a product without options has exactly one variant with no optionValues
 
-// Variant schema (specific purchasable version of a product)
 const variantSchema = new mongoose.Schema(
   {
-    product: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Product",
-      required: true,
-      index: true,
-    },
-    sku: { type: String, unique: true },
-    attributes: [productAttributeSchema],
-    needSize: {
-      type: Boolean,
-      required: [true, "need size is required"],
-    },
-    images: [
+    product: { type: mongoose.Schema.Types.ObjectId, ref: "Product", required: [true, "product is required"] },
+    // copied from the product, so ownership checks don't need to load it
+    seller: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+
+    // one value per product option, in the product's option order
+    // e.g. [{ name: "Color", value: "Red" }, { name: "Size", value: "M" }]
+    optionValues: [
       {
-        color: {
-          type: String,
-          required: [true, "color is required"],
-        },
-        price: { type: Number, required: [true, "price is required"] },
-        stock: {
-          type: Number,
-          validate: {
-            validator: function (value) {
-               const variant = this.ownerDocument(); // top-level variant document
-              if (
-                !variant.needSize &&
-                (value === null || value === undefined)
-              ) {
-                return false; // stock is required when needSize is false
-              }
-              return true; // stock is optional when needSize is true
-            },
-            message: "stock is required when needSize is false",
-          },
-        },
-        sizes: [
-          {
-            size: { type: String, required: true },
-            stock: { type: Number, default: 1 },
-          },
-        ],
-        files: [
-          {
-            url: {
-              type: String,
-              required: [true, "image url is required"],
-            },
-            fileId: {
-              type: String,
-              required: [true, "image file-id is required"],
-            },
-            name: {
-              type: String,
-              required: [true, "image name is required"],
-            },
-          },
-        ],
+        _id: false,
+        name: { type: String, required: true, trim: true },
+        value: { type: String, required: true, trim: true },
       },
     ],
-    imagesUploaded: {
-      type: Boolean,
-      default: false,
+    // "Color:Red|Size:M", unique per product so a combination can't be added twice
+    optionKey: { type: String, default: "" },
+
+    sku: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      maxLength: [40, "sku can't exceed 40 characters"],
     },
+
+    price: { type: Number, required: [true, "price is required"], min: [0, "price can't be negative"] },
+    // maximum retail price, the "was" price shown crossed out; must be >= price
+    mrp: {
+      type: Number,
+      min: [0, "mrp can't be negative"],
+      validate: {
+        validator: function (mrp) {
+          return mrp == null || mrp >= this.price;
+        },
+        message: "mrp can't be lower than the price",
+      },
+    },
+    stock: {
+      type: Number,
+      default: 0,
+      min: [0, "stock can't be negative"],
+      validate: { validator: Number.isInteger, message: "stock must be a whole number" },
+    },
+
+    isActive: { type: Boolean, default: true },
   },
   { timestamps: true }
 );
 
-variantSchema.index({ "attributes.name": 1, "attributes.value": 1 });
-variantSchema.index({ "images.price": 1 });
-variantSchema.index({ product: 1, "images.price": 1 });
-variantSchema.index({ imagesUploaded: 1 });
+variantSchema.index({ sku: 1 }, { unique: true });
+variantSchema.index({ product: 1, optionKey: 1 }, { unique: true });
+variantSchema.index({ seller: 1 });
+
+// =========================== VALIDATION ====================================
+
+variantSchema.pre("validate", async function () {
+  if (!this.isNew && !this.isModified("optionValues") && !this.isModified("product")) return;
+
+  const product = await Product.findById(this.product).select("seller brand options").lean();
+  if (!product) {
+    this.invalidate("product", "product not found");
+    return;
+  }
+  this.seller = product.seller;
+
+  // exactly one value for every product option, each one of that option's values.
+  // errors are recorded at the end: assigning optionValues would clear an earlier invalidate()
+  const errors = [];
+  const ordered = [];
+  for (const option of product.options) {
+    const given = this.optionValues.find((item) => item.name.toLowerCase() === option.name.toLowerCase());
+    if (!given) {
+      errors.push(`${option.name} is required`);
+      continue;
+    }
+    const value = option.values.find((item) => item.toLowerCase() === given.value.toLowerCase());
+    if (!value) {
+      errors.push(`${given.value} is not a ${option.name} of this product`);
+      continue;
+    }
+    ordered.push({ name: option.name, value });
+  }
+  if (this.optionValues.length > product.options.length) {
+    errors.push("this variant has options the product doesn't have");
+  }
+
+  if (errors.length) {
+    this.invalidate("optionValues", errors.join(", "));
+    return;
+  }
+
+  this.optionValues = ordered;
+  this.optionKey = ordered.map((item) => `${item.name}:${item.value}`).join("|");
+
+  if (!this.sku) {
+    this.sku = generateSKU({ brand: product.brand, productId: product._id, optionValues: ordered });
+  }
+});
+
+// =========================== PRODUCT SUMMARY ====================================
+
+// recomputes the product's priceRange and inStock from its active variants
+variantSchema.statics.refreshProductSummary = async function (productId) {
+  const [summary] = await this.aggregate([
+    { $match: { product: new mongoose.Types.ObjectId(String(productId)), isActive: true } },
+    {
+      $group: {
+        _id: null,
+        min: { $min: "$price" },
+        max: { $max: "$price" },
+        stock: { $sum: "$stock" },
+      },
+    },
+  ]);
+
+  await Product.updateOne(
+    { _id: productId },
+    summary
+      ? { $set: { priceRange: { min: summary.min, max: summary.max }, inStock: summary.stock > 0 } }
+      : { $unset: { priceRange: 1 }, $set: { inStock: false } }
+  );
+};
+
+variantSchema.post("save", function () {
+  return this.constructor.refreshProductSummary(this.product);
+});
+
+variantSchema.post("deleteOne", { document: true, query: false }, function () {
+  return this.constructor.refreshProductSummary(this.product);
+});
+
+// =========================== STOCK ====================================
+
+// takes qty from stock in one query, so two buyers can never get the last item.
+// returns the updated variant, or null if it's inactive or not enough is left
+variantSchema.statics.takeStock = async function (variantId, qty) {
+  const variant = await this.findOneAndUpdate(
+    { _id: variantId, isActive: true, stock: { $gte: qty } },
+    { $inc: { stock: -qty } },
+    { new: true }
+  );
+  if (variant && variant.stock === 0) await this.refreshProductSummary(variant.product);
+  return variant;
+};
+
+// puts stock back, e.g. when an order is cancelled or a payment fails
+variantSchema.statics.releaseStock = async function (variantId, qty) {
+  const variant = await this.findOneAndUpdate({ _id: variantId }, { $inc: { stock: qty } }, { new: true });
+  if (variant && variant.stock === qty) await this.refreshProductSummary(variant.product);
+  return variant;
+};
 
 const Variant = mongoose.model("Variant", variantSchema);
 

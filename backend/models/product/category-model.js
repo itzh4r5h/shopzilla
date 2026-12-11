@@ -1,115 +1,130 @@
 const mongoose = require("mongoose");
-const { CustomError } = require("../../middlewares/error-middleware");
+const { slugify } = require("../../utils/helpers");
 
-// Attribute Definition Schema
-const attributeDefinitionSchema = new mongoose.Schema({
-  name: {
-    type: String,
-    required: [true, "attribute name is required"],
-    trim: true,
-    minlength: [2, "attribute name must be at least 2 characters long"],
-    maxlength: [50, "attribute name must not exceed 50 characters"],
-  },
+// two levels: a top category (parent = null) and its subcategories.
+// products always belong to a subcategory, which defines what the products in it can have:
+//   options: what a buyer picks between, each combination is a variant (Size, Color, Storage...)
+//   specs:   what a seller describes, shown in the specifications table and used for filters (Material, RAM...)
+
+const SPEC_TYPES = ["text", "number", "boolean", "select"];
+
+const nameField = (label) => ({
+  type: String,
+  required: [true, `${label} is required`],
+  trim: true,
+  minLength: [1, `${label} is required`],
+  maxLength: [30, `${label} can't exceed 30 characters`],
 });
 
-// Subcategory Schema
-const subcategorySchema = new mongoose.Schema({
-  name: {
-    type: String,
-    required: [true, "subcategory name is required"],
-    index: true,
-    trim: true,
-    minlength: [2, "subcategory name must be at least 2 characters long"],
-    maxlength: [50, "subcategory name must not exceed 50 characters"],
+const optionSchema = new mongoose.Schema(
+  {
+    name: nameField("option name"),
+    // allowed values; empty = any value (e.g. Color is free text)
+    values: [nameField("option value")],
   },
-  subcategory_icon: {
-    type: String,
-    required: [true, "subcategory icon is required"],
-    index: true,
-    trim: true,
-    minlength: [2, "subcategory icon must be at least 2 characters long"],
-    maxlength: [20, "subcategory icon must not exceed 20 characters"],
-  },
-  needSize: { type: Boolean, required: [true, "need size is required"] },
-  attributes: [attributeDefinitionSchema],
-});
+  { _id: false }
+);
 
-// Main Category Schema
+const specSchema = new mongoose.Schema(
+  {
+    name: nameField("spec name"),
+    type: {
+      type: String,
+      enum: { values: SPEC_TYPES, message: `spec type must be one of ${SPEC_TYPES.join(", ")}` },
+      default: "text",
+    },
+    values: [nameField("spec value")], // allowed values for "select"
+    unit: { type: String, trim: true, maxLength: [10, "unit can't exceed 10 characters"] }, // e.g. "mAh", "GB"
+    required: { type: Boolean, default: false }, // every product must fill it in
+    filterable: { type: Boolean, default: false }, // shown as a filter on listing pages
+  },
+  { _id: false }
+);
+
 const categorySchema = new mongoose.Schema(
   {
     name: {
       type: String,
       required: [true, "category name is required"],
-      unique: true,
-      index: true,
       trim: true,
-      minlength: [2, "category name must be at least 2 characters long"],
-      maxlength: [50, "category name must not exceed 50 characters"],
+      minLength: [2, "category name must be at least 2 characters long"],
+      maxLength: [50, "category name must not exceed 50 characters"],
     },
-    category_icon: {
+    // url part, from the name; unique among categories with the same parent
+    slug: { type: String, lowercase: true, trim: true },
+    icon: {
       type: String,
-      required: [true, "subcategory icon is required"],
-      index: true,
+      required: [true, "icon is required"],
       trim: true,
-      minlength: [2, "subcategory icon must be at least 2 characters long"],
-      maxlength: [20, "subcategory icon must not exceed 20 characters"],
+      maxLength: [30, "icon must not exceed 30 characters"],
     },
-    subcategories: [subcategorySchema],
+    parent: { type: mongoose.Schema.Types.ObjectId, ref: "Category", default: null },
+    options: [optionSchema], // subcategories only
+    specs: [specSchema], // subcategories only
+    isActive: { type: Boolean, default: true },
   },
   { timestamps: true }
 );
 
-categorySchema.pre("save", function (next) {
-  // --- check duplicate subcategory ---
-  const names = this.subcategories.map((subcategory) =>
-    subcategory.name.toLowerCase()
-  );
+// same slug allowed under different parents (men/t-shirts and women/t-shirts)
+categorySchema.index({ parent: 1, slug: 1 }, { unique: true });
+
+// =========================== VALIDATION ====================================
+
+// first name that appears twice (case-insensitive), or null
+const findDuplicate = (names) => {
   const seen = new Set();
-  const duplicates = [];
-
   for (const name of names) {
-    if (seen.has(name)) {
-      duplicates.push(name);
-    } else {
-      seen.add(name);
+    const key = name.toLowerCase();
+    if (seen.has(key)) return name;
+    seen.add(key);
+  }
+  return null;
+};
+
+categorySchema.pre("validate", async function () {
+  if (this.isModified("name") || !this.slug) {
+    this.slug = slugify(this.name || "");
+  }
+
+  if (!this.parent) {
+    if (this.options.length || this.specs.length) {
+      this.invalidate("options", "options and specs belong to subcategories, not top categories");
+    }
+    return;
+  }
+
+  // two levels only: the parent must be a top category
+  if (this.isModified("parent")) {
+    const parent = await this.constructor.findById(this.parent).select("parent").lean();
+    if (!parent) {
+      this.invalidate("parent", "parent category not found");
+    } else if (parent.parent) {
+      this.invalidate("parent", "a subcategory can't have subcategories");
     }
   }
 
-  if (duplicates.length > 0) {
-    return next(
-      new CustomError(`${[...new Set(duplicates)].join(", ")} already exists`)
-    );
+  const duplicateOption = findDuplicate(this.options.map((option) => option.name));
+  if (duplicateOption) this.invalidate("options", `option "${duplicateOption}" is listed twice`);
+
+  for (const option of this.options) {
+    const duplicateValue = findDuplicate(option.values);
+    if (duplicateValue) this.invalidate("options", `"${duplicateValue}" is listed twice in ${option.name}`);
   }
 
-  // --- check duplicate attributes inside each subcategory ---
-  for (const sub of this.subcategories) {
-    if (sub.attributes && sub.attributes.length > 0) {
-      const attrNames = sub.attributes.map((attr) =>
-        attr.name.trim().toLowerCase()
-      );
-      const seenAttr = new Set();
-      const duplicateAttrs = [];
+  const duplicateSpec = findDuplicate([...this.options, ...this.specs].map((item) => item.name));
+  if (duplicateSpec) this.invalidate("specs", `"${duplicateSpec}" is used more than once`);
 
-      for (const attr of attrNames) {
-        if (seenAttr.has(attr)) {
-          duplicateAttrs.push(attr);
-        } else {
-          seenAttr.add(attr);
-        }
-      }
-
-      if (duplicateAttrs.length > 0) {
-        return next(
-          new CustomError(
-            `${[...new Set(duplicateAttrs)].join(", ")} already exists`
-          )
-        );
-      }
+  for (const spec of this.specs) {
+    if (spec.type === "select" && spec.values.length === 0) {
+      this.invalidate("specs", `spec "${spec.name}" needs values to select from`);
+    }
+    if (spec.type !== "select" && spec.values.length > 0) {
+      this.invalidate("specs", `only select specs can have values ("${spec.name}")`);
     }
   }
-  next();
 });
 
 const Category = mongoose.model("Category", categorySchema);
 
-module.exports = { Category };
+module.exports = { Category, SPEC_TYPES };

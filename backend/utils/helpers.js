@@ -11,49 +11,50 @@ exports.createHashWithCrypto = (token) => {
 };
 
 
-
-
-
 exports.formatJoiErrMessage = (error)=>{
   const msg = error.message.split('.').splice(-1)[0]
   return msg.replaceAll('"', "");
 }
 
-/**
- * Generate a 14-char SKU.
- * - Uses last 4 chars of productId
- * - Uses up to 3 string-type attribute values (3 chars each)
- * - Fills gaps with "X"
- * - Adds a 4-char random suffix to guarantee uniqueness
- */
-exports.generateSKU = (product,attributes) => {
-  // 1️⃣  Product code (last 4 chars of ObjectId)
-  const productCode = product
-    .toString()
+const ALPHANUMERIC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I: easy to read out
+
+// n random characters from ALPHANUMERIC
+const randomCode = (length) =>
+  Array.from({ length }, () => ALPHANUMERIC[crypto.randomInt(ALPHANUMERIC.length)]).join("");
+
+// keeps letters and digits only, uppercase, at most `max` characters
+const skuPart = (value, max) =>
+  String(value ?? "")
     .replace(/[^a-zA-Z0-9]/g, "")
-    .slice(-4)
+    .slice(0, max)
     .toUpperCase();
 
-  // 2️⃣  Pick only string-valued attributes
-  const strAttrs = (attributes || [])
-    .filter(attr => typeof attr.value === "string")
-    .slice(0, 3); // take first 3 strings only
+// "Men's T-Shirt (Blue)" -> "mens-t-shirt-blue"
+exports.slugify = (text) =>
+  String(text)
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "") // accents
+    .replace(/['"]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 
-  // 3️⃣  Build a 9-char block from them
-  const attrBlock = strAttrs
-    .map(a =>
-      a.value
-        .replace(/[^a-zA-Z0-9]/g, "") // keep alnum only
-        .slice(0, 3)                  // max 3 chars each
-        .toUpperCase()
-    )
-    .join("")
-    .padEnd(9, "X"); // pad if <9
+/**
+ * readable sku for a variant: BRAND-PRODUCT-OPTION...-RANDOM, e.g. "NIK-A1B2-RED-M-7F3K"
+ * - brand: first 3 letters/digits
+ * - productId: last 4 characters
+ * - optionValues: [{ name, value }] in the product's option order, each value shortened to 3 characters
+ * - 4 random characters so two variants never collide
+ * empty parts are left out
+ */
+exports.generateSKU = ({ brand, productId, optionValues = [] }) =>
+  [
+    skuPart(brand, 3),
+    skuPart(String(productId ?? "").slice(-4), 4),
+    ...optionValues.map((option) => skuPart(option.value, 3)),
+    randomCode(4),
+  ]
+    .filter(Boolean)
+    .join("-");
 
-  // 4️⃣  1-char random (so far we have 4+9 = 13, need 1 more)
-  const randomChar = crypto.randomBytes(1).toString("hex")[0].toUpperCase();
-
-  // 5️⃣  Final SKU
-  return `${productCode}${attrBlock}${randomChar}`; // 14 chars
-}
-
+exports.randomCode = randomCode;

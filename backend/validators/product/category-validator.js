@@ -1,127 +1,53 @@
 const Joi = require("joi");
+const { validateSchema } = require("../../utils/validate-schema");
+const { SPEC_TYPES } = require("../../models/product/category-model");
 
-// Attribute Joi Schema
-const attributeDefinitionJoiSchema = Joi.object({
-  name: Joi.string().trim().min(2).max(50).required().messages({
-    "string.base": "attribute name must be a string",
-    "string.empty": "attribute name is required",
-    "string.min": "attribute name must be at least 2 characters long",
-    "string.max": "attribute name must not exceed 50 characters",
-    "any.required": "attribute name is required",
-  }),
+const text = (label, max) =>
+  Joi.string().trim().min(1).max(max).messages({
+    "string.base": `${label} must be a string`,
+    "string.empty": `${label} is required`,
+    "string.max": `${label} can't exceed ${max} characters`,
+    "any.required": `${label} is required`,
+  });
+
+const name = text("name", 50).min(2).messages({ "string.min": "name must be at least 2 characters long" });
+const icon = text("icon", 30);
+
+const option = Joi.object({
+  name: text("option name", 30).required(),
+  values: Joi.array().items(text("option value", 30)).max(50).default([]),
 });
 
-// Subcategory Joi Schema
-const subcategoryJoiSchema = Joi.object({
-  name: Joi.string().min(2).max(50).required().messages({
-    "string.base": "subcategory name must be a string",
-    "string.empty": "subcategory name is required",
-    "string.min": "subcategory name must be at least 2 characters long",
-    "string.max": "subcategory name must not exceed 50 characters",
-    "any.required": "subcategory name is required",
+const spec = Joi.object({
+  name: text("spec name", 30).required(),
+  type: Joi.string().valid(...SPEC_TYPES).default("text").messages({
+    "any.only": `spec type must be one of ${SPEC_TYPES.join(", ")}`,
   }),
-
-  subcategory_icon: Joi.string().min(2).max(20).required().messages({
-    "string.base": "subcategory icon must be a string",
-    "string.empty": "subcategory icon is required",
-    "string.min": "subcategory icon must be at least 2 characters long",
-    "string.max": "subcategory icon must not exceed 20 characters",
-    "any.required": "subcategory icon is required",
-  }),
-
-  needSize: Joi.boolean().required().messages({
-    "any.required": "need size is required",
-    "boolean.base": "need size must be true or false",
-  }),
-
-  attributes: Joi.array()
-    .items(attributeDefinitionJoiSchema)
-    .min(1)
-    .max(20)
-    .required()
-    .messages({
-      "array.base": "attributes must be an array",
-      "array.min": "please add at least one attribute",
-      "array.max": "maximum limit reached, cann't add",
-      "any.required": "attributes are required",
-      "object.base": "each attribute must be an object with valid fields",
-    }),
+  values: Joi.array().items(text("spec value", 30)).max(100).default([]),
+  unit: text("unit", 10),
+  required: Joi.boolean().default(false),
+  filterable: Joi.boolean().default(false),
 });
 
-// Category Joi Schema
-const categoryJoiSchema = Joi.object({
-  name: Joi.string().min(2).max(50).required().messages({
-    "string.base": "category name must be a string",
-    "string.empty": "category name is required",
-    "string.min": "category name must be at least 2 characters long",
-    "string.max": "category name must not exceed 50 characters",
-    "any.required": "category name is required",
+const schemas = {
+  category: Joi.object({ name: name.required(), icon: icon.required() }),
+  subcategory: Joi.object({
+    name: name.required(),
+    icon: icon.required(),
+    options: Joi.array().items(option).max(10).default([]),
+    specs: Joi.array().items(spec).max(50).default([]),
   }),
-  category_icon: Joi.string().min(2).max(20).required().messages({
-    "string.base": "category icon must be a string",
-    "string.empty": "category icon is required",
-    "string.min": "category icon must be at least 2 characters long",
-    "string.max": "category icon must not exceed 20 characters",
-    "any.required": "category icon is required",
-  }),
-  subcategories: Joi.array()
-    .items(subcategoryJoiSchema)
-    .min(1)
-    .required()
-    .messages({
-      "array.base": "subcategories must be an array",
-      "array.min": "please add at least one subcategory",
-      "object.base": "each subcategory must be an object with valid fields",
-    }),
-});
-// Category  Name Joi Schema
-const nameJoiSchema = Joi.object({
-  name: Joi.string().min(2).max(50).required().messages({
-    "string.base": "name must be a string",
-    "string.empty": "name is required",
-    "string.min": "name must be at least 2 characters long",
-    "string.max": "name must not exceed 50 characters",
-    "any.required": "name is required",
-  }),
-  icon: Joi.string().min(2).max(20).required().messages({
-    "string.base": "icon must be a string",
-    "string.empty": "icon is required",
-    "string.min": "icon must be at least 2 characters long",
-    "string.max": "icon must not exceed 20 characters",
-    "any.required": "icon is required",
-  }),
-});
-
-const attributesJoiSchema = Joi.object({
-  attributes: Joi.array()
-    .items(attributeDefinitionJoiSchema)
-    .min(1)
-    .max(20)
-    .required()
-    .messages({
-      "array.base": "attributes must be an array",
-      "array.min": "please add at least one attribute",
-      "array.max": "maximum limit reached, cann't add",
-      "any.required": "attributes are required",
-      "object.base": "each attribute must be an object with valid fields",
-    }),
-});
-
-const subcategoriesJoiSchema = Joi.object({
-  subcategories: Joi.array()
-    .items(subcategoryJoiSchema)
-    .min(1)
-    .required()
-    .messages({
-      "array.base": "subcategories must be an array",
-      "array.min": "please add at least one subcategory",
-      "object.base": "each subcategory must be an object with valid fields",
-    }),
-});
-
-module.exports = {
-  categoryJoiSchema,
-  nameJoiSchema,
-  attributesJoiSchema,
-  subcategoriesJoiSchema,
+  // updates: same fields, all optional, at least one
+  updateCategory: Joi.object({ name, icon, isActive: Joi.boolean() }).min(1),
+  updateSubcategory: Joi.object({
+    name,
+    icon,
+    options: Joi.array().items(option).max(10),
+    specs: Joi.array().items(spec).max(50),
+    isActive: Joi.boolean(),
+  }).min(1),
 };
+
+const validate = (schemaName, data) => validateSchema(schemas[schemaName], data);
+
+module.exports = { validate };
