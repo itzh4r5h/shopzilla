@@ -103,44 +103,11 @@ const userSchema = new mongoose.Schema({
   failedLoginAttempts: { type: Number, default: 0 },
   lockUntil: Date,
 
-  cartProducts: [
-    {
-      variant: { type: mongoose.Schema.Types.ObjectId, ref: "Variant" },
-      needSize: {
-        type: Boolean,
-        required: [true, "need size is required"],
-      },
-      quantity: {
-        type: Number,
-        min: [1, "quantity cann't be less than 1"],
-        required: [true, "quantity is required"],
-      },
-      colorIndex: {
-        type: Number,
-        required: [true, "color is required"],
-      },
-      sizeIndex: {
-        type: Number,
-        required: [
-          function() {
-            return this.needSize;
-          },
-          "size is required",
-        ],
-      },
-    },
-  ],
-
   orderedProducts: [{ type: mongoose.Schema.Types.ObjectId, ref: "Product" }],
-
-  shippingAddressIndex: {
-    type: Number,
-    default: 1,
-  },
 
   role: {
     type: String,
-    enum: ["user", "admin"],
+    enum: ["user", "seller", "admin"],
     default: "user",
   },
 
