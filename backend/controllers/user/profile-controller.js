@@ -1,7 +1,7 @@
 const { User, AUTH_LIMITS } = require("../../models/user-model");
 const { CustomError } = require("../../middlewares/error-middleware");
 const asyncHandler = require("../../utils/async-handler");
-const { uploadToImageKit, imagekit } = require("../../utils/upload-images");
+const { uploadImages, deleteImages } = require("../../utils/upload-images");
 const { validate } = require("../../validators/auth-validator");
 const { sendResponse } = require("../../utils/response");
 const { userPayload, sendToken } = require("../../utils/send-token");
@@ -93,9 +93,9 @@ exports.deleteUser = asyncHandler(async (req, res, next) => {
     return next(new CustomError("user not exists", 404));
   }
 
-  // remove the uploaded profile picture, if any
+  // remove the uploaded profile picture, if any (best effort, the user is already deleted)
   if (user.profilePic?.fileId) {
-    await imagekit.deleteFile(user.profilePic.fileId);
+    await deleteImages([user.profilePic.fileId]);
   }
 
   sendResponse(res, 200, { message: "user deleted" });
@@ -175,30 +175,25 @@ exports.cancelEmailChange = asyncHandler(async (req, res, next) => {
 });
 
 // ====================== UPDATE PROFILE PICTURE =============================
-exports.updateUserProfilePic = asyncHandler(async (req, res, next) => {
-  const { buffer, originalname } = req.file;
-
-  let user = await User.findById(req.user._id);
-
-  // remove the old picture, if any
-  if (user.profilePic?.fileId) {
-    await imagekit.deleteFile(user.profilePic.fileId);
+exports.updateUserProfilePic = asyncHandler(async (req, res) => {
+  if (!req.file) {
+    throw new CustomError('send the picture in the "image" field', 400);
   }
 
-  const { url, fileId } = await uploadToImageKit(
-    buffer,
-    originalname,
-    `${process.env.USER_PICS_FOLDER}/${req.user._id}`
+  // upload first: if it fails, the current picture is kept
+  const [image] = await uploadImages([req.file], `${process.env.USER_PICS_FOLDER}/${req.user._id}`);
+
+  const oldFileId = req.user.profilePic?.fileId;
+  const user = await User.findByIdAndUpdate(req.user._id, { $set: { profilePic: image } }, { new: true }).select(
+    "+password"
   );
 
-  // then saves the url and fileId in db
-  user = await User.findByIdAndUpdate(
-    req.user._id,
-    { profilePic: { url, fileId } },
-    { runValidators: true, new: true }
-  );
+  // then remove the old one; a leftover file is harmless, so this never fails the request
+  if (oldFileId) {
+    await deleteImages([oldFileId]);
+  }
 
-  sendResponse(res, 200, { message: "picture updated", data: { user } });
+  sendResponse(res, 200, { message: "picture updated", data: userPayload(user) });
 });
 
 // ====================== CREATE PASSWORD (google users without one) =============================

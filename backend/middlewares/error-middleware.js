@@ -58,7 +58,7 @@ const mapKnownError = (err) => {
     return [`file size should not exceed ${process.env.IMAGE_MAX_SIZE_IN_MB} MB`, 400];
   }
   if (err.code === "LIMIT_UNEXPECTED_FILE" || err.code === "LIMIT_FILE_COUNT") {
-    return ["too many images, or images not sent in the \"images\" field", 400];
+    return ["too many images, or images sent in the wrong field", 400];
   }
 
   return null;
