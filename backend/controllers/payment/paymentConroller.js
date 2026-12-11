@@ -1,11 +1,12 @@
 const { Variant } = require("../../models/product/Variant");
 const { Order } = require("../../models/Order");
 const { Payment } = require("../../models/Payment");
-const ErrorHandler = require("../../utils/errorHandler");
+const { CustomError } = require("../../middlewares/error");
 const catchAsyncErrors = require("../../middlewares/catchAsyncErrors");
 const Razorpay = require("razorpay");
 const crypto = require("crypto");
-const { User } = require("../../models/User");
+const { User } = require("../../models/user");
+const { sendResponse } = require("../../utils/response");
 
 // Intance of RazorPay
 const razorpay = new Razorpay({
@@ -18,13 +19,13 @@ exports.createPaymentOrder = catchAsyncErrors(async (req, res, next) => {
   const { orderId } = req.body;
 
   if (!orderId) {
-    return next(new ErrorHandler("order id is required"));
+    return next(new CustomError("order id is required"));
   }
 
   const order = await Order.findById(orderId);
 
   if (!order) {
-    return next(new ErrorHandler("order not exists", 404));
+    return next(new CustomError("order not exists", 404));
   }
 
   const options = {
@@ -42,9 +43,10 @@ exports.createPaymentOrder = catchAsyncErrors(async (req, res, next) => {
     currency: razorpayOrder.currency,
   });
 
-  res.status(201).json({
-    success: true,
-    razorpayOrder,
+  sendResponse(res, 201, {
+    data: {
+      razorpayOrder,
+    },
   });
 });
 
@@ -58,7 +60,7 @@ exports.verifyPayment = catchAsyncErrors(async (req, res, next) => {
   const payment = await Payment.findOne({ razorpayOrderId: razorpay_order_id });
 
   if (!payment) {
-    return next(new ErrorHandler("razorpay order not exists", 404));
+    return next(new CustomError("razorpay order not exists", 404));
   }
 
   const expectedSignature = crypto
@@ -123,16 +125,14 @@ exports.verifyPayment = catchAsyncErrors(async (req, res, next) => {
       await user.save({ validateBeforeSave: true });
     }
 
-    res.status(200).json({
-      success: true,
-      orderId: order._id,
+    sendResponse(res, 200, {
+      data: {
+        orderId: order._id,
+      },
     });
   } else {
     // TODO:  later change it with redirect // i don't know right now
-    res.status(400).json({
-      success: false,
-      message: "Invalid Signature",
-    });
+    sendResponse(res, 400, { message: "Invalid Signature" });
   }
 });
 
@@ -155,9 +155,10 @@ exports.getYears = catchAsyncErrors(async (req, res, next) => {
 
   years = years.map((doc) => doc.year);
 
-  res.status(200).json({
-    success: true,
-    years,
+  sendResponse(res, 200, {
+    data: {
+      years,
+    },
   });
 });
 
@@ -193,9 +194,10 @@ exports.getTotalRevenue = catchAsyncErrors(async (req, res, next) => {
     totalRevenue += amt;
   });
 
-  res.status(200).json({
-    success: true,
-    totalRevenue,
+  sendResponse(res, 200, {
+    data: {
+      totalRevenue,
+    },
   });
 });
 
@@ -257,8 +259,9 @@ exports.getMonthlyRevenueByYear = catchAsyncErrors(async (req, res, next) => {
     monthlyRevenue[monthNames[monthNum]] = match ? match.totalAmount / 100 : 0;
   });
 
-  res.status(200).json({
-    success: true,
-    monthlyRevenue,
+  sendResponse(res, 200, {
+    data: {
+      monthlyRevenue,
+    },
   });
 });

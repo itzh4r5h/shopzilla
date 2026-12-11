@@ -1,4 +1,3 @@
-const ErrorHandler = require("./errorHandler");
 const { isOnlyDigits } = require("./helpers");
 
 
@@ -10,7 +9,7 @@ const validateQuantityAndStock = (req,variant)=>{
     }
 
     if (!quantity || quantity.toString().trim() === "") {
-      return next(new ErrorHandler("quantity is required", 400));
+      return "quantity is required"
     }
 
     if (!isOnlyDigits(quantity)) {

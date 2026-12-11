@@ -15,7 +15,7 @@ app.set("trust proxy", 1);
 // env configuration
 require('dotenv').config({ quiet: true})
 
-const errorMiddleware = require('./middlewares/error')
+const { errorMiddleware } = require('./middlewares/error')
 app.use(cors({
     origin: process.env.FRONTEND_URL,
     credentials: true               

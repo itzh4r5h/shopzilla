@@ -110,7 +110,7 @@ const userSchema = new mongoose.Schema({
     enum: ["user", "seller", "admin"],
     default: "user",
   },
-
+  
   shippingAddress: [
     {
       address: {
@@ -163,6 +163,27 @@ userSchema.index(
   { unverifiedExpiresAt: 1 },
   { expireAfterSeconds: 0, partialFilterExpression: { isVerified: false } }
 );
+
+// =========================== SERIALIZATION ====================================
+// fields that must never be sent to the client, removed whenever a user is converted to json
+const PRIVATE_FIELDS = [
+  "password",
+  "googleId",
+  "unverifiedExpiresAt",
+  "emailVerification",
+  "passwordReset",
+  "emailChange",
+  "failedLoginAttempts",
+  "lockUntil",
+  "__v",
+];
+
+userSchema.set("toJSON", {
+  transform: (doc, ret) => {
+    PRIVATE_FIELDS.forEach((field) => delete ret[field]);
+    return ret;
+  },
+});
 
 // =========================== HOOKS ====================================
 // note: these run on save() only, not on findByIdAndUpdate/updateOne
@@ -351,4 +372,11 @@ userSchema.methods.resetLoginAttempts = function() {
 
 const User = mongoose.model("User", userSchema);
 
-module.exports = { User };
+// limits shared with controllers and email templates, so the numbers live in one place
+const AUTH_LIMITS = {
+  EMAIL_VERIFICATION_EXPIRY_HOURS: EMAIL_VERIFICATION_EXPIRY / (60 * MINUTE),
+  OTP_EXPIRY_MINS: OTP_EXPIRY / MINUTE,
+  RESEND_COOLDOWN_SECS: RESEND_COOLDOWN / 1000,
+};
+
+module.exports = { User, AUTH_LIMITS };

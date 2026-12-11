@@ -1,8 +1,9 @@
 const { Product } = require("../../models/product/Product");
-const ErrorHandler = require("../../utils/errorHandler");
+const { CustomError } = require("../../middlewares/error");
 const catchAsyncErrors = require("../../middlewares/catchAsyncErrors");
 const { isOnlyDigits } = require("../../utils/helpers");
 const { Order } = require("../../models/Order");
+const { sendResponse } = require("../../utils/response");
 
 // ======================= CREATE OR UPDATE PRODUCT REVIEW ==============================
 exports.createOrUpdateProductReview = catchAsyncErrors(
@@ -10,21 +11,21 @@ exports.createOrUpdateProductReview = catchAsyncErrors(
     const { rating, comment } = req.body;
 
     if (!rating) {
-      return next(new ErrorHandler("rating is required", 400));
+      return next(new CustomError("rating is required", 400));
     }
 
     if(comment && typeof comment !== 'string'){
-        return next(new ErrorHandler('comment must be string'))
+        return next(new CustomError('comment must be string'))
     }
 
     if (!isOnlyDigits(rating)) {
-      return next(new ErrorHandler("rating must be a number", 400));
+      return next(new CustomError("rating must be a number", 400));
     }
 
     const product = await Product.findById(req.params.id);
 
     if (!product) {
-      return next(new ErrorHandler("product not exists", 404));
+      return next(new CustomError("product not exists", 404));
     }
 
     let review = {
@@ -61,10 +62,7 @@ exports.createOrUpdateProductReview = catchAsyncErrors(
     product.ratings = totalRatings / product.reviews.length;
 
     await product.save({ validateBeforeSave: true });
-    res.status(200).json({
-      success: true,
-      message: isReviewed?"review updated":"product reviewed",
-    });
+    sendResponse(res, 200, { message: isReviewed?"review updated":"product reviewed" });
   }
 );
 
@@ -74,7 +72,7 @@ exports.getAllReviewsAndRatingsOfAProduct = catchAsyncErrors(
     const product = await Product.findById(req.params.id);
 
     if (!product) {
-      return next(new ErrorHandler("product not exists", 404));
+      return next(new CustomError("product not exists", 404));
     }
 
     const allRatings = {
@@ -92,12 +90,13 @@ exports.getAllReviewsAndRatingsOfAProduct = catchAsyncErrors(
       totalRatings += allRatings[review.rating]
     });
 
-    res.status(200).json({
-      success: true,
-      reviews: product.reviews,
-      reviewsCount: product.reviewsCount,
-      allRatings,
-      totalRatings
+    sendResponse(res, 200, {
+      data: {
+        reviews: product.reviews,
+        reviewsCount: product.reviewsCount,
+        allRatings,
+        totalRatings,
+      },
     });
   }
 );
@@ -109,7 +108,7 @@ exports.getReviewsOfOrderedProducts = catchAsyncErrors(
     const order = await Order.findById(req.params.orderId).populate("orderItems.productId")
 
     if(!order){
-      return next(new ErrorHandler('order not exists'))
+      return next(new CustomError('order not exists'))
     }
 
     const orderedProductReviews = order.orderItems.map((item)=>{
@@ -129,9 +128,10 @@ exports.getReviewsOfOrderedProducts = catchAsyncErrors(
       }
     })
 
-    res.status(200).json({
-      success: true,
-      orderedProductReviews
+    sendResponse(res, 200, {
+      data: {
+        orderedProductReviews,
+      },
     })
 
   }
@@ -143,12 +143,13 @@ exports.getRatingsOfAProduct = catchAsyncErrors(
     const product = await Product.findById(req.params.id);
 
     if (!product) {
-      return next(new ErrorHandler("product not exists", 404));
+      return next(new CustomError("product not exists", 404));
     }
 
-    res.status(200).json({
-      success: true,
-      ratings: product.ratings
+    sendResponse(res, 200, {
+      data: {
+        ratings: product.ratings,
+      },
     });
   }
 );
@@ -158,7 +159,7 @@ exports.deleteProductReview = catchAsyncErrors(async (req, res, next) => {
   const product = await Product.findById(req.params.id);
 
   if (!product) {
-    return next(new ErrorHandler("product not exists", 404));
+    return next(new CustomError("product not exists", 404));
   }
 
   const isReviewExists = product.reviews.find(
@@ -166,7 +167,7 @@ exports.deleteProductReview = catchAsyncErrors(async (req, res, next) => {
   );
 
   if (!isReviewExists) {
-    return next(new ErrorHandler("review not exists", 404));
+    return next(new CustomError("review not exists", 404));
   }
 
   const reviews = product.reviews.filter(
@@ -192,8 +193,5 @@ exports.deleteProductReview = catchAsyncErrors(async (req, res, next) => {
     { new: true, runValidators: true }
   );
 
-  res.status(200).json({
-    success: true,
-    message: "review deleted",
-  });
+  sendResponse(res, 200, { message: "review deleted" });
 });

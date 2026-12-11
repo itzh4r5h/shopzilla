@@ -1,53 +1,65 @@
-const ErrorHandler = require("../utils/errorHandler");
+const { sendResponse } = require("../utils/response");
 
-module.exports = (err, req, res, next) => {
-  err.statusCode = err.statusCode || 500;
-  err.message = err.message || "internal server error";
+class CustomError extends Error {
+  constructor(message, statusCode = 400) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
 
+// turns known library errors into a message + status code, returns null if unknown
+const mapKnownError = (err) => {
   // invalid mongodb id
   if (err.name === "CastError") {
-    err = new ErrorHandler(
-      `Resource not found due to invalid ${err.path}`,
-      400
-    );
-  } else if (err.name === "TypeError" && err.message.includes("destructure")) {
-    err = new ErrorHandler("data not received", 400);
+    return [`invalid ${err.path}`, 400];
   }
 
   // mongodb duplicate key error
-  else if (err.code === 11000) {
-     const [field, value] = Object.entries(err.keyValue)[0];
-    err = new ErrorHandler(`${field} already exists`, 400);
+  if (err.code === 11000) {
+    const [field] = Object.keys(err.keyValue || {});
+    return [`${field || "value"} already exists`, 409];
   }
 
-  // Wrong JWT Token
-  else if (err.name === "JsonWebTokenError") {
-    err = new ErrorHandler("Invalid JWT Token", 400);
+  // mongoose validation error, show the first one
+  if (err.name === "ValidationError") {
+    return [Object.values(err.errors)[0].message, 400];
   }
 
-  // Expired JWT Token
-  else if (err.name === "TokenExpiredError") {
-    err = new ErrorHandler("JWT Token has expired", 400);
+  if (err.name === "JsonWebTokenError") {
+    return ["invalid session, please sign in", 401];
   }
 
-  // mongodb validation error
-  else if (err.name === "ValidationError") {
-    // Get the first error object
-    const firstError = Object.values(err.errors)[0];
-    const message = firstError.message;
-    err = new ErrorHandler(message, 400);
+  if (err.name === "TokenExpiredError") {
+    return ["session expired, please sign in", 401];
   }
 
-  // multer file exceed limit error
-  else if (err.code === "LIMIT_FILE_SIZE") {
-    err = new ErrorHandler(
-      `File size should not exceed ${process.env.IMAGE_MAX_SIZE_IN_MB} MB`,
-      400
-    );
+  // malformed json in the request body
+  if (err.type === "entity.parse.failed") {
+    return ["invalid data", 400];
   }
 
-  res.status(err.statusCode).json({
-    success: false,
-    message: err.message,
-  });
+  // multer file size limit
+  if (err.code === "LIMIT_FILE_SIZE") {
+    return [`file size should not exceed ${process.env.IMAGE_MAX_SIZE_IN_MB} MB`, 400];
+  }
+
+  return null;
 };
+
+const errorMiddleware = (err, req, res, next) => {
+  if (err instanceof CustomError) {
+    return sendResponse(res, err.statusCode, { message: err.message });
+  }
+
+  const known = mapKnownError(err);
+  if (known) {
+    const [message, statusCode] = known;
+    return sendResponse(res, statusCode, { message });
+  }
+
+  // unexpected error: log it, but don't leak internals to the client
+  console.error(err);
+  return sendResponse(res, 500, { message: "internal server error" });
+};
+
+module.exports = { CustomError, errorMiddleware };

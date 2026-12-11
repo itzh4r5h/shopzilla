@@ -1,15 +1,16 @@
-const { User } = require("../../models/User");
-const ErrorHandler = require("../../utils/errorHandler");
+const { User } = require("../../models/user");
+const { CustomError } = require("../../middlewares/error");
 const catchAsyncErrors = require("../../middlewares/catchAsyncErrors");
 const { joiAddressValidator } = require("../../validators/userValidator");
 const { isOnlyDigits } = require("../../utils/helpers");
+const { sendResponse } = require("../../utils/response");
 
 // ============================ CREATE SHIPPING ADDRESS =======================
 exports.addNewShippingAddress = catchAsyncErrors(async (req, res, next) => {
   const user = await User.findById(req.user._id);
 
   if (user.shippingAddress.length === 5) {
-    return next(new ErrorHandler("only 5 address are allowed"));
+    return next(new CustomError("only 5 address are allowed"));
   }
 
   const { address, city, state, country, pinCode, mobileNumber } = req.body;
@@ -25,7 +26,7 @@ exports.addNewShippingAddress = catchAsyncErrors(async (req, res, next) => {
 
   if (error) {
     const msg = error.message.replaceAll('"', "");
-    return next(new ErrorHandler(msg, 400));
+    return next(new CustomError(msg, 400));
   }
 
   user.shippingAddress.push({
@@ -38,10 +39,7 @@ exports.addNewShippingAddress = catchAsyncErrors(async (req, res, next) => {
   });
   await user.save({ validateBeforeSave: true });
 
-  res.status(201).json({
-    success: true,
-    message: "address added",
-  });
+  sendResponse(res, 201, { message: "address added" });
 });
 
 // ============================ GET SHIPPING ADDRESS =======================
@@ -53,12 +51,13 @@ exports.getShippingAddress = catchAsyncErrors(async (req, res, next) => {
   );
 
   if (!shippingAddress) {
-    return next(new ErrorHandler("address not exists", 404));
+    return next(new CustomError("address not exists", 404));
   }
 
-  res.status(200).json({
-    success: true,
-    shippingAddress,
+  sendResponse(res, 200, {
+    data: {
+      shippingAddress,
+    },
   });
 });
 
@@ -67,13 +66,14 @@ exports.getAllShippingAddress = catchAsyncErrors(async (req, res, next) => {
   const user = await User.findById(req.user._id);
 
   if (!user) {
-    return next(new ErrorHandler("user not exists", 404));
+    return next(new CustomError("user not exists", 404));
   }
 
-  res.status(200).json({
-    success: true,
-    allShippingAddress: user.shippingAddress,
-    shippingAddressIndex: user.shippingAddressIndex
+  sendResponse(res, 200, {
+    data: {
+      allShippingAddress: user.shippingAddress,
+      shippingAddressIndex: user.shippingAddressIndex,
+    },
   });
 });
 
@@ -86,7 +86,7 @@ exports.updateShippingAddress = catchAsyncErrors(async (req, res, next) => {
   );
 
   if (!isShippingAddressExists) {
-    return next(new ErrorHandler("address not exists", 404));
+    return next(new CustomError("address not exists", 404));
   }
 
   const { address, city, state, country, pinCode, mobileNumber } = req.body;
@@ -102,7 +102,7 @@ exports.updateShippingAddress = catchAsyncErrors(async (req, res, next) => {
 
   if (error) {
     const msg = error.message.replaceAll('"', "");
-    return next(new ErrorHandler(msg, 400));
+    return next(new CustomError(msg, 400));
   }
 
   user.shippingAddress.forEach((oldAddress) => {
@@ -117,10 +117,7 @@ exports.updateShippingAddress = catchAsyncErrors(async (req, res, next) => {
 
   await user.save({ validateBeforeSave: true });
 
-  res.status(200).json({
-    success: true,
-    message: "address updated",
-  });
+  sendResponse(res, 200, { message: "address updated" });
 });
 
 // ============================ UPDATE SHIPPING ADDRESS INDEX =======================
@@ -134,22 +131,23 @@ exports.updateShippingAddressIndex = catchAsyncErrors(
       !shippingAddressIndex ||
       shippingAddressIndex.toString().trim() === ""
     ) {
-      return next(new ErrorHandler("address is required", 400));
+      return next(new CustomError("address is required", 400));
     }
 
     if (
       !isOnlyDigits(shippingAddressIndex) ||
       Number(shippingAddressIndex) > user.shippingAddress.length
     ) {
-      return next(new ErrorHandler("invalid address", 400));
+      return next(new CustomError("invalid address", 400));
     }
 
     user.shippingAddressIndex = shippingAddressIndex;
     await user.save({ validateBeforeSave: true });
 
-    res.status(200).json({
-      success: true,
-      user,
+    sendResponse(res, 200, {
+      data: {
+        user,
+      },
     });
   }
 );
@@ -163,7 +161,7 @@ exports.deleteShippingAddress = catchAsyncErrors(async (req, res, next) => {
   );
 
   if (!isShippingAddressExists) {
-    return next(new ErrorHandler("address not exists", 404));
+    return next(new CustomError("address not exists", 404));
   }
 
   let shippingAddressIndex = user.shippingAddressIndex
@@ -196,8 +194,5 @@ exports.deleteShippingAddress = catchAsyncErrors(async (req, res, next) => {
     { new: true, runValidators: true }
   );
 
-  res.status(200).json({
-    success: true,
-    message: "address deleted",
-  });
+  sendResponse(res, 200, { message: "address deleted" });
 });

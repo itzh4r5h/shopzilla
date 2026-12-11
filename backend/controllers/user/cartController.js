@@ -1,8 +1,9 @@
-const { User } = require("../../models/User");
+const { User } = require("../../models/user");
 const { Variant } = require("../../models/product/Variant");
-const ErrorHandler = require("../../utils/errorHandler");
+const { CustomError } = require("../../middlewares/error");
 const catchAsyncErrors = require("../../middlewares/catchAsyncErrors");
 const { validateQuantityAndStock } = require("../../utils/commonValidations");
+const { sendResponse } = require("../../utils/response");
 
 
 // ========================= ADD PRODUCT TO CART OR UPDATE PRODUCT QUANTITY =========================
@@ -11,18 +12,18 @@ exports.addProductToCartOrUpdateQuantity = catchAsyncErrors(
     const user = await User.findById(req.user._id);
 
     if (user.shippingAddress.length === 0) {
-      return next(new ErrorHandler("add address first", 400));
+      return next(new CustomError("add address first", 400));
     }
 
     const variant = await Variant.findById(req.params.id);
 
     if (!variant) {
-      return next(new ErrorHandler("product not exists", 404));
+      return next(new CustomError("product not exists", 404));
     }
 
     const error =  validateQuantityAndStock(req,variant)
     if(error){
-      return next(new ErrorHandler(error,400))
+      return next(new CustomError(error,400))
     }
 
     const { quantity, colorIndex, sizeIndex } = req.body
@@ -46,10 +47,11 @@ exports.addProductToCartOrUpdateQuantity = catchAsyncErrors(
       });
       await user.save({ validateBeforeSave: true });
 
-      res.status(200).json({
-        success: true,
+      sendResponse(res, 200, {
         message: "cart updated",
-        updated: true,
+        data: {
+          updated: true,
+        },
       });
     } else {
       if (variant.needSize) {
@@ -70,10 +72,7 @@ exports.addProductToCartOrUpdateQuantity = catchAsyncErrors(
       }
       await user.save({ validateBeforeSave: true });
 
-      res.status(200).json({
-        success: true,
-        message: "added to cart",
-      });
+      sendResponse(res, 200, { message: "added to cart" });
     }
   }
 );
@@ -121,11 +120,12 @@ exports.getAllProductsOfCart = catchAsyncErrors(async (req, res, next) => {
     });
   }
 
-  res.status(200).json({
-    success: true,
-    cartProducts: user.cartProducts,
-    cartProductsQuantity,
-    totalPrice,
+  sendResponse(res, 200, {
+    data: {
+      cartProducts: user.cartProducts,
+      cartProductsQuantity,
+      totalPrice,
+    },
   });
 });
 
@@ -136,7 +136,7 @@ exports.removeProductFromCart = catchAsyncErrors(async (req, res, next) => {
   const variant = await Variant.findById(req.params.id);
 
   if (!variant) {
-    return next(new ErrorHandler("product not exists", 404));
+    return next(new CustomError("product not exists", 404));
   }
 
   const cartProducts = user.cartProducts.filter(
@@ -153,8 +153,5 @@ exports.removeProductFromCart = catchAsyncErrors(async (req, res, next) => {
     { new: true, runValidators: true }
   );
 
-  res.status(200).json({
-    success: true,
-    message: "removed from cart",
-  });
+  sendResponse(res, 200, { message: "removed from cart" });
 });

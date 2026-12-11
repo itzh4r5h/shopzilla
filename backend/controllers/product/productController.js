@@ -1,5 +1,5 @@
 const { Product } = require("../../models/product/Product");
-const ErrorHandler = require("../../utils/errorHandler");
+const { CustomError } = require("../../middlewares/error");
 const catchAsyncErrors = require("../../middlewares/catchAsyncErrors");
 const { formatJoiErrMessage } = require("../../utils/helpers");
 const { Category } = require("../../models/product/Category");
@@ -10,6 +10,7 @@ const {
 const mongoose = require("mongoose");
 const { Variant } = require("../../models/product/Variant");
 const { imagekit } = require("../../utils/uploadImages");
+const { sendResponse } = require("../../utils/response");
 
 // ======================= ADMIN -- CREATE PRODUCT ==============================
 exports.createProduct = catchAsyncErrors(async (req, res, next) => {
@@ -18,7 +19,7 @@ exports.createProduct = catchAsyncErrors(async (req, res, next) => {
   const category = await Category.findById(categoryId);
 
   if (!category) {
-    return next(new ErrorHandler("category not exists"));
+    return next(new CustomError("category not exists"));
   }
 
   isSubCategoryExists = category.subcategories.find(
@@ -26,20 +27,20 @@ exports.createProduct = catchAsyncErrors(async (req, res, next) => {
   );
 
   if (!isSubCategoryExists) {
-    return next(new ErrorHandler("subcategory not exists", 404));
+    return next(new CustomError("subcategory not exists", 404));
   }
 
   const { error } = productJoiSchema.validate({ ...data, subcategory });
 
   if (error) {
-    return next(new ErrorHandler(formatJoiErrMessage(error), 400));
+    return next(new CustomError(formatJoiErrMessage(error), 400));
   }
 
   if (req.params.id) {
     const product = await Product.findById(req.params.id);
 
     if (!product) {
-      return next(new ErrorHandler("product not exists", 404));
+      return next(new CustomError("product not exists", 404));
     }
 
     await Product.findByIdAndUpdate(product._id, req.body, {
@@ -47,10 +48,7 @@ exports.createProduct = catchAsyncErrors(async (req, res, next) => {
       runValidators: true,
     });
 
-    res.status(200).json({
-      success: true,
-      message: "product updated",
-    });
+    sendResponse(res, 200, { message: "product updated" });
   } else {
     data.user = req.user._id;
 
@@ -60,10 +58,7 @@ exports.createProduct = catchAsyncErrors(async (req, res, next) => {
       subcategory,
     });
 
-    res.status(201).json({
-      success: true,
-      message: "product created",
-    });
+    sendResponse(res, 201, { message: "product created" });
   }
 });
 
@@ -72,13 +67,13 @@ exports.updateProduct = catchAsyncErrors(async (req, res, next) => {
   const product = await Product.findById(req.params.id);
 
   if (!product) {
-    return next(new ErrorHandler("product not exists", 404));
+    return next(new CustomError("product not exists", 404));
   }
 
   const { error } = baseProductJoiSchema.validate(req.body);
 
   if (error) {
-    return next(new ErrorHandler(formatJoiErrMessage(error), 400));
+    return next(new CustomError(formatJoiErrMessage(error), 400));
   }
 
   await Product.findByIdAndUpdate(product._id, req.body, {
@@ -86,10 +81,7 @@ exports.updateProduct = catchAsyncErrors(async (req, res, next) => {
     runValidators: true,
   });
 
-  res.status(200).json({
-    success: true,
-    message: "product updated",
-  });
+  sendResponse(res, 200, { message: "product updated" });
 });
 
 // ======================= ADMIN -- DELETE PRODUCT ==============================
@@ -97,7 +89,7 @@ exports.deleteProduct = catchAsyncErrors(async (req, res, next) => {
   const product = await Product.findByIdAndDelete(req.params.id);
 
   if (!product) {
-    return next(new ErrorHandler("product not exists", 404));
+    return next(new CustomError("product not exists", 404));
   }
 
   const variant = await Variant.findOne({ product: req.params.id });
@@ -110,10 +102,7 @@ exports.deleteProduct = catchAsyncErrors(async (req, res, next) => {
     await Variant.deleteMany({ product: req.params.id });
   }
 
-  res.status(200).json({
-    success: true,
-    message: "product deleted",
-  });
+  sendResponse(res, 200, { message: "product deleted" });
 });
 
 // ======================= ADMIN GET PRODUCT INFO ==============================
@@ -123,7 +112,7 @@ exports.getProduct = catchAsyncErrors(async (req, res, next) => {
     .populate("category");
 
   if (!product) {
-    return next(new ErrorHandler("product not exists", 404));
+    return next(new CustomError("product not exists", 404));
   }
 
   const attributes = product.category.subcategories.find(
@@ -138,11 +127,12 @@ exports.getProduct = catchAsyncErrors(async (req, res, next) => {
       product.subcategory.toLocaleLowerCase()
   ).needSize;
 
-  res.status(200).json({
-    success: true,
-    product,
-    needSize,
-    attributes,
+  sendResponse(res, 200, {
+    data: {
+      product,
+      needSize,
+      attributes,
+    },
   });
 });
 
@@ -222,10 +212,11 @@ exports.getAllProduct = catchAsyncErrors(async (req, res, next) => {
   // Run aggregation
   const result = await Product.aggregate(pipeline);
 
-  res.status(200).json({
-    success: true,
-    totalPages: result[0]?.totalPages || 0,
-    products: result[0]?.products || [],
+  sendResponse(res, 200, {
+    data: {
+      totalPages: result[0]?.totalPages || 0,
+      products: result[0]?.products || [],
+    },
   });
 });
 
@@ -250,8 +241,9 @@ exports.getAllBrands = catchAsyncErrors(async (req, res, next) => {
 
   const brands = result.map((item) => item.brand);
 
-  res.status(200).json({
-    success: true,
-    brands,
+  sendResponse(res, 200, {
+    data: {
+      brands,
+    },
   });
 });

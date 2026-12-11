@@ -1,6 +1,6 @@
 const { Category } = require("../../models/product/Category");
 const { Product } = require("../../models/product/Product");
-const ErrorHandler = require("../../utils/errorHandler");
+const { CustomError } = require("../../middlewares/error");
 const catchAsyncErrors = require("../../middlewares/catchAsyncErrors");
 const { formatJoiErrMessage } = require("../../utils/helpers");
 const {
@@ -10,6 +10,7 @@ const {
   subcategoriesJoiSchema,
 } = require("../../validators/product/categoryValidator");
 const mongoose = require("mongoose");
+const { sendResponse } = require("../../utils/response");
 
 // =================== CREATE A WHOLE CATEGORY WITH SUBCATORIES AND THEIR ATTRIBUTES ======================================
 exports.createCategory = catchAsyncErrors(async (req, res, next) => {
@@ -22,15 +23,12 @@ exports.createCategory = catchAsyncErrors(async (req, res, next) => {
   });
 
   if (error) {
-    return next(new ErrorHandler(formatJoiErrMessage(error), 400));
+    return next(new CustomError(formatJoiErrMessage(error), 400));
   }
 
   await Category.create({ name, category_icon, subcategories });
 
-  res.status(201).json({
-    success: true,
-    message: "category created",
-  });
+  sendResponse(res, 201, { message: "category created" });
 });
 
 // ============================ UPDATE MAIN CATEGORY NAME ============================================
@@ -40,7 +38,7 @@ exports.updateCategoryName = catchAsyncErrors(async (req, res, next) => {
   const category = await Category.findById(req.params.id);
 
   if (!category) {
-    return next(new ErrorHandler("category not exists", 404));
+    return next(new CustomError("category not exists", 404));
   }
 
   const products = await Product.find({
@@ -49,7 +47,7 @@ exports.updateCategoryName = catchAsyncErrors(async (req, res, next) => {
 
   if (products.length > 0) {
     return next(
-      new ErrorHandler(
+      new CustomError(
         `cann't update name as it is used in ${products.length} products`,
         400
       )
@@ -59,7 +57,7 @@ exports.updateCategoryName = catchAsyncErrors(async (req, res, next) => {
   const { error } = nameJoiSchema.validate({ name, icon });
 
   if (error) {
-    return next(new ErrorHandler(formatJoiErrMessage(error), 400));
+    return next(new CustomError(formatJoiErrMessage(error), 400));
   }
 
   await Category.findByIdAndUpdate(
@@ -71,10 +69,7 @@ exports.updateCategoryName = catchAsyncErrors(async (req, res, next) => {
     }
   );
 
-  res.status(200).json({
-    success: true,
-    message: "category name updated",
-  });
+  sendResponse(res, 200, { message: "category name updated" });
 });
 
 // =========================== ADD SUB CATEGORY UNDER SPECIFIED CATEGORY ==================================
@@ -84,23 +79,21 @@ exports.addSubCategory = catchAsyncErrors(async (req, res, next) => {
   const category = await Category.findById(req.params.id);
 
   if (!category) {
-    return next(new ErrorHandler("category not exists", 404));
+    return next(new CustomError("category not exists", 404));
   }
 
   const { error } = subcategoriesJoiSchema.validate({ subcategories });
 
   if (error) {
-    return next(new ErrorHandler(formatJoiErrMessage(error), 400));
+    return next(new CustomError(formatJoiErrMessage(error), 400));
   }
 
   category.subcategories = [...category.subcategories, ...subcategories];
 
   await category.save({ validateBeforeSave: true });
 
-  res.status(201).json({
-    success: true,
-    message:
-      subcategories.length > 1 ? "subcategories added" : "subcategory added",
+  sendResponse(res, 201, {
+    message: subcategories.length > 1 ? "subcategories added" : "subcategory added",
   });
 });
 
@@ -111,7 +104,7 @@ exports.updateSubCategoryName = catchAsyncErrors(async (req, res, next) => {
   const category = await Category.findById(req.params.id);
 
   if (!category) {
-    return next(new ErrorHandler("category not exists", 404));
+    return next(new CustomError("category not exists", 404));
   }
 
   isSubCategoryExists = category.subcategories.find(
@@ -119,7 +112,7 @@ exports.updateSubCategoryName = catchAsyncErrors(async (req, res, next) => {
   );
 
   if (!isSubCategoryExists) {
-    return next(new ErrorHandler("subcategory not exists", 404));
+    return next(new CustomError("subcategory not exists", 404));
   }
 
   const products = await Product.find({
@@ -128,7 +121,7 @@ exports.updateSubCategoryName = catchAsyncErrors(async (req, res, next) => {
 
   if (products.length > 0) {
     return next(
-      new ErrorHandler(
+      new CustomError(
         `cann't update name as it is used in ${products.length} products`,
         400
       )
@@ -138,7 +131,7 @@ exports.updateSubCategoryName = catchAsyncErrors(async (req, res, next) => {
   const { error } = nameJoiSchema.validate({ name, icon });
 
   if (error) {
-    return next(new ErrorHandler(formatJoiErrMessage(error), 400));
+    return next(new CustomError(formatJoiErrMessage(error), 400));
   }
 
   category.subcategories.forEach((subcategory) => {
@@ -150,10 +143,7 @@ exports.updateSubCategoryName = catchAsyncErrors(async (req, res, next) => {
 
   await category.save({ validateBeforeSave: true });
 
-  res.status(200).json({
-    success: true,
-    message: "subcategory name updated",
-  });
+  sendResponse(res, 200, { message: "subcategory name updated" });
 });
 
 // =========================== UPDATE SUB-CATEGORY ATTRIBUTES ===============================
@@ -164,7 +154,7 @@ exports.updateSubCategoryAttriubtes = catchAsyncErrors(
     const category = await Category.findById(req.params.id);
 
     if (!category) {
-      return next(new ErrorHandler("category not exists", 404));
+      return next(new CustomError("category not exists", 404));
     }
 
     isSubCategoryExists = category.subcategories.find(
@@ -172,13 +162,13 @@ exports.updateSubCategoryAttriubtes = catchAsyncErrors(
     );
 
     if (!isSubCategoryExists) {
-      return next(new ErrorHandler("subcategory not exists", 404));
+      return next(new CustomError("subcategory not exists", 404));
     }
 
     const { error } = attributesJoiSchema.validate({ attributes });
 
     if (error) {
-      return next(new ErrorHandler(formatJoiErrMessage(error), 400));
+      return next(new CustomError(formatJoiErrMessage(error), 400));
     }
 
      const products = await Product.find({
@@ -187,7 +177,7 @@ exports.updateSubCategoryAttriubtes = catchAsyncErrors(
 
     if (products.length > 0 && isSubCategoryExists.attributes.length > attributes.length) {
       return next(
-        new ErrorHandler(
+        new CustomError(
           `you can't remove attributes as it is used in ${products.length} products`,
           400
         )
@@ -202,10 +192,11 @@ exports.updateSubCategoryAttriubtes = catchAsyncErrors(
 
     await category.save({ validateBeforeSave: true });
 
-    res.status(200).json({
-      success: true,
+    sendResponse(res, 200, {
       message: "attributes updated",
-      category,
+      data: {
+        category,
+      },
     });
   }
 );
@@ -215,7 +206,7 @@ exports.deleteSubCategory = catchAsyncErrors(async (req, res, next) => {
   const category = await Category.findById(req.params.id);
 
   if (!category) {
-    return next(new ErrorHandler("category not exists", 404));
+    return next(new CustomError("category not exists", 404));
   }
 
   isSubCategoryExists = category.subcategories.find(
@@ -223,7 +214,7 @@ exports.deleteSubCategory = catchAsyncErrors(async (req, res, next) => {
   );
 
   if (!isSubCategoryExists) {
-    return next(new ErrorHandler("subcategory not exists", 404));
+    return next(new CustomError("subcategory not exists", 404));
   }
 
   const products = await Product.find({
@@ -232,7 +223,7 @@ exports.deleteSubCategory = catchAsyncErrors(async (req, res, next) => {
 
   if (products.length > 0) {
     return next(
-      new ErrorHandler(
+      new CustomError(
         `cann't delete as it is used in ${products.length} products`,
         400
       )
@@ -245,16 +236,17 @@ exports.deleteSubCategory = catchAsyncErrors(async (req, res, next) => {
     );
   } else {
     return next(
-      new ErrorHandler("cann't delete instead delete whole category", 400)
+      new CustomError("cann't delete instead delete whole category", 400)
     );
   }
 
   await category.save({ validateBeforeSave: true });
 
-  res.status(200).json({
-    success: true,
+  sendResponse(res, 200, {
     message: "subcategory deleted",
-    category,
+    data: {
+      category,
+    },
   });
 });
 
@@ -263,14 +255,14 @@ exports.deleteCategory = catchAsyncErrors(async (req, res, next) => {
   const category = await Category.findById(req.params.id);
 
   if (!category) {
-    return next(new ErrorHandler("category not exists", 404));
+    return next(new CustomError("category not exists", 404));
   }
 
   const products = await Product.find({ category: req.params.id });
 
   if (products.length > 0) {
     return next(
-      new ErrorHandler(
+      new CustomError(
         `cann't delete as it is used in ${products.length} products`,
         400
       )
@@ -279,10 +271,7 @@ exports.deleteCategory = catchAsyncErrors(async (req, res, next) => {
 
   await Category.findByIdAndDelete(req.params.id);
 
-  res.status(200).json({
-    success: true,
-    message: "category deleted",
-  });
+  sendResponse(res, 200, { message: "category deleted" });
 });
 
 // =========================== GET ALL CATEGORIES ======================
@@ -296,9 +285,10 @@ exports.getAllCategories = catchAsyncErrors(async (req, res, next) => {
     },
   ]);
 
-  res.status(200).json({
-    success: true,
-    categories,
+  sendResponse(res, 200, {
+    data: {
+      categories,
+    },
   });
 });
 
@@ -308,7 +298,7 @@ exports.getAllSubCategoriesOfSpecifiedCategory = catchAsyncErrors(
     const category = await Category.findById(req.params.id);
 
     if (!category) {
-      return next(new ErrorHandler("category not exists", 404));
+      return next(new CustomError("category not exists", 404));
     }
 
     const subcategories = await Category.aggregate([
@@ -325,9 +315,10 @@ exports.getAllSubCategoriesOfSpecifiedCategory = catchAsyncErrors(
       },
     ]);
 
-    res.status(200).json({
-      success: true,
-      subcategories,
+    sendResponse(res, 200, {
+      data: {
+        subcategories,
+      },
     });
   }
 );
@@ -338,7 +329,7 @@ exports.getAllAttributesOfSubCategory = catchAsyncErrors(
     const category = await Category.findById(req.params.id);
 
     if (!category) {
-      return next(new ErrorHandler("category not exists", 404));
+      return next(new CustomError("category not exists", 404));
     }
 
     isSubCategoryExists = category.subcategories.find(
@@ -346,7 +337,7 @@ exports.getAllAttributesOfSubCategory = catchAsyncErrors(
     );
 
     if (!isSubCategoryExists) {
-      return next(new ErrorHandler("subcategory not exists", 404));
+      return next(new CustomError("subcategory not exists", 404));
     }
 
     const attributes = await Category.aggregate([
@@ -367,9 +358,10 @@ exports.getAllAttributesOfSubCategory = catchAsyncErrors(
       },
     ]);
 
-    res.status(200).json({
-      success: true,
-      attributes,
+    sendResponse(res, 200, {
+      data: {
+        attributes,
+      },
     });
   }
 );
@@ -395,9 +387,10 @@ exports.getAllCategoriesAndSubCategories = catchAsyncErrors(
       },
     ]);
 
-    res.status(200).json({
-      success: true,
-      categories,
+    sendResponse(res, 200, {
+      data: {
+        categories,
+      },
     });
   }
 );

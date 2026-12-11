@@ -1,10 +1,11 @@
-const { User } = require("../../models/User");
+const { User } = require("../../models/user");
 const { Variant } = require("../../models/product/Variant");
 const { Order } = require("../../models/Order");
-const ErrorHandler = require("../../utils/errorHandler");
+const { CustomError } = require("../../middlewares/error");
 const catchAsyncErrors = require("../../middlewares/catchAsyncErrors");
 const { Payment } = require("../../models/Payment");
 const { validateQuantityAndStock } = require("../../utils/commonValidations");
+const { sendResponse } = require("../../utils/response");
 
 // ========================== CREATE NEW ORDER FROM CART PRODUCTS ================================
 exports.createNewOrder = catchAsyncErrors(async (req, res, next) => {
@@ -16,7 +17,7 @@ exports.createNewOrder = catchAsyncErrors(async (req, res, next) => {
   });
 
   if (user.shippingAddress.length === 0) {
-    return next(new ErrorHandler("add address first", 400));
+    return next(new CustomError("add address first", 400));
   }
 
   const { buyNow } = req.body;
@@ -34,12 +35,12 @@ exports.createNewOrder = catchAsyncErrors(async (req, res, next) => {
     const variant = await Variant.findById(req.params.id).populate("product");
 
     if (!variant) {
-      return next(new ErrorHandler("product not exists", 404));
+      return next(new CustomError("product not exists", 404));
     }
 
     const error = validateQuantityAndStock(req, variant);
     if (error) {
-      return next(new ErrorHandler(error, 400));
+      return next(new CustomError(error, 400));
     }
 
     const { quantity, colorIndex, sizeIndex } = req.body;
@@ -101,7 +102,7 @@ exports.createNewOrder = catchAsyncErrors(async (req, res, next) => {
   const totalPrice = itemsPrice + shippingPrice;
 
   if (orderItems.length < 1) {
-    return next(new ErrorHandler("not enough stock"));
+    return next(new CustomError("not enough stock"));
   }
 
   const order = await Order.create({
@@ -113,9 +114,10 @@ exports.createNewOrder = catchAsyncErrors(async (req, res, next) => {
     user: req.user._id,
   });
 
-  res.status(201).json({
-    success: true,
-    orderId: order._id,
+  sendResponse(res, 201, {
+    data: {
+      orderId: order._id,
+    },
   });
 });
 
@@ -128,7 +130,7 @@ exports.getMyOrder = catchAsyncErrors(async (req, res, next) => {
   });
 
   if (!order) {
-    return next(new ErrorHandler("order not exists", 404));
+    return next(new CustomError("order not exists", 404));
   }
 
   let orderQuantity = 0;
@@ -137,10 +139,11 @@ exports.getMyOrder = catchAsyncErrors(async (req, res, next) => {
     orderQuantity += item.quantity;
   });
 
-  res.status(200).json({
-    success: true,
-    order,
-    orderQuantity,
+  sendResponse(res, 200, {
+    data: {
+      order,
+      orderQuantity,
+    },
   });
 });
 
@@ -161,12 +164,13 @@ exports.getMyAllOrders = catchAsyncErrors(async (req, res, next) => {
   });
 
   if (!orders) {
-    return next(new ErrorHandler("orders not exists", 404));
+    return next(new CustomError("orders not exists", 404));
   }
 
-  res.status(200).json({
-    success: true,
-    orders,
+  sendResponse(res, 200, {
+    data: {
+      orders,
+    },
   });
 });
 
@@ -176,9 +180,10 @@ exports.getTotalNumberOfOrders = catchAsyncErrors(async (req, res, next) => {
     orderStatus: { $ne: "pending" },
   });
 
-  res.status(200).json({
-    success: true,
-    totalOrders,
+  sendResponse(res, 200, {
+    data: {
+      totalOrders,
+    },
   });
 });
 
@@ -189,12 +194,13 @@ exports.getAllOrders = catchAsyncErrors(async (req, res, next) => {
   });
 
   if (!orders) {
-    return next(new ErrorHandler("orders not exists", 404));
+    return next(new CustomError("orders not exists", 404));
   }
 
-  res.status(200).json({
-    success: true,
-    orders,
+  sendResponse(res, 200, {
+    data: {
+      orders,
+    },
   });
 });
 
@@ -213,20 +219,20 @@ exports.updateOrderStatus = catchAsyncErrors(async (req, res, next) => {
   const { orderStatus } = req.body;
 
   if (!order) {
-    return next(new ErrorHandler("order not exists", 404));
+    return next(new CustomError("order not exists", 404));
   }
 
   if (!orderStatus || orderStatus.toString().trim() === "") {
-    return next(new ErrorHandler("order status is required", 400));
+    return next(new CustomError("order status is required", 400));
   }
 
   if (!orderStatusCodes.includes(orderStatus)) {
-    return next(new ErrorHandler("invalid order status", 400));
+    return next(new CustomError("invalid order status", 400));
   }
 
   if (orderStatus.toString().toLowerCase() === order.orderStatus) {
     return next(
-      new ErrorHandler(
+      new CustomError(
         `order status is already set to '${order.orderStatus.toLowerCase()}'`,
         400
       )
@@ -239,12 +245,12 @@ exports.updateOrderStatus = catchAsyncErrors(async (req, res, next) => {
   const currentOrderStatusIndex = orderStatusCodes.indexOf(order.orderStatus);
 
   if (orderStatusIndex < currentOrderStatusIndex) {
-    return next(new ErrorHandler("order status cann't be reverted", 400));
+    return next(new CustomError("order status cann't be reverted", 400));
   }
 
   if (orderStatusIndex > currentOrderStatusIndex + 1) {
     return next(
-      new ErrorHandler(
+      new CustomError(
         `order status cann't directly set to '${orderStatus
           .toString()
           .toLowerCase()}'`,
@@ -271,10 +277,7 @@ exports.updateOrderStatus = catchAsyncErrors(async (req, res, next) => {
     await user.save({ validateBeforeSave: true });
   }
 
-  res.status(200).json({
-    success: true,
-    message: "order status updated",
-  });
+  sendResponse(res, 200, { message: "order status updated" });
 });
 
 // ========================== DELETE ORDER ================================
@@ -285,7 +288,7 @@ exports.deleteOrderAndPaymentOrder = catchAsyncErrors(
     });
 
     if (!paymentOrder) {
-      return next(new ErrorHandler("payment order not exists", 404));
+      return next(new CustomError("payment order not exists", 404));
     }
 
     const order = await Order.findById(paymentOrder.order);
@@ -293,12 +296,10 @@ exports.deleteOrderAndPaymentOrder = catchAsyncErrors(
     if (paymentOrder.status === "pending" && order.orderStatus === "pending") {
       await paymentOrder.deleteOne();
       await order.deleteOne();
-      res.status(200).json({
-        success: true,
-      });
+      sendResponse(res, 200);
     } else {
       return next(
-        new ErrorHandler("cann't delete as payment is completed", 400)
+        new CustomError("cann't delete as payment is completed", 400)
       );
     }
   }

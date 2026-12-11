@@ -1,6 +1,6 @@
 const { Product } = require("../../models/product/Product");
 const { Variant } = require("../../models/product/Variant");
-const ErrorHandler = require("../../utils/errorHandler");
+const { CustomError } = require("../../middlewares/error");
 const catchAsyncErrors = require("../../middlewares/catchAsyncErrors");
 const {
   formatJoiErrMessage,
@@ -14,6 +14,7 @@ const {
   stockJoiSchema,
 } = require("../../validators/product/variantValidator");
 const mongoose = require("mongoose");
+const { sendResponse } = require("../../utils/response");
 
 // ======================= ADMIN -- Common Works For Create Variant and Update Variant ==============================
 const formatImages = (files, imgs, edit, needSize) => {
@@ -261,7 +262,7 @@ exports.createNewVariant = catchAsyncErrors(async (req, res, next) => {
     await contentValidation(req, next);
 
   if (error) {
-    return next(new ErrorHandler(error,400));
+    return next(new CustomError(error,400));
   }
 
   const dummyImagesData = [
@@ -289,10 +290,7 @@ exports.createNewVariant = catchAsyncErrors(async (req, res, next) => {
     product: productId,
   });
 
-  res.status(201).json({
-    success: true,
-    message: "variant creation started",
-  });
+  sendResponse(res, 201, { message: "variant creation started" });
 
   (async () => {
     const uploadedImages = await uploadImagesToImageKit(
@@ -316,7 +314,7 @@ exports.createNewVariant = catchAsyncErrors(async (req, res, next) => {
         id: productId,
       });
     }
-  })();
+  })().catch((err) => console.error("variant image upload failed:", err));
 });
 
 // ======================= ADMIN -- UPDATE VARIANT ==============================
@@ -324,14 +322,14 @@ exports.updateVariant = catchAsyncErrors(async (req, res, next) => {
   const variant = await Variant.findById(req.params.id);
 
   if (!variant) {
-    return next(new ErrorHandler("variant not exists", 404));
+    return next(new CustomError("variant not exists", 404));
   }
 
   const { attributes, productId, images, needSize, error } =
     await contentValidation(req, next, true);
 
   if (error) {
-    return next(new ErrorHandler(error,400));
+    return next(new CustomError(error,400));
   }
 
   const { removedImagesFileIds } = req.body;
@@ -348,10 +346,7 @@ exports.updateVariant = catchAsyncErrors(async (req, res, next) => {
   }
 
   if (req.files.length > 0) {
-    res.status(200).json({
-      success: true,
-      message: "updating variant...",
-    });
+    sendResponse(res, 200, { message: "updating variant..." });
     // this will run in the background if req.files have any file to upload on imagekit
     (async () => {
       const uploadedImages = await uploadImagesToImageKit(
@@ -378,7 +373,7 @@ exports.updateVariant = catchAsyncErrors(async (req, res, next) => {
           id: productId,
         });
       }
-    })();
+    })().catch((err) => console.error("variant image upload failed:", err));
   } else {
     await Variant.findByIdAndUpdate(
       variant._id,
@@ -388,10 +383,7 @@ exports.updateVariant = catchAsyncErrors(async (req, res, next) => {
       },
       { new: true, runValidators: true }
     );
-    res.status(200).json({
-      success: true,
-      message: "variant updated",
-    });
+    sendResponse(res, 200, { message: "variant updated" });
   }
 });
 
@@ -402,9 +394,10 @@ exports.getAllVariantsOfAProduct = catchAsyncErrors(async (req, res, next) => {
     imagesUploaded: true,
   });
 
-  res.status(200).json({
-    variants,
-    success: true,
+  sendResponse(res, 200, {
+    data: {
+      variants,
+    },
   });
 });
 
@@ -413,17 +406,14 @@ exports.deleteVariant = catchAsyncErrors(async (req, res, next) => {
   const variant = await Variant.findByIdAndDelete(req.params.id);
 
   if (!variant) {
-    return next(new ErrorHandler("variant not exists", 404));
+    return next(new CustomError("variant not exists", 404));
   }
 
   await imagekit.deleteFolder(
     `${process.env.PRODUCT_PICS_FOLDER}/${req.params.productId}/${req.params.id}`
   );
 
-  res.status(200).json({
-    success: true,
-    message: "variant deleted",
-  });
+  sendResponse(res, 200, { message: "variant deleted" });
 });
 
 //   // ======================= ADMIN -- GET IN STOCK AND OUT OF STOCK PRODUCT COUNT ==============================
@@ -511,9 +501,10 @@ exports.getInStockAndOutOfStockVariantCount = catchAsyncErrors(
       },
     ]);
 
-    res.status(200).json({
-      success: true,
-      stockStatus: result[0],
+    sendResponse(res, 200, {
+      data: {
+        stockStatus: result[0],
+      },
     });
   }
 );
@@ -522,9 +513,10 @@ exports.getInStockAndOutOfStockVariantCount = catchAsyncErrors(
 exports.getTotalNumberOfVariants = catchAsyncErrors(async (req, res) => {
   const totalVariants = await Variant.countDocuments({ imagesUploaded: true });
 
-  res.status(200).json({
-    success: true,
-    totalVariants,
+  sendResponse(res, 200, {
+    data: {
+      totalVariants,
+    },
   });
 });
 
@@ -536,12 +528,13 @@ exports.getVariant = catchAsyncErrors(async (req, res, next) => {
   }).populate("product");
 
   if (!variant) {
-    return next(new ErrorHandler("variant not exists", 404));
+    return next(new CustomError("variant not exists", 404));
   }
 
-  res.status(200).json({
-    variant,
-    success: true,
+  sendResponse(res, 200, {
+    data: {
+      variant,
+    },
   });
 });
 
@@ -551,7 +544,7 @@ exports.getFilterOptionsBasedOnSearchedProduct = catchAsyncErrors(
     const { keyword } = req.query;
 
     if (!keyword || keyword.toString().trim() === "") {
-      return next(new ErrorHandler("keyword is required"));
+      return next(new CustomError("keyword is required"));
     }
 
     const pipeline = [
@@ -618,15 +611,16 @@ exports.getFilterOptionsBasedOnSearchedProduct = catchAsyncErrors(
 
     const [result] = await Variant.aggregate(pipeline);
 
-    res.json({
-      success: true,
-      filters: result?.filters || {
-        brands: [],
-        categories: [],
-        subcategories: [],
-        prices: [],
+    sendResponse(res, 200, {
+      data: {
+        filters: result?.filters || {
+          brands: [],
+          categories: [],
+          subcategories: [],
+          prices: [],
+        },
+        attributes: result?.attributes || [],
       },
-      attributes: result?.attributes || [],
     });
   }
 );
@@ -789,10 +783,11 @@ exports.getAllVariants = catchAsyncErrors(async (req, res) => {
 
   const [result] = await Variant.aggregate(pipeline);
 
-  res.json({
-    success: true,
-    totalPages: result?.totalPages || 0,
-    variants: result?.variants || [],
+  sendResponse(res, 200, {
+    data: {
+      totalPages: result?.totalPages || 0,
+      variants: result?.variants || [],
+    },
   });
 });
 
@@ -874,10 +869,11 @@ exports.getOutOfStockVariants = catchAsyncErrors(async (req, res) => {
 
   const [result] = await Variant.aggregate(pipeline);
 
-  res.json({
-    success: true,
-    totalPages: result?.totalPages || 0,
-    out_of_stock_variants: result?.variants || [],
+  sendResponse(res, 200, {
+    data: {
+      totalPages: result?.totalPages || 0,
+      out_of_stock_variants: result?.variants || [],
+    },
   });
 });
 
@@ -887,7 +883,7 @@ exports.updateVariantStock = catchAsyncErrors(async (req, res, next) => {
   const { stock, sizes, originalIndex, needSize } = req.body;
 
   if (!variant) {
-    return next(new ErrorHandler("variant not exists"));
+    return next(new CustomError("variant not exists"));
   }
 
   const { error } = stockJoiSchema.validate({
@@ -898,7 +894,7 @@ exports.updateVariantStock = catchAsyncErrors(async (req, res, next) => {
   });
 
   if (error) {
-    return next(new ErrorHandler(formatJoiErrMessage(error), 400));
+    return next(new CustomError(formatJoiErrMessage(error), 400));
   }
 
   if (needSize) {
@@ -917,8 +913,5 @@ exports.updateVariantStock = catchAsyncErrors(async (req, res, next) => {
 
   await variant.save({ validateBeforeSave: true });
 
-  res.status(200).json({
-    success: true,
-    message: "stock updated",
-  });
+  sendResponse(res, 200, { message: "stock updated" });
 });

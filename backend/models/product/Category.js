@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const ErrorHandler = require("../../utils/errorHandler");
+const { CustomError } = require("../../middlewares/error");
 
 // Attribute Definition Schema
 const attributeDefinitionSchema = new mongoose.Schema({
@@ -77,7 +77,7 @@ categorySchema.pre("save", function (next) {
 
   if (duplicates.length > 0) {
     return next(
-      new ErrorHandler(`${[...new Set(duplicates)].join(", ")} already exists`)
+      new CustomError(`${[...new Set(duplicates)].join(", ")} already exists`)
     );
   }
 
@@ -100,7 +100,7 @@ categorySchema.pre("save", function (next) {
 
       if (duplicateAttrs.length > 0) {
         return next(
-          new ErrorHandler(
+          new CustomError(
             `${[...new Set(duplicateAttrs)].join(", ")} already exists`
           )
         );

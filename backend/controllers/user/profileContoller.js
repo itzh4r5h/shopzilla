@@ -1,11 +1,10 @@
-const { User } = require("../../models/User");
-const ErrorHandler = require("../../utils/errorHandler");
+const { User } = require("../../models/user");
+const { CustomError } = require("../../middlewares/error");
 const catchAsyncErrors = require("../../middlewares/catchAsyncErrors");
 const { uploadToImageKit, imagekit } = require("../../utils/uploadImages");
-const {
-  joiPasswordValidator,
-} = require("../../validators/userValidator");
-const { getBasicDetailsOnly } = require("../../utils/helpers");
+const { validate } = require("../../validators/auth-validator");
+const { sendResponse } = require("../../utils/response");
+const { userPayload } = require("../../utils/sendToken");
 
 // ====================== ADMIN --- GET ALL USERS =============================
 exports.getAllUsers = catchAsyncErrors(async (req, res, next) => {
@@ -55,11 +54,13 @@ exports.getAllUsers = catchAsyncErrors(async (req, res, next) => {
   ];
 
   const result = await User.aggregate(pipeline);
-  res.status(200).json({
-    success: true,
-    total: result[0]?.total || 0,
-    totalPages: result[0]?.totalPages || 0,
-    users: result[0]?.users || []
+
+  sendResponse(res, 200, {
+    data: {
+      total: result[0]?.total || 0,
+      totalPages: result[0]?.totalPages || 0,
+      users: result[0]?.users || [],
+    },
   });
 });
 
@@ -67,10 +68,7 @@ exports.getAllUsers = catchAsyncErrors(async (req, res, next) => {
 exports.getTotalNumberOfUsers = catchAsyncErrors(async (req, res, next) => {
   const totalUsers = await User.countDocuments();
 
-  res.status(200).json({
-    success: true,
-    totalUsers,
-  });
+  sendResponse(res, 200, { data: { totalUsers } });
 });
 
 // ====================== ADMIN --- DELETE USER =============================
@@ -78,37 +76,22 @@ exports.deleteUser = catchAsyncErrors(async (req, res, next) => {
   const user = await User.findByIdAndDelete(req.params.id);
 
   if (!user) {
-    return next(new ErrorHandler("user not exists", 400));
+    return next(new CustomError("user not exists", 404));
   }
 
-  // code to remove imagekit images here
-  if (user.profilePic.fileId !== process.env.IMAGE_KIT_DEFAULT_FILE_ID) {
+  // remove the uploaded profile picture, if any
+  if (user.profilePic?.fileId) {
     await imagekit.deleteFile(user.profilePic.fileId);
   }
 
-  res.status(200).json({
-    success: true,
-    message: "user deleted",
-  });
+  sendResponse(res, 200, { message: "user deleted" });
 });
 
 // ====================== GET USER INFO =============================
 exports.getUser = catchAsyncErrors(async (req, res, next) => {
-  let user = await User.findById(req.user._id).select("+password");
+  const user = await User.findById(req.user._id).select("+password");
 
-  let isPasswordExists = false;
-
-  if (user.password) {
-    isPasswordExists = true;
-  }
-
-  user = getBasicDetailsOnly(user);
-
-  res.status(200).json({
-    success: true,
-    user,
-    isPasswordExists,
-  });
+  sendResponse(res, 200, { data: userPayload(user) });
 });
 
 // ====================== UPDATE USER NAME =============================
@@ -118,11 +101,11 @@ exports.updateUserName = catchAsyncErrors(async (req, res, next) => {
   let user = await User.findById(req.user._id);
 
   if (!user.isVerified) {
-    return next(new ErrorHandler("not allowed, verify email first", 403));
+    return next(new CustomError("not allowed, verify email first", 403));
   }
 
   if (!name || name.toString().trim() === "") {
-    return next(new ErrorHandler("name is required", 400));
+    return next(new CustomError("name is required", 400));
   }
 
   user = await User.findByIdAndUpdate(
@@ -131,52 +114,32 @@ exports.updateUserName = catchAsyncErrors(async (req, res, next) => {
     { runValidators: true, new: true }
   );
 
-  user = getBasicDetailsOnly(user);
-
-  res.status(200).json({
-    success: true,
-    message: "name updated",
-    user,
-  });
+  sendResponse(res, 200, { message: "name updated", data: { user } });
 });
 
 // ====================== UPDATE USER EMAIL =============================
+// TODO: not reworked yet, see isOtpValid in middlewares/auth.js
 exports.updateUserEmail = catchAsyncErrors(async (req, res, next) => {
   // get email for request body
   const { email } = req.body;
 
-  let user = await User.findByIdAndUpdate(
+  const user = await User.findByIdAndUpdate(
     req.user._id,
     { email },
     { runValidators: true, new: true }
   );
 
-  user = getBasicDetailsOnly(user);
-
-  res.status(200).json({
-    success: true,
-    message: "email updated",
-    user,
-  });
+  sendResponse(res, 200, { message: "email updated", data: { user } });
 });
 
 // ====================== CANCEL UPDATE USER EMAIL =============================
 exports.cancelUpdateUserEmail = catchAsyncErrors(async (req, res, next) => {
-  let user = await User.findById(req.user._id);
+  const user = await User.findById(req.user._id);
 
-  user.otp = undefined;
-  user.otpExpire = undefined;
-  user.resendOtpIn = undefined;
-
+  user.clearOtp("emailChange");
   await user.save({ validateBeforeSave: false });
 
-  user = getBasicDetailsOnly(user);
-
-  res.status(200).json({
-    success: true,
-    message: "email updation cancelled",
-    user,
-  });
+  sendResponse(res, 200, { message: "email updation cancelled", data: { user } });
 });
 
 // ====================== UPDATE PROFILE PICTURE =============================
@@ -184,7 +147,9 @@ exports.updateUserProfilePic = catchAsyncErrors(async (req, res, next) => {
   const { buffer, originalname } = req.file;
 
   let user = await User.findById(req.user._id);
-  if (user.profilePic.fileId !== process.env.IMAGE_KIT_DEFAULT_FILE_ID) {
+
+  // remove the old picture, if any
+  if (user.profilePic?.fileId) {
     await imagekit.deleteFile(user.profilePic.fileId);
   }
 
@@ -197,44 +162,27 @@ exports.updateUserProfilePic = catchAsyncErrors(async (req, res, next) => {
   // then saves the url and fileId in db
   user = await User.findByIdAndUpdate(
     req.user._id,
-    { profilePic: { url, fileId, name: originalname.split(".")[0] } },
+    { profilePic: { url, fileId } },
     { runValidators: true, new: true }
   );
 
-  user = getBasicDetailsOnly(user);
-
-  res.status(200).json({
-    success: true,
-    message: "picture updated",
-    user,
-  });
+  sendResponse(res, 200, { message: "picture updated", data: { user } });
 });
 
-// ====================== CREATE PASSWORD =============================
+// ====================== CREATE PASSWORD (google users without one) =============================
 exports.createPassword = catchAsyncErrors(async (req, res, next) => {
-  const { newPassword } = req.body;
-
-  const error = joiPasswordValidator({ password: newPassword });
-
-  if (error) {
-    const msg = error.message.replaceAll('"', "");
-    return next(new ErrorHandler(msg, 400));
-  }
+  const { password } = validate("password", { password: req.body.newPassword });
 
   const user = await User.findById(req.user._id).select("+password");
 
-  if (!user.isGoogleUser) {
-    return next(new ErrorHandler("Not allowed", 403));
+  if (user.password) {
+    return next(new CustomError("password already exists, update it instead", 403));
   }
 
-  user.password = newPassword;
+  user.password = password;
   await user.save({ validateBeforeSave: true });
 
-  res.status(200).json({
-    success: true,
-    message: "password created",
-    isPasswordExists: true,
-  });
+  sendResponse(res, 200, { message: "password created", data: { isPasswordExists: true } });
 });
 
 // ====================== UPDATE PASSWORD =============================
@@ -247,7 +195,7 @@ exports.updateUserPassword = catchAsyncErrors(async (req, res, next) => {
     oldPassword.toString().trim() === "" ||
     newPassword.toString().trim() === ""
   ) {
-    return next(new ErrorHandler("enter old password & new password", 400));
+    return next(new CustomError("enter old password & new password", 400));
   }
 
   const user = await User.findById(req.user._id).select("+password");
@@ -255,28 +203,19 @@ exports.updateUserPassword = catchAsyncErrors(async (req, res, next) => {
   const isPasswordMatched = await user.comparePassword(oldPassword);
 
   if (!isPasswordMatched) {
-    return next(new ErrorHandler("old password is invalid", 400));
+    return next(new CustomError("old password is invalid", 400));
   }
 
   if (oldPassword === newPassword) {
     return next(
-      new ErrorHandler("new password cann't be same as old one", 400)
+      new CustomError("new password cann't be same as old one", 400)
     );
   }
 
-  const error = joiPasswordValidator({ password: newPassword });
+  const { password } = validate("password", { password: newPassword });
 
-  if (error) {
-    const msg = error.message.replaceAll('"', "");
-    return next(new ErrorHandler(msg, 400));
-  }
-
-  user.password = newPassword;
+  user.password = password;
   await user.save({ validateBeforeSave: true });
 
-  res.status(200).json({
-    success: true,
-    user,
-    message: "password updated",
-  });
+  sendResponse(res, 200, { message: "password updated", data: { user } });
 });

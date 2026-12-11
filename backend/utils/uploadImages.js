@@ -1,6 +1,6 @@
 const ImageKit = require("imagekit");
 const multer = require("multer");
-const ErrorHandler = require("./errorHandler");
+const { CustomError } = require("../middlewares/error");
 
 // initializing imagekit with credentials from env
 const imagekit = new ImageKit({
@@ -19,7 +19,7 @@ const upload = multer({
     const allowedTypes = ["image/png", "image/jpeg","image/webp"];
 
     if (!allowedTypes.includes(file.mimetype)) {
-      return cb(new ErrorHandler("Only png and jpeg images are allowed",400), false);
+      return cb(new CustomError("Only png and jpeg images are allowed",400), false);
     }
     cb(null, true);
   },
@@ -39,7 +39,7 @@ const uploadToImageKit = async (fileBuffer, fileName, folder) => {
       fileId: result.fileId,
     };
   } catch (error) {
-    return new ErrorHandler("Error while uploading...", 500);
+    throw new CustomError("Error while uploading...", 500);
   }
 };
 
