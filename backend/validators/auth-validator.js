@@ -67,6 +67,13 @@ const schemas = {
   verifyEmail: Joi.object({ token }),
   resetPassword: Joi.object({ email, otp, password }),
   name: Joi.object({ name }),
+  changeEmail: Joi.object({
+    newEmail: email.messages({
+      "string.empty": "new email is required",
+      "any.required": "new email is required",
+    }),
+  }),
+  otp: Joi.object({ otp }), // confirm email change
   createPassword: Joi.object({ newPassword: password }),
   updatePassword: Joi.object({
     oldPassword: currentPassword.messages({

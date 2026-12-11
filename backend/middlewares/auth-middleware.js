@@ -39,29 +39,3 @@ exports.authorizedRoles = (...roles) => {
     next();
   };
 };
-
-// TODO: change email through otp is not reworked yet; this still uses the old otp fields
-// and always fails. rebuild it on user.verifyOtp("emailChange", otp)
-exports.isOtpValid = asyncHandler(async (req, res, next) => {
-  const { otp } = req.body;
-
-  if (!otp || otp.toString().trim() === "") {
-    return next(new CustomError("OTP is required", 400));
-  }
-  const user = await User.findOne({
-    email: req.user.email,
-    otp,
-    otpExpire: { $gt: Date.now() },
-  });
-
-  if (!user) {
-    return next(new CustomError("invalid OTP or OTP is expired", 404));
-  }
-
-  user.otp = undefined;
-  user.otpExpire = undefined;
-  user.resendOtpIn = undefined;
-  await user.save({ validateBeforeSave: false });
-
-  next();
-});

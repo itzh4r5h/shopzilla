@@ -1,10 +1,24 @@
-const { User } = require("../../models/user-model");
+const { User, AUTH_LIMITS } = require("../../models/user-model");
 const { CustomError } = require("../../middlewares/error-middleware");
 const asyncHandler = require("../../utils/async-handler");
 const { uploadToImageKit, imagekit } = require("../../utils/upload-images");
 const { validate } = require("../../validators/auth-validator");
 const { sendResponse } = require("../../utils/response");
 const { userPayload, sendToken } = require("../../utils/send-token");
+const {
+  claimResendOrThrow,
+  saveAndSendEmail,
+  verifyOtpOrThrow,
+  emailSentResponse,
+} = require("../../utils/auth-helpers");
+const { emailChangeOtp } = require("../../email-templates/email-change-otp");
+
+// 409 if another account already uses this email
+const ensureEmailFree = async (email, userId) => {
+  if (await User.exists({ email, _id: { $ne: userId } })) {
+    throw new CustomError("this email is already used by another account", 409);
+  }
+};
 
 // ====================== ADMIN --- GET ALL USERS =============================
 exports.getAllUsers = asyncHandler(async (req, res, next) => {
@@ -107,29 +121,57 @@ exports.updateUserName = asyncHandler(async (req, res, next) => {
   sendResponse(res, 200, { message: "name updated", data: { user } });
 });
 
-// ====================== UPDATE USER EMAIL =============================
-// TODO: not reworked yet, see isOtpValid in middlewares/auth-middleware.js
-exports.updateUserEmail = asyncHandler(async (req, res, next) => {
-  // get email for request body
-  const { email } = req.body;
+// ====================== CHANGE EMAIL: SEND OTP TO THE NEW EMAIL =============================
+exports.requestEmailChange = asyncHandler(async (req, res, next) => {
+  const { newEmail } = validate("changeEmail", req.body);
 
-  const user = await User.findByIdAndUpdate(
-    req.user._id,
-    { email },
-    { runValidators: true, new: true }
-  );
+  if (newEmail === req.user.email) {
+    throw new CustomError("this is already your email", 400);
+  }
+
+  await ensureEmailFree(newEmail, req.user._id);
+
+  // starts the cooldown (429 while it runs), then emails the otp to the new address
+  const user = await claimResendOrThrow(res, { _id: req.user._id }, "emailChange");
+  const otp = user.createOtp("emailChange", newEmail);
+
+  await saveAndSendEmail(user, "emailChange", {
+    to: newEmail,
+    subject: "Confirm your new ShopZilla email",
+    html: emailChangeOtp({ name: user.name, otp, expiresInMins: AUTH_LIMITS.OTP_EXPIRY_MINS }),
+  });
+
+  emailSentResponse(res, 200, "otp sent to your new email", newEmail);
+});
+
+// ====================== CHANGE EMAIL: CONFIRM WITH OTP =============================
+exports.confirmEmailChange = asyncHandler(async (req, res, next) => {
+  const { otp } = validate("otp", req.body);
+
+  const { user, result } = await verifyOtpOrThrow({ _id: req.user._id }, "emailChange", otp);
+
+  // someone may have signed up with it since the otp was sent (the unique index is the final guard)
+  try {
+    await ensureEmailFree(result.newEmail, user._id);
+  } catch (err) {
+    await user.save({ validateBeforeSave: false }); // the otp is used up either way
+    throw err;
+  }
+
+  user.email = result.newEmail;
+  await user.save();
 
   sendResponse(res, 200, { message: "email updated", data: { user } });
 });
 
-// ====================== CANCEL UPDATE USER EMAIL =============================
-exports.cancelUpdateUserEmail = asyncHandler(async (req, res, next) => {
+// ====================== CHANGE EMAIL: CANCEL =============================
+exports.cancelEmailChange = asyncHandler(async (req, res, next) => {
   const user = await User.findById(req.user._id);
 
-  user.clearOtp("emailChange");
+  user.clearOtp("emailChange"); // keeps the cooldown, so cancelling can't be used to skip it
   await user.save({ validateBeforeSave: false });
 
-  sendResponse(res, 200, { message: "email updation cancelled", data: { user } });
+  sendResponse(res, 200, { message: "email change cancelled" });
 });
 
 // ====================== UPDATE PROFILE PICTURE =============================
