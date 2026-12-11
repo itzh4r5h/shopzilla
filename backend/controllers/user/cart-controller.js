@@ -4,19 +4,10 @@ const { CustomError } = require("../../middlewares/error-middleware");
 const asyncHandler = require("../../utils/async-handler");
 const { sendResponse } = require("../../utils/response");
 const { variantImage } = require("../../utils/product-media");
+const { unavailableReason, roundMoney } = require("../../utils/availability");
 const { validate } = require("../../validators/cart-validator");
 
 // =========================== HELPERS ====================================
-
-const roundMoney = (value) => Math.round(value * 100) / 100;
-
-// why a cart item can't be bought right now, or null when it can
-const unavailableReason = (variant, quantity) => {
-  if (!variant.isActive || variant.product.status !== "active") return "this product is no longer available";
-  if (variant.stock === 0) return "out of stock";
-  if (quantity > variant.stock) return `only ${variant.stock} left in stock`;
-  return null;
-};
 
 // a variant that can be added to a cart: active, of an active product, not the buyer's own
 const findBuyableVariant = async (variantId, user) => {
@@ -101,7 +92,7 @@ const cartView = async (cart) => {
   }
 
   if (gone.length) {
-    await Cart.updateOne({ _id: cart._id }, { $pull: { items: { variant: { $in: gone } } } });
+    await Cart.updateOne({ _id: cart._id }, { $pull: { items: { variant: { $in: gone } } }, $inc: { __v: 1 } });
   }
 
   summary.subtotal = roundMoney(summary.subtotal);
@@ -175,7 +166,7 @@ exports.removeCartItem = asyncHandler(async (req, res) => {
 exports.clearCart = asyncHandler(async (req, res) => {
   const cart = await Cart.findOneAndUpdate(
     { user: req.user._id },
-    { $set: { items: [] } },
+    { $set: { items: [] }, $inc: { __v: 1 } },
     { upsert: true, new: true }
   );
 

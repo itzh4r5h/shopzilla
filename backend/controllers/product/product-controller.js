@@ -3,6 +3,7 @@ const { Product } = require("../../models/product/product-model");
 const { Variant } = require("../../models/product/variant-model");
 const { Review } = require("../../models/product/review-model");
 const { Category } = require("../../models/product/category-model");
+const { Seller } = require("../../models/seller-model");
 const { CustomError } = require("../../middlewares/error-middleware");
 const asyncHandler = require("../../utils/async-handler");
 const { sendResponse } = require("../../utils/response");
@@ -384,10 +385,13 @@ exports.getProductBySlug = asyncHandler(async (req, res) => {
     throw new CustomError("product not found", 404);
   }
 
-  const variants = await Variant.find({ product: product._id, isActive: true })
-    .select("optionValues sku price mrp stock")
-    .sort({ price: 1 })
-    .lean();
+  const [variants, shop] = await Promise.all([
+    Variant.find({ product: product._id, isActive: true })
+      .select("optionValues sku price mrp stock")
+      .sort({ price: 1 })
+      .lean(),
+    Seller.findOne({ user: product.seller?._id }).select("shopName shopSlug address.city address.state").lean(),
+  ]);
 
-  sendResponse(res, 200, { data: { product, variants } });
+  sendResponse(res, 200, { data: { product, variants, shop } });
 });

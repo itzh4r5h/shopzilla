@@ -1,6 +1,7 @@
 // env configuration (loads .env), must be first so every module sees the variables
 const { FRONTEND_URL, PORT, isProduction } = require('./config/env')
 const { connectDatabase, disconnectDatabase } = require('./config/database')
+const { startCheckoutExpiry } = require('./utils/checkout')
 
 const express = require('express')
 const app  = express()
@@ -31,12 +32,14 @@ const product = require('./routes/product-route')
 const user = require('./routes/user-route')
 const order = require('./routes/order-route')
 const payment = require('./routes/payment-route')
+const seller = require('./routes/seller-route')
 
 
 app.use('/api/v1',product)
 app.use('/api/v1',user)
 app.use('/api/v1',order)
 app.use('/api/v1',payment)
+app.use('/api/v1',seller)
 
 //error handling middleware
 app.use(errorMiddleware)
@@ -49,9 +52,10 @@ app.use(errorMiddleware)
 
 const SHUTDOWN_TIMEOUT = 10 * 1000;
 
-// stop taking new requests, let running ones finish, then close mongodb
-const shutdown = (server) => (signal) => {
+// stop background jobs and new requests, let running ones finish, then close mongodb
+const shutdown = (server, stopJobs) => (signal) => {
     console.log(`[server] ${signal} received, shutting down`);
+    stopJobs();
 
     // don't hang forever if some connection never closes
     setTimeout(() => {
@@ -83,7 +87,10 @@ const startServer = async () => {
         console.log(`[server] listening on http://localhost:${PORT}`);
     });
 
-    const stop = shutdown(server);
+    // releases the stock of checkouts that weren't paid in time
+    const stopCheckoutExpiry = startCheckoutExpiry();
+
+    const stop = shutdown(server, stopCheckoutExpiry);
     process.once('SIGTERM', stop); // sent by pm2 / systemd / docker on restart or stop
     process.once('SIGINT', stop); // ctrl + c
 };

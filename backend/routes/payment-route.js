@@ -1,12 +1,20 @@
-const express = require('express')
-const { isUserAuthenticated, authorizedRoles } = require('../middlewares/auth-middleware')
-const { createPaymentOrder, verifyPayment, getTotalRevenue, getYears, getMonthlyRevenueByYear } = require('../controllers/payment/payment-controller')
-const router = express.Router()
+const express = require("express");
+const { isUserAuthenticated, authorizedRoles } = require("../middlewares/auth-middleware");
+const {
+  verifyPayment,
+  cancelPayment,
+  getTotalRevenue,
+  getYears,
+  getMonthlyRevenueByYear,
+} = require("../controllers/payment/payment-controller");
 
-router.route('/payments/order').post(isUserAuthenticated,createPaymentOrder)
-router.route('/payments/verify').post(isUserAuthenticated,verifyPayment)
-router.route('/payments/revenue/:year').get(isUserAuthenticated,authorizedRoles('admin'),getTotalRevenue)
-router.route('/payments/revenue/monthly/:year').get(isUserAuthenticated,authorizedRoles('admin'),getMonthlyRevenueByYear)
-router.route('/payments/years').get(isUserAuthenticated,authorizedRoles('admin'),getYears)
+const router = express.Router();
+const admin = [isUserAuthenticated, authorizedRoles("admin")];
 
-module.exports = router
+router.post("/payments/verify", isUserAuthenticated, verifyPayment);
+router.get("/payments/years", admin, getYears);
+router.get("/payments/revenue/:year", admin, getTotalRevenue);
+router.get("/payments/revenue/monthly/:year", admin, getMonthlyRevenueByYear);
+router.delete("/payments/:razorpayOrderId", isUserAuthenticated, cancelPayment);
+
+module.exports = router;

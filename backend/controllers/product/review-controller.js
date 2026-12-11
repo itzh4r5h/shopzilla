@@ -119,13 +119,13 @@ exports.deleteReview = asyncHandler(async (req, res) => {
 // ======================= MY REVIEWS OF AN ORDER'S PRODUCTS ==============================
 // one entry per order item, in order, so the order page can show "rate" or "edit review"
 exports.getReviewsOfOrderedProducts = asyncHandler(async (req, res) => {
-  const order = await Order.findOne({ _id: req.params.orderId, user: req.user._id }).select("orderItems.productId");
+  const order = await Order.findOne({ _id: req.params.orderId, user: req.user._id }).select("items.product");
 
   if (!order) {
     throw new CustomError("order not found", 404);
   }
 
-  const productIds = order.orderItems.map((item) => item.productId);
+  const productIds = order.items.map((item) => item.product);
   const reviews = await Review.find({ user: req.user._id, product: { $in: productIds } }).select("-__v").lean();
   const byProduct = new Map(reviews.map((review) => [String(review.product), review]));
 

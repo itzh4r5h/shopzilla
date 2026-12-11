@@ -1,156 +1,66 @@
 const mongoose = require("mongoose");
 
-const orderSchema = new mongoose.Schema({
-  shippingAddress: {
-    address: {
-      type: String,
-      trim: true,
-      maxLength: [255, "address cannot exceed 255 characters"],
-      required: [true, "address is required"],
+// one order per seller per checkout. items and address are copies taken at checkout,
+// so an order never changes when the product, price or address changes later
+
+// the steps a paid order goes through, in order; sellers move it one step at a time
+const FULFILMENT_STEPS = ["confirmed", "processing", "shipped", "dispatched", "out for delivery", "delivered"];
+const ORDER_STATUSES = ["pending", ...FULFILMENT_STEPS, "cancelled"];
+
+const orderItemSchema = new mongoose.Schema(
+  {
+    variant: { type: mongoose.Schema.Types.ObjectId, ref: "Variant", required: true },
+    product: { type: mongoose.Schema.Types.ObjectId, ref: "Product", required: true },
+    name: { type: String, required: true },
+    slug: String,
+    optionValues: [{ _id: false, name: String, value: String }],
+    sku: String,
+    image: String,
+    price: { type: Number, required: true },
+    mrp: Number,
+    quantity: { type: Number, required: true, min: 1 },
+  },
+  { _id: false }
+);
+
+const orderSchema = new mongoose.Schema(
+  {
+    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    seller: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    shopName: String,
+    payment: { type: mongoose.Schema.Types.ObjectId, ref: "Payment", required: true },
+
+    items: {
+      type: [orderItemSchema],
+      validate: { validator: (items) => items.length > 0, message: "an order needs at least one item" },
     },
-    city: {
-      type: String,
-      trim: true,
-      required: [true, "city is required"],
-      maxLength: [85, "city cannot exceed 85 characters"],
+
+    shippingAddress: {
+      name: String,
+      address: { type: String, required: true },
+      city: { type: String, required: true },
+      state: { type: String, required: true },
+      country: { type: String, required: true },
+      pinCode: { type: String, required: true },
+      mobileNumber: { type: String, required: true },
     },
-    state: {
-      type: String,
-      trim: true,
-      required: [true, "state is required"],
-      maxLength: [85, "state cannot exceed 85 characters"],
-    },
-    country: {
-      type: String,
-      trim: true,
-      required: [true, "country is required"],
-      maxLength: [85, "country cannot exceed 85 characters"],
-    },
-    pinCode: {
-      type: Number,
-      required: [true, "pin-code is required"],
-    },
-    mobileNumber: {
-      type: Number,
-      required: [true, "mobile number is required"],
-    },
+
+    itemsPrice: { type: Number, required: true },
+    shippingPrice: { type: Number, required: true },
+    totalPrice: { type: Number, required: true },
+
+    status: { type: String, enum: ORDER_STATUSES, default: "pending" },
+    isPaid: { type: Boolean, default: false },
+    statusHistory: [{ _id: false, status: String, at: { type: Date, default: Date.now } }],
+    cancelReason: String,
   },
+  { timestamps: true }
+);
 
-  orderItems: [
-    {
-      needSize: {
-        type: Boolean,
-        required: [true, "need size is required"],
-      },
-      colorIndex: {
-        type: Number,
-        required: [true, "color is required"],
-      },
-      sizeIndex: {
-        type: Number,
-        required: [
-          function () {
-            return this.needSize;
-          },
-          "size is required",
-        ],
-      },
-      size: {
-        type: String,
-        required: [
-          function () {
-            return this.needSize;
-          },
-          "size is required",
-        ],
-      },
-      name: {
-        type: String,
-        required: [true,'name is required'],
-      },
-      price: {
-        type: Number,
-        required: [true,'price is required'],
-      },
-      quantity: {
-        type: Number,
-        required: [true,'quantity is required'],
-      },
-      image: {
-        type: String,
-        required: [true,'image is required'],
-      },
-      variantId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Variant",
-        required: true,
-      },
-      productId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Product",
-        required: true,
-      },
-    },
-  ],
-
-  user: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "User",
-    required: true,
-  },
-
-  paymentInfo: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Payment",
-  },
-
-  itemsPrice: {
-    type: Number,
-    default: 0,
-    required: true,
-  },
-
-  shippingPrice: {
-    type: Number,
-    default: 0,
-    required: true,
-  },
-
-  totalPrice: {
-    type: Number,
-    default: 0,
-    required: true,
-  },
-
-  orderStatus: {
-    type: String,
-    required: true,
-    default: "pending",
-    enum: [
-      "pending",
-      "confirmed",
-      "processing",
-      "shipped",
-      "dispatched",
-      "out for delivery",
-      "delivered",
-    ],
-  },
-
-  confirmed: Date,
-  processing: Date,
-  shipped: Date,
-  dispatched: Date,
-  "out for delivery": Date,
-  delivered: Date,
-
-  createdAt: {
-    type: Date,
-    default: Date.now,
-    required: true,
-  },
-});
+orderSchema.index({ user: 1, isPaid: 1, createdAt: -1 });
+orderSchema.index({ seller: 1, isPaid: 1, status: 1, createdAt: -1 });
+orderSchema.index({ payment: 1 });
 
 const Order = mongoose.model("Order", orderSchema);
 
-module.exports = { Order };
+module.exports = { Order, ORDER_STATUSES, FULFILMENT_STEPS };

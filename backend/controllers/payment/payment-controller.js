@@ -1,141 +1,145 @@
-const { Variant } = require("../../models/product/variant-model");
 const { Order } = require("../../models/order-model");
 const { Payment } = require("../../models/payment-model");
+const { Cart } = require("../../models/cart-model");
+const { Variant } = require("../../models/product/variant-model");
 const { CustomError } = require("../../middlewares/error-middleware");
 const asyncHandler = require("../../utils/async-handler");
-const Razorpay = require("razorpay");
-const crypto = require("crypto");
-const { User } = require("../../models/user-model");
 const { sendResponse } = require("../../utils/response");
+const { razorpay, isValidSignature } = require("../../utils/razorpay");
+const { releaseCheckout } = require("../../utils/checkout");
+const { validate } = require("../../validators/order-validator");
 
-// Intance of RazorPay
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET,
-});
+// =========================== HELPERS ====================================
 
-// =============================== CEATE PAYMENT ORDER =========================
-exports.createPaymentOrder = asyncHandler(async (req, res, next) => {
-  const { orderId } = req.body;
+// marks the checkout's orders as paid and takes the bought items out of the cart
+const confirmOrders = async (payment, fromStatus) => {
+  await Order.updateMany(
+    { payment: payment._id, status: fromStatus },
+    {
+      $set: { status: "confirmed", isPaid: true },
+      $unset: { cancelReason: 1 },
+      $push: { statusHistory: { status: "confirmed", at: new Date() } },
+    }
+  );
 
-  if (!orderId) {
-    return next(new CustomError("order id is required"));
+  if (payment.fromCart) {
+    const variants = await Order.distinct("items.variant", { payment: payment._id });
+    await Cart.updateOne({ user: payment.user }, { $pull: { items: { variant: { $in: variants } } }, $inc: { __v: 1 } });
+  }
+};
+
+// the payment arrived after the reservation was released (expired or cancelled):
+// takes the stock again; if any item is gone, puts back what was taken and returns false
+const retakeStock = async (payment) => {
+  const orders = await Order.find({ payment: payment._id }).select("items.variant items.quantity").lean();
+  const lines = orders.flatMap((order) => order.items);
+  const taken = [];
+
+  for (const line of lines) {
+    if (!(await Variant.takeStock(line.variant, line.quantity))) {
+      await Promise.all(taken.map((item) => Variant.releaseStock(item.variant, item.quantity)));
+      return false;
+    }
+    taken.push(line);
+  }
+  return true;
+};
+
+// full refund through razorpay; if the call fails an admin has to refund it from the dashboard
+const refund = async (payment) => {
+  try {
+    await razorpay.payments.refund(payment.razorpayPaymentId, { amount: payment.amount });
+    payment.status = "refunded";
+  } catch (err) {
+    console.error("[payment] refund failed:", payment.razorpayOrderId, err?.error?.description ?? err?.message);
+    payment.status = "refund_failed";
+  }
+  await payment.save();
+};
+
+const paidResponse = (res, payment) =>
+  sendResponse(res, 200, { message: "payment successful, your order is confirmed", data: { orders: payment.orders } });
+
+// =============================== VERIFY PAYMENT =========================
+// called by the frontend with what razorpay checkout returned
+exports.verifyPayment = asyncHandler(async (req, res) => {
+  const {
+    razorpay_order_id: orderId,
+    razorpay_payment_id: paymentId,
+    razorpay_signature: signature,
+  } = validate("verifyPayment", req.body);
+
+  const payment = await Payment.findOne({ razorpayOrderId: orderId, user: req.user._id });
+  if (!payment) {
+    throw new CustomError("payment not found", 404);
+  }
+  if (!isValidSignature({ orderId, paymentId, signature })) {
+    throw new CustomError("payment verification failed", 400);
+  }
+  if (payment.status === "completed") {
+    return paidResponse(res, payment); // verified already
   }
 
-  const order = await Order.findById(orderId);
+  const paid = { status: "completed", razorpayPaymentId: paymentId, razorpaySignature: signature, paidAt: new Date() };
 
-  if (!order) {
-    return next(new CustomError("order not exists", 404));
+  // normal case: the stock is still reserved. the status change is the claim, so this runs once
+  const claimed = await Payment.findOneAndUpdate(
+    { _id: payment._id, status: "pending" },
+    { $set: paid, $unset: { expiresAt: 1 } },
+    { new: true }
+  );
+  if (claimed) {
+    await confirmOrders(claimed, "pending");
+    return paidResponse(res, claimed);
   }
 
-  const options = {
-    amount: order.totalPrice * 100, // amount in smallest currency unit
-    currency: "INR",
-  };
+  // paid after the reservation was released: take the stock again, or refund
+  const late = await Payment.findOneAndUpdate(
+    { _id: payment._id, status: { $in: ["expired", "cancelled"] } },
+    { $set: paid },
+    { new: true }
+  );
+  if (!late) {
+    const current = await Payment.findById(payment._id);
+    if (current.status === "completed") return paidResponse(res, current);
+    throw new CustomError("this payment was already refunded", 409);
+  }
 
-  const razorpayOrder = await razorpay.orders.create(options);
+  if (await retakeStock(late)) {
+    await confirmOrders(late, "cancelled");
+    return paidResponse(res, late);
+  }
 
-  await Payment.create({
-    user: req.user._id,
-    order: order._id,
-    razorpayOrderId: razorpayOrder.id,
-    amount: razorpayOrder.amount,
-    currency: razorpayOrder.currency,
-  });
-
-  sendResponse(res, 201, {
-    data: {
-      razorpayOrder,
-    },
-  });
+  await refund(late);
+  throw new CustomError(
+    late.status === "refunded"
+      ? "your payment came in after the reserved items were released and some have sold out, the full amount is being refunded"
+      : "your payment came in after the reserved items were released and some have sold out, our team will refund the full amount",
+    409
+  );
 });
 
-// =============================== VERIFY PAYMENT  =========================
-exports.verifyPayment = asyncHandler(async (req, res, next) => {
-  const { razorpay_order_id, razorpay_payment_id, razorpay_signature, cart } =
-    req.body;
-  const secret = process.env.RAZORPAY_KEY_SECRET;
-  const body = `${razorpay_order_id}|${razorpay_payment_id}`;
-
-  const payment = await Payment.findOne({ razorpayOrderId: razorpay_order_id });
+// =============================== CANCEL UNPAID CHECKOUT =========================
+// the buyer closed the payment window: release the reserved stock now instead of after the timeout
+exports.cancelPayment = asyncHandler(async (req, res) => {
+  const filter = { razorpayOrderId: req.params.razorpayOrderId, user: req.user._id };
+  const payment = await releaseCheckout(filter, "cancelled", "cancelled by the buyer before paying");
 
   if (!payment) {
-    return next(new CustomError("razorpay order not exists", 404));
-  }
-
-  const expectedSignature = crypto
-    .createHmac("sha256", secret)
-    .update(body.toString())
-    .digest("hex");
-
-  if (expectedSignature === razorpay_signature) {
-    payment.razorpayPaymentId = razorpay_payment_id;
-    payment.signature = razorpay_signature;
-    payment.status = "completed";
-
-    await payment.save({ validateBeforeSave: true });
-
-    const order = await Order.findByIdAndUpdate(payment.order, {
-      orderStatus: "confirmed",
-      confirmed: Date.now(),
-      paymentInfo: payment._id,
-    });
-
-    order.orderItems.forEach(async (item) => {
-      const { colorIndex, sizeIndex, quantity } = item;
-
-      const variant = await Variant.findById(item.variantId);
-
-      let stock;
-
-      if (variant.needSize) {
-        stock = variant.images[colorIndex].sizes[sizeIndex].stock - quantity;
-        variant.images[colorIndex].sizes[sizeIndex].stock = stock;
-      } else {
-        stock = variant.images[colorIndex].stock - quantity;
-        variant.images[colorIndex].stock = stock;
-      }
-      await variant.save({ validateBeforeSave: true });
-    });
-
-    if (cart) {
-      const user = await User.findById(req.user._id).populate({
-        path: "cartProducts.variant",
-        populate: {
-          path: "product",
-        },
-      });
-      
-      const outOfStockProducts = user.cartProducts.filter((cartProduct) => {
-          const {variant,colorIndex,sizeIndex} = cartProduct
-          if(variant.needSize){
-            if(variant.images[colorIndex].sizes[sizeIndex].stock === 0){
-              return true
-            }
-            return false
-          }else{
-             if(variant.images[colorIndex].stock === 0){
-              return true
-            }
-            return false
-          }
-        }
-      );
-      user.cartProducts = [...outOfStockProducts];
-      await user.save({ validateBeforeSave: true });
+    const existing = await Payment.findOne(filter).select("status").lean();
+    if (!existing) {
+      throw new CustomError("payment not found", 404);
     }
-
-    sendResponse(res, 200, {
-      data: {
-        orderId: order._id,
-      },
-    });
-  } else {
-    // TODO:  later change it with redirect // i don't know right now
-    sendResponse(res, 400, { message: "Invalid Signature" });
+    throw new CustomError(
+      existing.status === "completed" ? "this order is already paid" : "this checkout is already closed",
+      400
+    );
   }
+
+  sendResponse(res, 200, { message: "checkout cancelled" });
 });
 
+// =============================== ADMIN -- REVENUE =========================
 exports.getYears = asyncHandler(async (req, res, next) => {
   let years = await Payment.aggregate([
     // Add a new field "year" extracted from createdAt

@@ -1,306 +1,349 @@
+const mongoose = require("mongoose");
+const { Order, FULFILMENT_STEPS, ORDER_STATUSES } = require("../../models/order-model");
+const { Payment } = require("../../models/payment-model");
+const { Cart } = require("../../models/cart-model");
+const { Seller } = require("../../models/seller-model");
 const { User } = require("../../models/user-model");
 const { Variant } = require("../../models/product/variant-model");
-const { Order } = require("../../models/order-model");
 const { CustomError } = require("../../middlewares/error-middleware");
 const asyncHandler = require("../../utils/async-handler");
-const { Payment } = require("../../models/payment-model");
-const { validateQuantityAndStock } = require("../../utils/common-validations");
 const { sendResponse } = require("../../utils/response");
+const { getPagination, pageInfo } = require("../../utils/pagination");
+const { isAdmin, managedScope } = require("../../utils/product-access");
+const { unavailableReason, roundMoney } = require("../../utils/availability");
+const { variantImage } = require("../../utils/product-media");
+const { CHECKOUT_TTL } = require("../../utils/checkout");
+const { razorpay } = require("../../utils/razorpay");
+const { validate } = require("../../validators/order-validator");
 
-// ========================== CREATE NEW ORDER FROM CART PRODUCTS ================================
-exports.createNewOrder = asyncHandler(async (req, res, next) => {
-  const user = await User.findById(req.user._id).populate({
-    path: "cartProducts.variant",
-    populate: {
-      path: "product",
-    },
-  });
+const FREE_SHIPPING_ABOVE = 500; // per order (each seller ships separately)
+const SHIPPING_FEE = 79;
 
-  if (user.shippingAddress.length === 0) {
-    return next(new CustomError("add address first", 400));
+// what order lists show, without the full items and address
+const ORDER_LIST_FIELDS = "seller shopName items.name items.image items.quantity totalPrice status isPaid createdAt";
+
+// =========================== CHECKOUT HELPERS ====================================
+
+// the address the orders ship to: the one asked for, else the default one
+const pickAddress = (user, addressId) => {
+  const address = addressId
+    ? user.shippingAddress.id(addressId)
+    : user.shippingAddress.find((item) => item.isDefault);
+
+  if (!address) {
+    throw addressId
+      ? new CustomError("address not found", 404)
+      : new CustomError("add a shipping address first", 400);
   }
 
-  const { buyNow } = req.body;
+  const { address: line, city, state, country, pinCode, mobileNumber } = address;
+  return { name: user.name, address: line, city, state, country, pinCode: String(pinCode), mobileNumber: String(mobileNumber) };
+};
 
-  const shippingAddressIndex = user.shippingAddressIndex;
-
-  const shippingAddress =
-    user.shippingAddress[Number(shippingAddressIndex) - 1];
-
-  const orderItems = [];
-  let itemsPrice = 0;
-
-  // if user directly buy product without adding into cart
+// what is being bought: the "buy now" item, or everything in the cart
+const checkoutLines = async (userId, buyNow) => {
   if (buyNow) {
-    const variant = await Variant.findById(req.params.id).populate("product");
+    return { lines: [{ variant: buyNow.variantId, quantity: buyNow.quantity }], fromCart: false };
+  }
 
-    if (!variant) {
-      return next(new CustomError("product not exists", 404));
+  const cart = await Cart.findOne({ user: userId }).lean();
+  if (!cart?.items.length) {
+    throw new CustomError("your cart is empty", 400);
+  }
+  return { lines: cart.items, fromCart: true };
+};
+
+// loads the variants being bought. from the cart, items that can't be bought are skipped
+// (they stay in the cart); for "buy now" they are an error
+const loadBuyable = async (lines, user, { skipUnavailable }) => {
+  const variants = await Variant.find({ _id: { $in: lines.map((line) => line.variant) } })
+    .populate("product", "name slug status options media")
+    .lean();
+  const byId = new Map(variants.map((variant) => [String(variant._id), variant]));
+
+  const buyable = [];
+  const skipped = [];
+
+  for (const { variant: variantId, quantity } of lines) {
+    const variant = byId.get(String(variantId));
+    if (!variant || !variant.product) {
+      if (!skipUnavailable) throw new CustomError("product not found", 404);
+      continue;
     }
 
-    const error = validateQuantityAndStock(req, variant);
-    if (error) {
-      return next(new CustomError(error, 400));
-    }
+    const reason = String(variant.seller) === String(user._id)
+      ? "you can't buy your own product"
+      : unavailableReason(variant, quantity);
 
-    const { quantity, colorIndex, sizeIndex } = req.body;
-    const item = {
-      needSize: variant.needSize,
-      colorIndex,
+    if (reason) {
+      if (!skipUnavailable) throw new CustomError(reason, 400);
+      skipped.push({ variant: variant._id, name: variant.product.name, reason });
+      continue;
+    }
+    buyable.push({ variant, quantity });
+  }
+
+  if (!buyable.length) {
+    throw new CustomError("none of the items in your cart can be bought right now", 400);
+  }
+  return { buyable, skipped };
+};
+
+const releaseLines = (lines) =>
+  Promise.all(lines.map(({ variant, quantity }) => Variant.releaseStock(variant._id, quantity)));
+
+// takes the stock of every line, or none of it: if one fails, what was taken is put back
+const reserveStock = async (buyable) => {
+  const taken = [];
+  for (const line of buyable) {
+    const updated = await Variant.takeStock(line.variant._id, line.quantity);
+    if (!updated) {
+      await releaseLines(taken);
+      throw new CustomError(`${line.variant.product.name} just sold out in that quantity, please check your cart`, 409);
+    }
+    taken.push(line);
+  }
+};
+
+// one order per seller, with copies of the items and address
+const buildOrders = async (buyable, { user, paymentId, shippingAddress }) => {
+  const bySeller = new Map();
+  for (const line of buyable) {
+    const seller = String(line.variant.seller);
+    bySeller.set(seller, [...(bySeller.get(seller) ?? []), line]);
+  }
+
+  const shops = await Seller.find({ user: { $in: [...bySeller.keys()] } }).select("user shopName").lean();
+  const shopNames = new Map(shops.map((shop) => [String(shop.user), shop.shopName]));
+
+  return [...bySeller].map(([seller, lines]) => {
+    const items = lines.map(({ variant, quantity }) => ({
+      variant: variant._id,
+      product: variant.product._id,
       name: variant.product.name,
-      quantity: Number(quantity),
-      price: variant.images[colorIndex].price,
-      image: variant.images[colorIndex].files[0].url,
-      variantId: variant._id,
-      productId: variant.product._id,
+      slug: variant.product.slug,
+      optionValues: variant.optionValues,
+      sku: variant.sku,
+      image: variantImage(variant.product, variant.optionValues),
+      price: variant.price,
+      mrp: variant.mrp,
+      quantity,
+    }));
+    const itemsPrice = roundMoney(items.reduce((sum, item) => sum + item.price * item.quantity, 0));
+    const shippingPrice = itemsPrice > FREE_SHIPPING_ABOVE ? 0 : SHIPPING_FEE;
+
+    return {
+      _id: new mongoose.Types.ObjectId(),
+      user: user._id,
+      seller,
+      shopName: shopNames.get(seller),
+      payment: paymentId,
+      items,
+      shippingAddress,
+      itemsPrice,
+      shippingPrice,
+      totalPrice: roundMoney(itemsPrice + shippingPrice),
+      statusHistory: [{ status: "pending", at: new Date() }],
     };
+  });
+};
 
-    if (variant.needSize) {
-      item.size = variant.images[colorIndex].sizes[sizeIndex].size;
-      item.sizeIndex = sizeIndex;
-    }
+const createRazorpayOrder = async (amount, receipt) => {
+  try {
+    return await razorpay.orders.create({ amount, currency: "INR", receipt });
+  } catch (err) {
+    console.error("[checkout] razorpay order failed:", err?.error?.description ?? err?.message);
+    throw new CustomError("couldn't start the payment, please try again", 502);
+  }
+};
 
-    orderItems.push(item);
-    itemsPrice = item.price * item.quantity;
-    // condition ends here
-  } else {
-    // else if checkout from cart
-    user.cartProducts.forEach((cartProduct) => {
-      const { variant, colorIndex, sizeIndex, quantity } = cartProduct;
+// ========================== CHECKOUT ================================
+// reserves the stock, creates one pending order per seller and one razorpay payment for all of them.
+// the stock is released if the payment isn't completed within CHECKOUT_TTL
+exports.checkout = asyncHandler(async (req, res) => {
+  const { addressId, buyNow } = validate("checkout", req.body);
 
-      const item = {
-        needSize: variant.needSize,
-        colorIndex,
-        name: variant.product.name,
-        quantity,
-        price: variant.images[colorIndex].price,
-        image: variant.images[colorIndex].files[0].url,
-        variantId: variant._id,
-        productId: variant.product._id,
-      };
+  const shippingAddress = pickAddress(req.user, addressId);
+  const { lines, fromCart } = await checkoutLines(req.user._id, buyNow);
+  const { buyable, skipped } = await loadBuyable(lines, req.user, { skipUnavailable: fromCart });
 
-      // if need size is true
-      if (variant.needSize) {
-        // checking if stock is available as per selected quantity
-        if (variant.images[colorIndex].sizes[sizeIndex].stock >= quantity) {
-          item.size = variant.images[colorIndex].sizes[sizeIndex].size;
-          item.sizeIndex = sizeIndex;
-          orderItems.push(item);
-        }
-      } else {
-        // if need size is not true
-        // checking if stock is available as per selected quantity
-        if (variant.images[colorIndex].stock >= quantity) {
-          orderItems.push(item);
-        }
-      }
-      itemsPrice += item.price * item.quantity;
+  await reserveStock(buyable);
+
+  const paymentId = new mongoose.Types.ObjectId();
+  try {
+    const orders = await buildOrders(buyable, { user: req.user, paymentId, shippingAddress });
+    const total = roundMoney(orders.reduce((sum, order) => sum + order.totalPrice, 0));
+    const razorpayOrder = await createRazorpayOrder(Math.round(total * 100), String(paymentId));
+
+    const payment = await Payment.create({
+      _id: paymentId,
+      user: req.user._id,
+      orders: orders.map((order) => order._id),
+      razorpayOrderId: razorpayOrder.id,
+      amount: razorpayOrder.amount,
+      currency: razorpayOrder.currency,
+      fromCart,
+      expiresAt: new Date(Date.now() + CHECKOUT_TTL),
     });
+    await Order.insertMany(orders);
+
+    sendResponse(res, 201, {
+      message: "order placed, complete the payment",
+      data: {
+        payment: {
+          razorpayOrderId: payment.razorpayOrderId,
+          amount: payment.amount,
+          currency: payment.currency,
+          keyId: process.env.RAZORPAY_KEY_ID,
+          expiresAt: payment.expiresAt,
+        },
+        orders: orders.map(({ _id, shopName, items, itemsPrice, shippingPrice, totalPrice }) => ({
+          _id, shopName, items, itemsPrice, shippingPrice, totalPrice,
+        })),
+        total,
+        skipped,
+      },
+    });
+  } catch (err) {
+    await releaseLines(buyable);
+    await Promise.all([Payment.deleteOne({ _id: paymentId }), Order.deleteMany({ payment: paymentId })]);
+    throw err;
   }
-
-  const shippingPrice = itemsPrice > 500 ? 0 : 79;
-  const totalPrice = itemsPrice + shippingPrice;
-
-  if (orderItems.length < 1) {
-    return next(new CustomError("not enough stock"));
-  }
-
-  const order = await Order.create({
-    shippingAddress,
-    orderItems,
-    itemsPrice,
-    shippingPrice,
-    totalPrice,
-    user: req.user._id,
-  });
-
-  sendResponse(res, 201, {
-    data: {
-      orderId: order._id,
-    },
-  });
 });
 
-// ========================== GET MY ORDER ================================
-exports.getMyOrder = asyncHandler(async (req, res, next) => {
-  const order = await Order.findOne({
-    user: req.user._id,
-    _id: req.params.id,
-    orderStatus: { $ne: "pending" },
-  });
+// ========================== MY ORDERS ================================
+// paid orders only; ?status filters, newest first
+exports.getMyOrders = asyncHandler(async (req, res) => {
+  const paging = getPagination(req.query, { defaultLimit: 10 });
+  const filter = { user: req.user._id, isPaid: true };
+  if (ORDER_STATUSES.includes(req.query.status)) {
+    filter.status = req.query.status;
+  }
+
+  const [orders, total] = await Promise.all([
+    Order.find(filter).sort({ createdAt: -1 }).skip(paging.skip).limit(paging.limit).select(ORDER_LIST_FIELDS).lean(),
+    Order.countDocuments(filter),
+  ]);
+
+  sendResponse(res, 200, { data: { orders, pagination: pageInfo(paging, total) } });
+});
+
+// ========================== MY ORDER ================================
+exports.getMyOrder = asyncHandler(async (req, res) => {
+  const order = await Order.findOne({ _id: req.params.id, user: req.user._id, isPaid: true }).select("-__v").lean();
 
   if (!order) {
-    return next(new CustomError("order not exists", 404));
+    throw new CustomError("order not found", 404);
   }
 
-  let orderQuantity = 0;
-
-  order.orderItems.forEach((item) => {
-    orderQuantity += item.quantity;
-  });
-
-  sendResponse(res, 200, {
-    data: {
-      order,
-      orderQuantity,
-    },
-  });
+  sendResponse(res, 200, { data: { order } });
 });
 
-// ========================== GET MY ALL ORDERS ================================
-exports.getMyAllOrders = asyncHandler(async (req, res, next) => {
-  const orders = await Order.find({
-    user: req.user._id,
-    orderStatus: {
-      $in: [
-        "confirmed",
-        "processing",
-        "shipped",
-        "dispatched",
-        "out for delivery",
-        "delivered",
-      ],
-    },
-  });
+// =========================== SELLER / ADMIN ====================================
 
-  if (!orders) {
-    return next(new CustomError("orders not exists", 404));
-  }
-
-  sendResponse(res, 200, {
-    data: {
-      orders,
-    },
-  });
-});
-
-// ========================== ADMIN -- GET TOTAL NUBMER OF ORDERS ================================
-exports.getTotalNumberOfOrders = asyncHandler(async (req, res, next) => {
-  const totalOrders = await Order.countDocuments({
-    orderStatus: { $ne: "pending" },
-  });
-
-  sendResponse(res, 200, {
-    data: {
-      totalOrders,
-    },
-  });
-});
-
-// ========================== ADMIN -- GET ALL ORDERS ================================
-exports.getAllOrders = asyncHandler(async (req, res, next) => {
-  const orders = await Order.find({
-    orderStatus: req.params.status.toLowerCase(),
-  });
-
-  if (!orders) {
-    return next(new CustomError("orders not exists", 404));
-  }
-
-  sendResponse(res, 200, {
-    data: {
-      orders,
-    },
-  });
-});
-
-// ========================== ADMIN -- UPDATE ORDER STATUS ================================
-exports.updateOrderStatus = asyncHandler(async (req, res, next) => {
-  const order = await Order.findById(req.params.id);
-
-  const orderStatusCodes = [
-    "processing",
-    "shipped",
-    "dispatched",
-    "out for delivery",
-    "delivered",
-  ];
-
-  const { orderStatus } = req.body;
-
+// a paid order this user may manage: 404 if missing, 403 if another seller's
+const findManagedOrder = async (user, orderId) => {
+  const order = await Order.findOne({ _id: orderId, isPaid: true });
   if (!order) {
-    return next(new CustomError("order not exists", 404));
+    throw new CustomError("order not found", 404);
+  }
+  if (!isAdmin(user) && !order.seller.equals(user._id)) {
+    throw new CustomError("you can only manage your own orders", 403);
+  }
+  return order;
+};
+
+// ========================== ORDERS TO FULFIL ================================
+// sellers see their own orders, admins every order; ?status filters
+exports.getManagedOrders = asyncHandler(async (req, res) => {
+  const paging = getPagination(req.query);
+  const filter = { ...managedScope(req.user), isPaid: true };
+  if (ORDER_STATUSES.includes(req.query.status)) {
+    filter.status = req.query.status;
   }
 
-  if (!orderStatus || orderStatus.toString().trim() === "") {
-    return next(new CustomError("order status is required", 400));
+  const [orders, total] = await Promise.all([
+    Order.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(paging.skip)
+      .limit(paging.limit)
+      .select(`${ORDER_LIST_FIELDS} user shippingAddress.city`)
+      .populate("user", "name")
+      .lean(),
+    Order.countDocuments(filter),
+  ]);
+
+  sendResponse(res, 200, { data: { orders, pagination: pageInfo(paging, total) } });
+});
+
+exports.getManagedOrder = asyncHandler(async (req, res) => {
+  const order = await findManagedOrder(req.user, req.params.id);
+  await order.populate("user", "name email");
+  sendResponse(res, 200, { data: { order } });
+});
+
+// ========================== ORDER COUNTS AND SALES ================================
+exports.getOrderStats = asyncHandler(async (req, res) => {
+  const scope = managedScope(req.user);
+  const match = { ...scope, isPaid: true };
+  if (match.seller) match.seller = new mongoose.Types.ObjectId(String(match.seller));
+
+  const groups = await Order.aggregate([
+    { $match: match },
+    { $group: { _id: "$status", count: { $sum: 1 }, amount: { $sum: "$totalPrice" } } },
+  ]);
+
+  const byStatus = Object.fromEntries([...FULFILMENT_STEPS, "cancelled"].map((status) => [status, 0]));
+  let totalOrders = 0;
+  let sales = 0;
+  for (const { _id, count, amount } of groups) {
+    byStatus[_id] = count;
+    totalOrders += count;
+    if (_id !== "cancelled") sales += amount;
   }
 
-  if (!orderStatusCodes.includes(orderStatus)) {
-    return next(new CustomError("invalid order status", 400));
+  sendResponse(res, 200, { data: { totalOrders, byStatus, sales: roundMoney(sales) } });
+});
+
+// ========================== MOVE AN ORDER TO ITS NEXT STEP ================================
+// one step at a time: confirmed -> processing -> shipped -> dispatched -> out for delivery -> delivered
+exports.updateOrderStatus = asyncHandler(async (req, res) => {
+  const { status } = validate("orderStatus", req.body);
+  const order = await findManagedOrder(req.user, req.params.id);
+
+  const current = FULFILMENT_STEPS.indexOf(order.status);
+  const next = FULFILMENT_STEPS.indexOf(status);
+
+  if (order.status === "cancelled") {
+    throw new CustomError("this order is cancelled", 400);
+  }
+  if (next === current) {
+    throw new CustomError(`the order is already ${status}`, 400);
+  }
+  if (next < current) {
+    throw new CustomError("an order's status can't go back", 400);
+  }
+  if (next > current + 1) {
+    throw new CustomError(`the order must be ${FULFILMENT_STEPS[next - 1]} first`, 400);
   }
 
-  if (orderStatus.toString().toLowerCase() === order.orderStatus) {
-    return next(
-      new CustomError(
-        `order status is already set to '${order.orderStatus.toLowerCase()}'`,
-        400
-      )
-    );
-  }
-
-  const orderStatusIndex = orderStatusCodes.indexOf(
-    orderStatus.toString().toLowerCase()
+  // conditional on the current status, so two updates at once can't both apply
+  const updated = await Order.findOneAndUpdate(
+    { _id: order._id, status: order.status },
+    { $set: { status }, $push: { statusHistory: { status, at: new Date() } } },
+    { new: true }
   );
-  const currentOrderStatusIndex = orderStatusCodes.indexOf(order.orderStatus);
-
-  if (orderStatusIndex < currentOrderStatusIndex) {
-    return next(new CustomError("order status cann't be reverted", 400));
+  if (!updated) {
+    throw new CustomError("this order was just updated, reload it and try again", 409);
   }
 
-  if (orderStatusIndex > currentOrderStatusIndex + 1) {
-    return next(
-      new CustomError(
-        `order status cann't directly set to '${orderStatus
-          .toString()
-          .toLowerCase()}'`,
-        400
-      )
+  // delivered products can be reviewed by the buyer
+  if (status === "delivered") {
+    await User.updateOne(
+      { _id: order.user },
+      { $addToSet: { orderedProducts: { $each: order.items.map((item) => item.product) } } }
     );
   }
 
-  order[orderStatus.toString().toLowerCase()] = Date.now();
-
-  order.orderStatus = orderStatus;
-  await order.save({ validateBeforeSave: true });
-
-  if (order.orderStatus === "delivered") {
-    const user = await User.findById(order.user);
-    const productIds = order.orderItems.map((item) =>
-      item.productId.toString()
-    );
-    const mergeIds = [
-      ...user.orderedProducts.map((id) => id.toString()),
-      ...productIds,
-    ];
-    user.orderedProducts = [...new Set(mergeIds)];
-    await user.save({ validateBeforeSave: true });
-  }
-
-  sendResponse(res, 200, { message: "order status updated" });
+  sendResponse(res, 200, { message: `order marked as ${status}`, data: { order: updated } });
 });
-
-// ========================== DELETE ORDER ================================
-exports.deleteOrderAndPaymentOrder = asyncHandler(
-  async (req, res, next) => {
-    const paymentOrder = await Payment.findOne({
-      razorpayOrderId: req.params.id,
-    });
-
-    if (!paymentOrder) {
-      return next(new CustomError("payment order not exists", 404));
-    }
-
-    const order = await Order.findById(paymentOrder.order);
-
-    if (paymentOrder.status === "pending" && order.orderStatus === "pending") {
-      await paymentOrder.deleteOne();
-      await order.deleteOne();
-      sendResponse(res, 200);
-    } else {
-      return next(
-        new CustomError("cann't delete as payment is completed", 400)
-      );
-    }
-  }
-);

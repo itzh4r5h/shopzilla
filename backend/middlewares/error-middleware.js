@@ -6,6 +6,7 @@ const DUPLICATE_MESSAGES = {
   sku: "this sku is already used",
   slug: "a category with this name already exists here",
   email: "email already exists",
+  shopSlug: "this shop name is already taken",
 };
 
 class CustomError extends Error {

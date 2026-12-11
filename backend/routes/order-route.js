@@ -1,16 +1,28 @@
-const express = require('express')
-const { isUserAuthenticated, authorizedRoles } = require('../middlewares/auth-middleware')
-const { createNewOrder, getMyOrder, getMyAllOrders, getAllOrders, updateOrderStatus, getTotalNumberOfOrders, deleteOrderAndPaymentOrder } = require('../controllers/order/order-controller')
-const router = express.Router()
+const express = require("express");
+const { isUserAuthenticated, authorizedRoles } = require("../middlewares/auth-middleware");
+const {
+  checkout,
+  getMyOrders,
+  getMyOrder,
+  getManagedOrders,
+  getManagedOrder,
+  getOrderStats,
+  updateOrderStatus,
+} = require("../controllers/order/order-controller");
 
+const router = express.Router();
 
+// sellers manage their own orders, admins every order through the same routes
+const manager = [isUserAuthenticated, authorizedRoles("seller", "admin")];
 
-router.route('/orders').post(isUserAuthenticated,createNewOrder).get(isUserAuthenticated,getMyAllOrders)
-router.route('/orders/:id').post(isUserAuthenticated,createNewOrder).get(isUserAuthenticated,getMyOrder).delete(isUserAuthenticated,deleteOrderAndPaymentOrder)
-router.route('/admin/orders/:status').get(isUserAuthenticated,authorizedRoles('admin'),getAllOrders)
-router.route('/admin/orders').get(isUserAuthenticated,authorizedRoles('admin'),getTotalNumberOfOrders)
-router.route('/admin/orders/:id').patch(isUserAuthenticated,authorizedRoles('admin'),updateOrderStatus)
+// ========================= BUYER ==============================
+router.route("/orders").post(isUserAuthenticated, checkout).get(isUserAuthenticated, getMyOrders);
+router.get("/orders/:id", isUserAuthenticated, getMyOrder);
 
+// ========================= SELLER / ADMIN ==============================
+router.get("/seller/orders", manager, getManagedOrders);
+router.get("/seller/orders/stats", manager, getOrderStats);
+router.get("/seller/orders/:id", manager, getManagedOrder);
+router.patch("/seller/orders/:id/status", manager, updateOrderStatus);
 
-
-module.exports = router
+module.exports = router;
