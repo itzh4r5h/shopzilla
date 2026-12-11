@@ -46,10 +46,6 @@ process.on('uncaughtException',(err)=>{
 const connectDatabase = require('./config/database')
 connectDatabase()
 
-const {startDeletionWorker} = require('./jobs/workers')
-
-
 server.listen(process.env.PORT,()=>{
     console.log(`Server is listening on http://localhost:${process.env.PORT}`);
-    startDeletionWorker()
 })

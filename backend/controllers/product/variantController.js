@@ -13,7 +13,6 @@ const {
   imagesJoiSchema,
   stockJoiSchema,
 } = require("../../validators/product/variantValidator");
-const { deletionQueue } = require("../../jobs/queue");
 const mongoose = require("mongoose");
 
 // ======================= ADMIN -- Common Works For Create Variant and Update Variant ==============================
@@ -295,16 +294,6 @@ exports.createNewVariant = catchAsyncErrors(async (req, res, next) => {
     message: "variant creation started",
   });
 
-  // Schedule job to delete variant if there is an error while uploading images after specified minutes
-  await deletionQueue.add(
-    "delete-images",
-    { variantId: variant._id },
-    {
-      delay: process.env.VARIANT_DELETION_MINUTES * 60 * 1000 + 3000,
-      jobId: `delete-images-${variant._id}`,
-    }
-  );
-
   (async () => {
     const uploadedImages = await uploadImagesToImageKit(
       images,
@@ -318,13 +307,6 @@ exports.createNewVariant = catchAsyncErrors(async (req, res, next) => {
       { images: uploadedImages, imagesUploaded: true },
       { new: true, runValidators: true }
     );
-
-    // if images uploaded successfully then delete the job
-    const job = await deletionQueue.getJob(`delete-images-${variant._id}`);
-    if (job) {
-      await job.remove();
-      console.log(`Job for variant ${variant._id} deleted successfully`);
-    }
 
     // Lookup socketId from userId
     const socketId = global._userSockets[req.user._id];

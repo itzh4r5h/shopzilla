@@ -10,7 +10,6 @@ const {
   joiValidator,
   joiPasswordValidator,
 } = require("../../validators/userValidator");
-const { deletionQueue } = require("../../jobs/queue");
 
 // ====================== SIGNUP/SIGNIN USER WITH GOOGLE =============================
 exports.signInWithGoogle = catchAsyncErrors(async (req, res, next) => {
@@ -65,16 +64,6 @@ exports.signUpUser = catchAsyncErrors(async (req, res, next) => {
   user = await User.create({ name, email, password });
 
   sendToken(user, 201, res);
-
-  // Schedule job to delete user after specified minutes
-  await deletionQueue.add(
-    "delete-user",
-    { userId: user._id },
-    {
-      delay: process.env.USER_DELETION_MINUTES * 60 * 1000,
-      jobId: `delete-user-${user._id}`,
-    }
-  );
 });
 
 // ====================== SIGN IN USER =============================
@@ -145,12 +134,6 @@ exports.verifyUserEmail = catchAsyncErrors(async (req, res, next) => {
   await user.save({ validateBeforeSave: false });
 
   user = getBasicDetailsOnly(user);
-
-  const job = await deletionQueue.getJob(`delete-user-${user._id}`);
-  if (job) {
-    await job.remove();
-    console.log(`Job for user ${user._id} deleted successfully`);
-  }
 
   res.status(200).json({
     success: true,

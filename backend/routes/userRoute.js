@@ -4,7 +4,6 @@ const passport = require('passport')
 const { isUserAuthenticated, isOtpValid, isEmailVerified, authorizedRoles } = require('../middlewares/auth')
 const {signInWithGoogle, signUpUser, signInUser, signOut, verifyUserEmail,resetPassword} = require('../controllers/user/authController')
 const {getAllUsers, deleteUser, getUser, updateUserName, updateUserEmail, updateUserProfilePic, updateUserPassword, cancelUpdateUserEmail, createPassword, getTotalNumberOfUsers} = require('../controllers/user/profileContoller')
-const {sendEmailForResetPassword, sendEmailForEmailVerification, sendOtpToEmail} = require('../controllers/user/emailController')
 const { addNewShippingAddress, getShippingAddress, getAllShippingAddress, updateShippingAddress, deleteShippingAddress, updateShippingAddressIndex } = require('../controllers/user/addressController')
 const { getAllProductsOfCart, addProductToCartOrUpdateQuantity, removeProductFromCart } = require('../controllers/user/cartController')
 const { upload } = require('../utils/uploadImages')
@@ -32,10 +31,6 @@ router.route('/users/password').patch(isUserAuthenticated,updateUserPassword)
 router.route('/users/password/new').patch(isUserAuthenticated,createPassword)
 
 
-// ========================= SEND EMAIL ==============================
-router.route('/users/email').post(isUserAuthenticated,sendOtpToEmail)
-router.route('/users/verify/email').get(isUserAuthenticated,sendEmailForEmailVerification)
-router.route('/users/reset/password').post(isEmailVerified,sendEmailForResetPassword)
 
 
 // ========================= SHIPPING ADDRESS ==============================

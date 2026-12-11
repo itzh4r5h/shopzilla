@@ -28,7 +28,7 @@ const userSchema = new mongoose.Schema({
   password: {
     type: String,
     required: [
-      function () {
+      function() {
         return !this.isGoogleUser;
       },
       "password is required",
@@ -48,12 +48,7 @@ const userSchema = new mongoose.Schema({
       type: String,
       required: [true, "image file-id is required"],
       default: process.env.IMAGE_KIT_DEFAULT_FILE_ID,
-    },
-    name: {
-      type: String,
-      required: [true, "image name is required"],
-      default: "profilePic",
-    },
+    }
   },
 
   isVerified: {
@@ -98,7 +93,7 @@ const userSchema = new mongoose.Schema({
       sizeIndex: {
         type: Number,
         required: [
-          function () {
+          function() {
             return this.needSize;
           },
           "size is required",
@@ -160,7 +155,7 @@ const userSchema = new mongoose.Schema({
 
 // =========================== USER METHODS ====================================
 
-userSchema.pre("save", async function (next) {
+userSchema.pre("save", async function(next) {
   // if password not changed then move to next task
   if (!this.isModified("password")) {
     next();
@@ -169,19 +164,19 @@ userSchema.pre("save", async function (next) {
 });
 
 // JWT Token
-userSchema.methods.getJWTToken = function () {
+userSchema.methods.getJWTToken = function() {
   return jwt.sign({ id: this._id }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRE,
   });
 };
 
 // comparing the entered password and user original password
-userSchema.methods.comparePassword = async function (password) {
+userSchema.methods.comparePassword = async function(password) {
   // it will return true or false
   return await bcrypt.compare(password, this.password);
 };
 
-userSchema.methods.generateTokenFor = function (value) {
+userSchema.methods.generateTokenFor = function(value) {
   // randomBytes gives data in buffer then toString method converts it into hex value
   const token = crypto.randomBytes(20).toString("hex");
   const expireTime = Date.now() + 5 * 60 * 60 * 1000;
