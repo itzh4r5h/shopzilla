@@ -8,11 +8,12 @@ const {getAllUsers, deleteUser, getUser, updateUserName, updateUserEmail, update
 const { addNewShippingAddress, getShippingAddress, getAllShippingAddress, updateShippingAddress, deleteShippingAddress, updateShippingAddressIndex } = require('../controllers/user/address-controller')
 const { getAllProductsOfCart, addProductToCartOrUpdateQuantity, removeProductFromCart } = require('../controllers/user/cart-controller')
 const { upload } = require('../utils/upload-images')
+const { FRONTEND_URL } = require('../config/env')
 
 
 // ========================= AUTH ==============================
 router.route('/users/auth/google').get(passport.authenticate('google'))
-router.route('/users/auth/google/callback').get(passport.authenticate('google',{ failureRedirect: `${process.env.FRONTEND_URL}/signin`,session:false}),signInWithGoogle)
+router.route('/users/auth/google/callback').get(passport.authenticate('google',{ failureRedirect: `${FRONTEND_URL}/signin`,session:false}),signInWithGoogle)
 router.route('/users/signup').post(authLimiter, signUpUser)
 router.route('/users/signin').post(authLimiter, signInUser)
 router.route('/users/signout').post(signOut)

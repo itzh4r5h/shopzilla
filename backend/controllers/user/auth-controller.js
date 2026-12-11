@@ -1,3 +1,4 @@
+const { FRONTEND_URL } = require("../../config/env");
 const { User, AUTH_LIMITS } = require("../../models/user-model");
 const { CustomError } = require("../../middlewares/error-middleware");
 const asyncHandler = require("../../utils/async-handler");
@@ -71,14 +72,13 @@ const saveAndSendEmail = async (user, purpose, email) => {
 
 const sendVerificationEmail = (user) => {
   const token = user.createEmailVerificationToken();
-  const frontend = process.env.FRONTEND_URL;
 
   return saveAndSendEmail(user, "emailVerification", {
     subject: "Verify your ShopZilla account",
     html: emailVerification({
       name: user.name,
-      verificationUrl: `${frontend}/verify-email?token=${token}`,
-      resendUrl: `${frontend}/verify-email/resend`,
+      verificationUrl: `${FRONTEND_URL}/verify-email?token=${token}`,
+      resendUrl: `${FRONTEND_URL}/verify-email/resend`,
       expiresInHours: AUTH_LIMITS.EMAIL_VERIFICATION_EXPIRY_HOURS,
     }),
   });
@@ -254,10 +254,9 @@ exports.signOut = (req, res) => {
 // ====================== SIGN UP / SIGN IN WITH GOOGLE =============================
 exports.signInWithGoogle = asyncHandler(async (req, res) => {
   const { sub: googleId, email, email_verified, name } = req.user;
-  const frontend = process.env.FRONTEND_URL;
 
   if (!email || !email_verified) {
-    return res.redirect(`${frontend}/signin?error=google_email_not_verified`);
+    return res.redirect(`${FRONTEND_URL}/signin?error=google_email_not_verified`);
   }
 
   let user = await User.findOne({ googleId });
@@ -285,5 +284,5 @@ exports.signInWithGoogle = asyncHandler(async (req, res) => {
   }
 
   setAuthCookie(res, user);
-  res.redirect(`${frontend}/profile/?google_user=true`);
+  res.redirect(`${FRONTEND_URL}/profile/?google_user=true`);
 });

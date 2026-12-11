@@ -1,12 +1,17 @@
 const { sendResponse } = require("./response");
+const { isProduction } = require("../config/env");
 
 const DAY = 24 * 60 * 60 * 1000;
 
-// one place for the auth cookie options, used to set and to clear it
+// one place for the auth cookie options, used to set and to clear it.
+// production: frontend is on another site, so the cookie must be sent cross-site (None),
+//   which browsers only allow on https (secure).
+// development: frontend and backend are both on localhost (same site), so lax works over plain http.
+// httpOnly stays true in both: javascript never needs the token, and this keeps it away from XSS.
 const cookieOptions = {
   httpOnly: true,
-  secure: true,
-  sameSite: "None",
+  secure: isProduction,
+  sameSite: isProduction ? "None" : "Lax",
   path: "/",
 };
 

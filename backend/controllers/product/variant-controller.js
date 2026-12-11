@@ -305,15 +305,6 @@ exports.createNewVariant = asyncHandler(async (req, res, next) => {
       { images: uploadedImages, imagesUploaded: true },
       { new: true, runValidators: true }
     );
-
-    // Lookup socketId from userId
-    const socketId = global._userSockets[req.user._id];
-    if (socketId && global._io) {
-      global._io.to(socketId).emit("productImagesUploaded", {
-        message: "variant created",
-        id: productId,
-      });
-    }
   })().catch((err) => console.error("variant image upload failed:", err));
 });
 
@@ -364,15 +355,6 @@ exports.updateVariant = asyncHandler(async (req, res, next) => {
         },
         { new: true, runValidators: true }
       );
-
-      // Lookup socketId from userId
-      const socketId = global._userSockets[req.user._id];
-      if (socketId && global._io) {
-        global._io.to(socketId).emit("productImagesUploaded", {
-          message: "variant updated",
-          id: productId,
-        });
-      }
     })().catch((err) => console.error("variant image upload failed:", err));
   } else {
     await Variant.findByIdAndUpdate(

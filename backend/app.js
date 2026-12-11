@@ -1,6 +1,5 @@
-// Map of userId => socketId
-const userSockets = {};
-global._userSockets = userSockets;
+// env configuration (loads .env), must be first so every module sees the variables
+const { FRONTEND_URL } = require('./config/env')
 
 const express = require('express')
 const app  = express()
@@ -11,13 +10,9 @@ const cors = require('cors')
 // Required for Render or any proxy (so secure cookies work)
 app.set("trust proxy", 1);
 
-
-// env configuration
-require('dotenv').config({ quiet: true})
-
 const { errorMiddleware } = require('./middlewares/error-middleware')
 app.use(cors({
-    origin: process.env.FRONTEND_URL,
+    origin: FRONTEND_URL,
     credentials: true               
   }))
 
