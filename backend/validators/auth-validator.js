@@ -1,5 +1,5 @@
 const Joi = require("joi");
-const { CustomError } = require("../middlewares/error");
+const { CustomError } = require("../middlewares/error-middleware");
 
 // ---------- shared fields ----------
 const name = Joi.string().trim().min(3).max(50).required().messages({
@@ -66,7 +66,15 @@ const schemas = {
   email: Joi.object({ email }), // resend verification, forgot password
   verifyEmail: Joi.object({ token }),
   resetPassword: Joi.object({ email, otp, password }),
-  password: Joi.object({ password }),
+  name: Joi.object({ name }),
+  createPassword: Joi.object({ newPassword: password }),
+  updatePassword: Joi.object({
+    oldPassword: currentPassword.messages({
+      "string.empty": "old password is required",
+      "any.required": "old password is required",
+    }),
+    newPassword: password,
+  }),
 };
 
 // validates data against a schema; throws CustomError(400) with the first message,
@@ -84,4 +92,4 @@ const validate = (schemaName, data = {}) => {
   return value;
 };
 
-module.exports = { validate, passwordSchema: password };
+module.exports = { validate };

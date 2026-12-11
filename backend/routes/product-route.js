@@ -6,16 +6,16 @@ const {
   updateProduct,
   createProduct,
   getAllBrands,
-} = require("../controllers/product/productController");
+} = require("../controllers/product/product-controller");
 const {
   createOrUpdateProductReview,
   deleteProductReview,
   getAllReviewsAndRatingsOfAProduct,
   getRatingsOfAProduct,
   getReviewsOfOrderedProducts,
-} = require("../controllers/product/reviewController");
-const { isUserAuthenticated, authorizedRoles } = require("../middlewares/auth");
-const { upload } = require("../utils/uploadImages");
+} = require("../controllers/product/review-controller");
+const { isUserAuthenticated, authorizedRoles } = require("../middlewares/auth-middleware");
+const { upload } = require("../utils/upload-images");
 const {
   createCategory,
   updateCategoryName,
@@ -28,7 +28,7 @@ const {
   getAllSubCategoriesOfSpecifiedCategory,
   getAllAttributesOfSubCategory,
   getAllCategoriesAndSubCategories,
-} = require("../controllers/product/categoryController");
+} = require("../controllers/product/category-controller");
 const {
   createNewVariant,
   updateVariant,
@@ -41,7 +41,7 @@ const {
   getFilterOptionsBasedOnSearchedProduct,
   getOutOfStockVariants,
   updateVariantStock,
-} = require("../controllers/product/variantController");
+} = require("../controllers/product/variant-controller");
 const router = express.Router();
 
 // ===================================== Admin User Product Category Related Routes ==========================================

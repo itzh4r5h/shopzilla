@@ -1,19 +1,19 @@
-const { Product } = require("../../models/product/Product");
-const { CustomError } = require("../../middlewares/error");
-const catchAsyncErrors = require("../../middlewares/catchAsyncErrors");
+const { Product } = require("../../models/product/product-model");
+const { CustomError } = require("../../middlewares/error-middleware");
+const asyncHandler = require("../../utils/async-handler");
 const { formatJoiErrMessage } = require("../../utils/helpers");
-const { Category } = require("../../models/product/Category");
+const { Category } = require("../../models/product/category-model");
 const {
   productJoiSchema,
   baseProductJoiSchema,
-} = require("../../validators/product/variantValidator");
+} = require("../../validators/product/variant-validator");
 const mongoose = require("mongoose");
-const { Variant } = require("../../models/product/Variant");
-const { imagekit } = require("../../utils/uploadImages");
+const { Variant } = require("../../models/product/variant-model");
+const { imagekit } = require("../../utils/upload-images");
 const { sendResponse } = require("../../utils/response");
 
 // ======================= ADMIN -- CREATE PRODUCT ==============================
-exports.createProduct = catchAsyncErrors(async (req, res, next) => {
+exports.createProduct = asyncHandler(async (req, res, next) => {
   const { category: categoryId, subcategory, ...data } = req.body;
 
   const category = await Category.findById(categoryId);
@@ -63,7 +63,7 @@ exports.createProduct = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ======================= ADMIN -- UPDATE PRODUCT ==============================
-exports.updateProduct = catchAsyncErrors(async (req, res, next) => {
+exports.updateProduct = asyncHandler(async (req, res, next) => {
   const product = await Product.findById(req.params.id);
 
   if (!product) {
@@ -85,7 +85,7 @@ exports.updateProduct = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ======================= ADMIN -- DELETE PRODUCT ==============================
-exports.deleteProduct = catchAsyncErrors(async (req, res, next) => {
+exports.deleteProduct = asyncHandler(async (req, res, next) => {
   const product = await Product.findByIdAndDelete(req.params.id);
 
   if (!product) {
@@ -106,7 +106,7 @@ exports.deleteProduct = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ======================= ADMIN GET PRODUCT INFO ==============================
-exports.getProduct = catchAsyncErrors(async (req, res, next) => {
+exports.getProduct = asyncHandler(async (req, res, next) => {
   const product = await Product.findById(req.params.id)
     .select("-reviews")
     .populate("category");
@@ -137,7 +137,7 @@ exports.getProduct = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ======================= ADMIN GET ALL PRODUCTS ==============================
-exports.getAllProduct = catchAsyncErrors(async (req, res, next) => {
+exports.getAllProduct = asyncHandler(async (req, res, next) => {
   const { keyword, brand, ratings } = req.query;
 
   const page = req.query.page || 1;
@@ -221,7 +221,7 @@ exports.getAllProduct = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ======================= ADMIN GET ALL BRANDS ==============================
-exports.getAllBrands = catchAsyncErrors(async (req, res, next) => {
+exports.getAllBrands = asyncHandler(async (req, res, next) => {
   const result = await Product.aggregate([
     {
       $group: {

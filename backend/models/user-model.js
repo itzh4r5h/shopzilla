@@ -103,6 +103,9 @@ const userSchema = new mongoose.Schema({
   failedLoginAttempts: { type: Number, default: 0 },
   lockUntil: Date,
 
+  // sessions (jwt) issued before this are rejected, so changing the password signs out everywhere
+  passwordChangedAt: Date,
+
   orderedProducts: [{ type: mongoose.Schema.Types.ObjectId, ref: "Product" }],
 
   role: {
@@ -175,6 +178,7 @@ const PRIVATE_FIELDS = [
   "emailChange",
   "failedLoginAttempts",
   "lockUntil",
+  "passwordChangedAt",
   "__v",
 ];
 
@@ -197,9 +201,15 @@ userSchema.pre("save", async function() {
     this.unverifiedExpiresAt = undefined;
   }
 
-  // hash password only when it is set or changed
-  if (this.isModified("password") && this.password) {
-    this.password = await bcrypt.hash(this.password, 10);
+  if (this.isModified("password")) {
+    // hash password only when it is set or changed
+    if (this.password) {
+      this.password = await bcrypt.hash(this.password, 10);
+    }
+    // existing sessions become invalid (not for a new user, they have none)
+    if (!this.isNew) {
+      this.passwordChangedAt = new Date();
+    }
   }
 });
 
@@ -227,6 +237,13 @@ userSchema.methods.getJWTToken = function() {
   });
 };
 
+// true if the jwt (its "iat", in seconds) was issued before the last password change.
+// compared in whole seconds so a token issued right after the change stays valid
+userSchema.methods.isTokenIssuedBeforePasswordChange = function(iat) {
+  if (!this.passwordChangedAt) return false;
+  return iat < Math.floor(this.passwordChangedAt.getTime() / 1000);
+};
+
 // comparing the entered password and user original password (query with .select("+password"))
 userSchema.methods.comparePassword = async function(password) {
   if (!this.password) return false;
@@ -244,8 +261,19 @@ userSchema.methods.getResendWaitSeconds = function(purpose) {
   return msLeft > 0 ? Math.ceil(msLeft / 1000) : 0;
 };
 
-userSchema.methods.canResend = function(purpose) {
-  return this.getResendWaitSeconds(purpose) === 0;
+// starts the resend cooldown in one query, only if it has passed, so parallel requests
+// can't send more than one email. returns the user, or null if no user matches the
+// filter or the cooldown is still running
+userSchema.statics.claimResend = function(filter, purpose) {
+  assertPurpose(purpose, RESEND_PURPOSES);
+  const now = new Date();
+  const field = `${purpose}.resendAvailableAt`;
+
+  return this.findOneAndUpdate(
+    { ...filter, $or: [{ [field]: null }, { [field]: { $lte: now } }] },
+    { $set: { [field]: new Date(now.getTime() + RESEND_COOLDOWN) } },
+    { new: true }
+  );
 };
 
 // ---------- email verification link ----------
@@ -297,8 +325,25 @@ userSchema.methods.createOtp = function(purpose, newEmail) {
   return otp;
 };
 
-// checks the otp (query with .select(`+${purpose}.otpHash`)) then call save()
-// returns { valid: true } or { valid: false, reason }
+// counts this guess BEFORE the otp is checked, in one query, so parallel requests can't
+// get more than MAX_OTP_ATTEMPTS guesses. returns the user with the otp hash loaded,
+// or null if no user matches, no otp was requested or no attempts are left
+userSchema.statics.claimOtpAttempt = function(filter, purpose) {
+  assertPurpose(purpose, OTP_PURPOSES);
+
+  return this.findOneAndUpdate(
+    {
+      ...filter,
+      [`${purpose}.otpHash`]: { $exists: true },
+      [`${purpose}.attempts`]: { $lt: MAX_OTP_ATTEMPTS },
+    },
+    { $inc: { [`${purpose}.attempts`]: 1 } },
+    { new: true }
+  ).select(`+${purpose}.otpHash`);
+};
+
+// checks the otp of a user returned by claimOtpAttempt (the attempt is already counted), then call save()
+// returns { valid: true[, newEmail] } or { valid: false, reason, attemptsLeft }
 // reason: "not_requested" | "expired" | "too_many_attempts" | "invalid"
 userSchema.methods.verifyOtp = function(purpose, otp) {
   assertPurpose(purpose, OTP_PURPOSES);
@@ -314,12 +359,12 @@ userSchema.methods.verifyOtp = function(purpose, otp) {
   }
 
   if (!safeEqual(createHashWithCrypto(String(otp)), data.otpHash)) {
-    data.attempts = (data.attempts || 0) + 1;
-    if (data.attempts >= MAX_OTP_ATTEMPTS) {
+    const attemptsLeft = MAX_OTP_ATTEMPTS - (data.attempts || 0);
+    if (attemptsLeft <= 0) {
       this.clearOtp(purpose);
       return { valid: false, reason: "too_many_attempts" };
     }
-    return { valid: false, reason: "invalid" };
+    return { valid: false, reason: "invalid", attemptsLeft };
   }
 
   // keep newEmail for the caller before clearing
@@ -342,32 +387,48 @@ userSchema.methods.isLocked = function() {
   return !!(this.lockUntil && this.lockUntil.getTime() > Date.now());
 };
 
-// seconds left until the account unlocks, 0 = not locked
-userSchema.methods.getLockWaitSeconds = function() {
-  if (!this.isLocked()) return 0;
-  return Math.ceil((this.lockUntil.getTime() - Date.now()) / 1000);
+// counts this sign in attempt BEFORE the password is compared, in one query, so parallel
+// requests can't get more than MAX_LOGIN_ATTEMPTS guesses. the attempt that reaches the
+// limit locks the account right away; a correct password clears it (resetLoginAttempts).
+// returns the user with the password loaded, or null if no user matches or it is locked
+userSchema.statics.claimLoginAttempt = function(filter) {
+  const now = new Date();
+
+  return this.findOneAndUpdate(
+    // not locked, or the lock has run out (null also matches a missing field)
+    { ...filter, $or: [{ lockUntil: null }, { lockUntil: { $lte: now } }] },
+    [
+      {
+        $set: {
+          // an expired lock starts a fresh count
+          failedLoginAttempts: {
+            $cond: [
+              { $eq: [{ $type: "$lockUntil" }, "date"] },
+              1,
+              { $add: [{ $ifNull: ["$failedLoginAttempts", 0] }, 1] },
+            ],
+          },
+        },
+      },
+      {
+        $set: {
+          lockUntil: {
+            $cond: [
+              { $gte: ["$failedLoginAttempts", MAX_LOGIN_ATTEMPTS] },
+              new Date(now.getTime() + LOGIN_LOCK_TIME),
+              null,
+            ],
+          },
+        },
+      },
+    ],
+    { new: true }
+  ).select("+password");
 };
 
-// call after a wrong password, then save()
-userSchema.methods.registerFailedLogin = function() {
-  // previous lock is over, start counting again
-  if (this.lockUntil && !this.isLocked()) {
-    this.failedLoginAttempts = 0;
-    this.lockUntil = undefined;
-  }
-
-  this.failedLoginAttempts += 1;
-
-  if (this.failedLoginAttempts >= MAX_LOGIN_ATTEMPTS) {
-    this.lockUntil = new Date(Date.now() + LOGIN_LOCK_TIME);
-    this.failedLoginAttempts = 0;
-  }
-};
-
-// call after a successful sign in, then save()
-userSchema.methods.resetLoginAttempts = function() {
-  this.failedLoginAttempts = 0;
-  this.lockUntil = undefined;
+// clears the failed attempts and the lock, e.g. after a correct password or a password reset
+userSchema.statics.resetLoginAttempts = function(userId) {
+  return this.updateOne({ _id: userId }, { $set: { failedLoginAttempts: 0, lockUntil: null } });
 };
 
 const User = mongoose.model("User", userSchema);

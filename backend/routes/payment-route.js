@@ -1,6 +1,6 @@
 const express = require('express')
-const { isUserAuthenticated, authorizedRoles } = require('../middlewares/auth')
-const { createPaymentOrder, verifyPayment, getTotalRevenue, getYears, getMonthlyRevenueByYear } = require('../controllers/payment/paymentConroller')
+const { isUserAuthenticated, authorizedRoles } = require('../middlewares/auth-middleware')
+const { createPaymentOrder, verifyPayment, getTotalRevenue, getYears, getMonthlyRevenueByYear } = require('../controllers/payment/payment-controller')
 const router = express.Router()
 
 router.route('/payments/order').post(isUserAuthenticated,createPaymentOrder)

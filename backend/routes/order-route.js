@@ -1,6 +1,6 @@
 const express = require('express')
-const { isUserAuthenticated, authorizedRoles } = require('../middlewares/auth')
-const { createNewOrder, getMyOrder, getMyAllOrders, getAllOrders, updateOrderStatus, getTotalNumberOfOrders, deleteOrderAndPaymentOrder } = require('../controllers/order/orderController')
+const { isUserAuthenticated, authorizedRoles } = require('../middlewares/auth-middleware')
+const { createNewOrder, getMyOrder, getMyAllOrders, getAllOrders, updateOrderStatus, getTotalNumberOfOrders, deleteOrderAndPaymentOrder } = require('../controllers/order/order-controller')
 const router = express.Router()
 
 

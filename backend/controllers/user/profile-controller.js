@@ -1,13 +1,13 @@
-const { User } = require("../../models/user");
-const { CustomError } = require("../../middlewares/error");
-const catchAsyncErrors = require("../../middlewares/catchAsyncErrors");
-const { uploadToImageKit, imagekit } = require("../../utils/uploadImages");
+const { User } = require("../../models/user-model");
+const { CustomError } = require("../../middlewares/error-middleware");
+const asyncHandler = require("../../utils/async-handler");
+const { uploadToImageKit, imagekit } = require("../../utils/upload-images");
 const { validate } = require("../../validators/auth-validator");
 const { sendResponse } = require("../../utils/response");
-const { userPayload } = require("../../utils/sendToken");
+const { userPayload, sendToken } = require("../../utils/send-token");
 
 // ====================== ADMIN --- GET ALL USERS =============================
-exports.getAllUsers = catchAsyncErrors(async (req, res, next) => {
+exports.getAllUsers = asyncHandler(async (req, res, next) => {
   const page = parseInt(req.query.page) || 1;
   const limit = 10;
   const search = req.query.search || "";
@@ -65,14 +65,14 @@ exports.getAllUsers = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ====================== ADMIN --- GET TOTAL NUMBER USERS =============================
-exports.getTotalNumberOfUsers = catchAsyncErrors(async (req, res, next) => {
+exports.getTotalNumberOfUsers = asyncHandler(async (req, res, next) => {
   const totalUsers = await User.countDocuments();
 
   sendResponse(res, 200, { data: { totalUsers } });
 });
 
 // ====================== ADMIN --- DELETE USER =============================
-exports.deleteUser = catchAsyncErrors(async (req, res, next) => {
+exports.deleteUser = asyncHandler(async (req, res, next) => {
   const user = await User.findByIdAndDelete(req.params.id);
 
   if (!user) {
@@ -88,27 +88,17 @@ exports.deleteUser = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ====================== GET USER INFO =============================
-exports.getUser = catchAsyncErrors(async (req, res, next) => {
+exports.getUser = asyncHandler(async (req, res, next) => {
   const user = await User.findById(req.user._id).select("+password");
 
   sendResponse(res, 200, { data: userPayload(user) });
 });
 
 // ====================== UPDATE USER NAME =============================
-exports.updateUserName = catchAsyncErrors(async (req, res, next) => {
-  const { name } = req.body;
+exports.updateUserName = asyncHandler(async (req, res, next) => {
+  const { name } = validate("name", req.body);
 
-  let user = await User.findById(req.user._id);
-
-  if (!user.isVerified) {
-    return next(new CustomError("not allowed, verify email first", 403));
-  }
-
-  if (!name || name.toString().trim() === "") {
-    return next(new CustomError("name is required", 400));
-  }
-
-  user = await User.findByIdAndUpdate(
+  const user = await User.findByIdAndUpdate(
     req.user._id,
     { name },
     { runValidators: true, new: true }
@@ -118,8 +108,8 @@ exports.updateUserName = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ====================== UPDATE USER EMAIL =============================
-// TODO: not reworked yet, see isOtpValid in middlewares/auth.js
-exports.updateUserEmail = catchAsyncErrors(async (req, res, next) => {
+// TODO: not reworked yet, see isOtpValid in middlewares/auth-middleware.js
+exports.updateUserEmail = asyncHandler(async (req, res, next) => {
   // get email for request body
   const { email } = req.body;
 
@@ -133,7 +123,7 @@ exports.updateUserEmail = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ====================== CANCEL UPDATE USER EMAIL =============================
-exports.cancelUpdateUserEmail = catchAsyncErrors(async (req, res, next) => {
+exports.cancelUpdateUserEmail = asyncHandler(async (req, res, next) => {
   const user = await User.findById(req.user._id);
 
   user.clearOtp("emailChange");
@@ -143,7 +133,7 @@ exports.cancelUpdateUserEmail = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ====================== UPDATE PROFILE PICTURE =============================
-exports.updateUserProfilePic = catchAsyncErrors(async (req, res, next) => {
+exports.updateUserProfilePic = asyncHandler(async (req, res, next) => {
   const { buffer, originalname } = req.file;
 
   let user = await User.findById(req.user._id);
@@ -170,8 +160,8 @@ exports.updateUserProfilePic = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ====================== CREATE PASSWORD (google users without one) =============================
-exports.createPassword = catchAsyncErrors(async (req, res, next) => {
-  const { password } = validate("password", { password: req.body.newPassword });
+exports.createPassword = asyncHandler(async (req, res, next) => {
+  const { newPassword } = validate("createPassword", req.body);
 
   const user = await User.findById(req.user._id).select("+password");
 
@@ -179,43 +169,30 @@ exports.createPassword = catchAsyncErrors(async (req, res, next) => {
     return next(new CustomError("password already exists, update it instead", 403));
   }
 
-  user.password = password;
+  user.password = newPassword;
   await user.save({ validateBeforeSave: true });
 
-  sendResponse(res, 200, { message: "password created", data: { isPasswordExists: true } });
+  // other sessions are signed out (passwordChangedAt), this one gets a fresh cookie
+  sendToken(res, user, 200, "password created");
 });
 
 // ====================== UPDATE PASSWORD =============================
-exports.updateUserPassword = catchAsyncErrors(async (req, res, next) => {
-  const { oldPassword, newPassword } = req.body;
+exports.updateUserPassword = asyncHandler(async (req, res, next) => {
+  const { oldPassword, newPassword } = validate("updatePassword", req.body);
 
-  if (
-    !oldPassword ||
-    !newPassword ||
-    oldPassword.toString().trim() === "" ||
-    newPassword.toString().trim() === ""
-  ) {
-    return next(new CustomError("enter old password & new password", 400));
+  if (oldPassword === newPassword) {
+    return next(new CustomError("new password can't be same as old one", 400));
   }
 
   const user = await User.findById(req.user._id).select("+password");
 
-  const isPasswordMatched = await user.comparePassword(oldPassword);
-
-  if (!isPasswordMatched) {
+  if (!(await user.comparePassword(oldPassword))) {
     return next(new CustomError("old password is invalid", 400));
   }
 
-  if (oldPassword === newPassword) {
-    return next(
-      new CustomError("new password cann't be same as old one", 400)
-    );
-  }
-
-  const { password } = validate("password", { password: newPassword });
-
-  user.password = password;
+  user.password = newPassword;
   await user.save({ validateBeforeSave: true });
 
-  sendResponse(res, 200, { message: "password updated", data: { user } });
+  // other sessions are signed out (passwordChangedAt), this one gets a fresh cookie
+  sendToken(res, user, 200, "password updated");
 });

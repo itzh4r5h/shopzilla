@@ -1,11 +1,11 @@
-const { Variant } = require("../../models/product/Variant");
-const { Order } = require("../../models/Order");
-const { Payment } = require("../../models/Payment");
-const { CustomError } = require("../../middlewares/error");
-const catchAsyncErrors = require("../../middlewares/catchAsyncErrors");
+const { Variant } = require("../../models/product/variant-model");
+const { Order } = require("../../models/order-model");
+const { Payment } = require("../../models/payment-model");
+const { CustomError } = require("../../middlewares/error-middleware");
+const asyncHandler = require("../../utils/async-handler");
 const Razorpay = require("razorpay");
 const crypto = require("crypto");
-const { User } = require("../../models/user");
+const { User } = require("../../models/user-model");
 const { sendResponse } = require("../../utils/response");
 
 // Intance of RazorPay
@@ -15,7 +15,7 @@ const razorpay = new Razorpay({
 });
 
 // =============================== CEATE PAYMENT ORDER =========================
-exports.createPaymentOrder = catchAsyncErrors(async (req, res, next) => {
+exports.createPaymentOrder = asyncHandler(async (req, res, next) => {
   const { orderId } = req.body;
 
   if (!orderId) {
@@ -51,7 +51,7 @@ exports.createPaymentOrder = catchAsyncErrors(async (req, res, next) => {
 });
 
 // =============================== VERIFY PAYMENT  =========================
-exports.verifyPayment = catchAsyncErrors(async (req, res, next) => {
+exports.verifyPayment = asyncHandler(async (req, res, next) => {
   const { razorpay_order_id, razorpay_payment_id, razorpay_signature, cart } =
     req.body;
   const secret = process.env.RAZORPAY_KEY_SECRET;
@@ -136,7 +136,7 @@ exports.verifyPayment = catchAsyncErrors(async (req, res, next) => {
   }
 });
 
-exports.getYears = catchAsyncErrors(async (req, res, next) => {
+exports.getYears = asyncHandler(async (req, res, next) => {
   let years = await Payment.aggregate([
     // Add a new field "year" extracted from createdAt
     {
@@ -162,7 +162,7 @@ exports.getYears = catchAsyncErrors(async (req, res, next) => {
   });
 });
 
-exports.getTotalRevenue = catchAsyncErrors(async (req, res, next) => {
+exports.getTotalRevenue = asyncHandler(async (req, res, next) => {
   const { year } = req.params;
 
   const payments = await Payment.aggregate([
@@ -201,7 +201,7 @@ exports.getTotalRevenue = catchAsyncErrors(async (req, res, next) => {
   });
 });
 
-exports.getMonthlyRevenueByYear = catchAsyncErrors(async (req, res, next) => {
+exports.getMonthlyRevenueByYear = asyncHandler(async (req, res, next) => {
   const { year } = req.params;
 
   const results = await Payment.aggregate([

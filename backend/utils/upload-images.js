@@ -1,6 +1,6 @@
 const ImageKit = require("imagekit");
 const multer = require("multer");
-const { CustomError } = require("../middlewares/error");
+const { CustomError } = require("../middlewares/error-middleware");
 
 // initializing imagekit with credentials from env
 const imagekit = new ImageKit({

@@ -1,9 +1,9 @@
-const { User, AUTH_LIMITS } = require("../../models/user");
-const { CustomError } = require("../../middlewares/error");
-const catchAsyncErrors = require("../../middlewares/catchAsyncErrors");
-const { sendToken, setAuthCookie, clearAuthCookie } = require("../../utils/sendToken");
+const { User, AUTH_LIMITS } = require("../../models/user-model");
+const { CustomError } = require("../../middlewares/error-middleware");
+const asyncHandler = require("../../utils/async-handler");
+const { sendToken, setAuthCookie, clearAuthCookie } = require("../../utils/send-token");
 const { sendResponse } = require("../../utils/response");
-const { sendEmail } = require("../../utils/sendEmail");
+const { sendEmail } = require("../../utils/send-email");
 const { validate } = require("../../validators/auth-validator");
 const { emailVerification } = require("../../email-templates/email-verification");
 const { forgotPasswordOtp } = require("../../email-templates/forgot-password-otp");
@@ -12,7 +12,7 @@ const { forgotPasswordOtp } = require("../../email-templates/forgot-password-otp
 const GENERIC_EMAIL_SENT = "if an account exists for this email, we have sent an email to it";
 
 const OTP_ERRORS = {
-  not_requested: "request an otp first",
+  not_requested: "otp is invalid or used up, request a new one",
   expired: "otp has expired, request a new one",
   too_many_attempts: "too many wrong attempts, request a new otp",
   invalid: "invalid otp",
@@ -20,13 +20,35 @@ const OTP_ERRORS = {
 
 // =========================== HELPERS ====================================
 
-// throws 429 while the resend cooldown of this purpose is running
-const ensureCanResend = (user, purpose) => {
-  const wait = user.getResendWaitSeconds(purpose);
-  if (wait > 0) {
-    throw new CustomError(`please wait ${wait} seconds before requesting another email`, 429);
-  }
+// 429 with the seconds/minutes left, also sets the Retry-After header
+const tooManyRequests = (res, waitSecs, message) => {
+  const secs = Math.max(1, waitSecs);
+  res.set("Retry-After", String(secs));
+  return new CustomError(message(secs), 429);
 };
+
+// starts the resend cooldown for the user matching filter (atomic, see User.claimResend).
+// returns the user, null if no user matches, throws 429 while the cooldown is running
+const claimResendOrThrow = async (res, filter, purpose) => {
+  const user = await User.claimResend(filter, purpose);
+  if (user) return user;
+
+  const existing = await User.findOne(filter);
+  if (!existing) return null;
+
+  throw tooManyRequests(
+    res,
+    existing.getResendWaitSeconds(purpose),
+    (secs) => `please wait ${secs} seconds before requesting another email`
+  );
+};
+
+const accountLocked = (res, lockUntil) =>
+  tooManyRequests(
+    res,
+    Math.ceil((lockUntil.getTime() - Date.now()) / 1000),
+    (secs) => `too many failed attempts, try again in ${Math.ceil(secs / 60)} minutes`
+  );
 
 // saves the user (holding the new token/otp hash), then sends the email.
 // if sending fails it is undone: a new signup is deleted (so signing up again works),
@@ -88,7 +110,7 @@ const nameFromGoogle = (name, email) => {
 };
 
 // ====================== SIGN UP (no login, sends verification link) =============================
-exports.signUpUser = catchAsyncErrors(async (req, res) => {
+exports.signUpUser = asyncHandler(async (req, res) => {
   const { name, email, password } = validate("signup", req.body);
 
   const existing = await User.findOne({ email });
@@ -112,7 +134,7 @@ exports.signUpUser = catchAsyncErrors(async (req, res) => {
 });
 
 // ====================== VERIFY EMAIL (logs the user in) =============================
-exports.verifyEmail = catchAsyncErrors(async (req, res) => {
+exports.verifyEmail = asyncHandler(async (req, res) => {
   const { token } = validate("verifyEmail", req.body);
 
   const user = await User.findByEmailVerificationToken(token).select("+password");
@@ -128,13 +150,12 @@ exports.verifyEmail = catchAsyncErrors(async (req, res) => {
 });
 
 // ====================== RESEND VERIFICATION LINK (no auth) =============================
-exports.resendVerificationEmail = catchAsyncErrors(async (req, res) => {
+exports.resendVerificationEmail = asyncHandler(async (req, res) => {
   const { email } = validate("email", req.body);
 
-  const user = await User.findOne({ email, isVerified: false });
+  const user = await claimResendOrThrow(res, { email, isVerified: false }, "emailVerification");
 
   if (user) {
-    ensureCanResend(user, "emailVerification");
     await sendVerificationEmail(user);
   }
 
@@ -142,20 +163,18 @@ exports.resendVerificationEmail = catchAsyncErrors(async (req, res) => {
 });
 
 // ====================== SIGN IN =============================
-exports.signInUser = catchAsyncErrors(async (req, res) => {
+exports.signInUser = asyncHandler(async (req, res) => {
   const { email, password } = validate("signin", req.body);
 
-  const user = await User.findOne({ email }).select("+password");
+  // counts the attempt before the password is checked (atomic), null = no user or locked
+  const user = await User.claimLoginAttempt({ email });
 
   if (!user) {
+    const existing = await User.findOne({ email });
+    if (existing?.isLocked()) {
+      throw accountLocked(res, existing.lockUntil);
+    }
     throw new CustomError("invalid credentials", 401);
-  }
-
-  if (user.isLocked()) {
-    throw new CustomError(
-      `too many failed attempts, try again in ${Math.ceil(user.getLockWaitSeconds() / 60)} minutes`,
-      429
-    );
   }
 
   if (!user.password) {
@@ -163,37 +182,31 @@ exports.signInUser = catchAsyncErrors(async (req, res) => {
   }
 
   if (!(await user.comparePassword(password))) {
-    user.registerFailedLogin();
-    await user.save({ validateBeforeSave: false });
-
+    // this was the attempt that hit the limit
     if (user.isLocked()) {
-      throw new CustomError("too many failed attempts, account locked for 15 minutes", 429);
+      throw accountLocked(res, user.lockUntil);
     }
     throw new CustomError("invalid credentials", 401);
   }
+
+  await User.resetLoginAttempts(user._id);
 
   // checked after the password, so only the owner learns the account is unverified
   if (!user.isVerified) {
     throw new CustomError("email not verified, check your email or request a new verification link", 403);
   }
 
-  if (user.failedLoginAttempts || user.lockUntil) {
-    user.resetLoginAttempts();
-    await user.save({ validateBeforeSave: false });
-  }
-
   sendToken(res, user, 200, "signed in");
 });
 
 // ====================== FORGOT PASSWORD (sends otp) =============================
-exports.forgotPassword = catchAsyncErrors(async (req, res) => {
+exports.forgotPassword = asyncHandler(async (req, res) => {
   const { email } = validate("email", req.body);
 
   // only verified accounts can reset; google-only accounts get one too, so they can create a password
-  const user = await User.findOne({ email, isVerified: true });
+  const user = await claimResendOrThrow(res, { email, isVerified: true }, "passwordReset");
 
   if (user) {
-    ensureCanResend(user, "passwordReset");
     await sendPasswordResetOtp(user);
   }
 
@@ -201,24 +214,32 @@ exports.forgotPassword = catchAsyncErrors(async (req, res) => {
 });
 
 // ====================== RESET PASSWORD (with otp) =============================
-exports.resetPassword = catchAsyncErrors(async (req, res) => {
+exports.resetPassword = asyncHandler(async (req, res) => {
   const { email, otp, password } = validate("resetPassword", req.body);
 
-  const user = await User.findOne({ email, isVerified: true }).select("+passwordReset.otpHash");
+  // counts the attempt before the otp is checked (atomic), null = no otp or no attempts left
+  const user = await User.claimOtpAttempt({ email, isVerified: true }, "passwordReset");
 
   if (!user) {
-    throw new CustomError(OTP_ERRORS.invalid, 400);
+    throw new CustomError(OTP_ERRORS.not_requested, 400);
   }
 
   const result = user.verifyOtp("passwordReset", otp);
 
   if (!result.valid) {
-    await user.save({ validateBeforeSave: false }); // keeps the attempt count / cleared otp
-    throw new CustomError(OTP_ERRORS[result.reason], 400);
+    await user.save({ validateBeforeSave: false }); // removes an expired / used up otp
+    const message = OTP_ERRORS[result.reason];
+    throw new CustomError(
+      result.reason === "invalid" ? `${message}, ${result.attemptsLeft} attempts left` : message,
+      400
+    );
   }
 
+  // the otp proved the user owns the email, so a lockout (maybe caused by someone else) ends here.
+  // changing the password also signs out every existing session (passwordChangedAt)
   user.password = password;
-  user.resetLoginAttempts();
+  user.failedLoginAttempts = 0;
+  user.lockUntil = undefined;
   await user.save();
 
   sendResponse(res, 200, { message: "password reset, please sign in" });
@@ -231,7 +252,7 @@ exports.signOut = (req, res) => {
 };
 
 // ====================== SIGN UP / SIGN IN WITH GOOGLE =============================
-exports.signInWithGoogle = catchAsyncErrors(async (req, res) => {
+exports.signInWithGoogle = asyncHandler(async (req, res) => {
   const { sub: googleId, email, email_verified, name } = req.user;
   const frontend = process.env.FRONTEND_URL;
 

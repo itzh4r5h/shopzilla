@@ -1,19 +1,19 @@
-const { Category } = require("../../models/product/Category");
-const { Product } = require("../../models/product/Product");
-const { CustomError } = require("../../middlewares/error");
-const catchAsyncErrors = require("../../middlewares/catchAsyncErrors");
+const { Category } = require("../../models/product/category-model");
+const { Product } = require("../../models/product/product-model");
+const { CustomError } = require("../../middlewares/error-middleware");
+const asyncHandler = require("../../utils/async-handler");
 const { formatJoiErrMessage } = require("../../utils/helpers");
 const {
   categoryJoiSchema,
   nameJoiSchema,
   attributesJoiSchema,
   subcategoriesJoiSchema,
-} = require("../../validators/product/categoryValidator");
+} = require("../../validators/product/category-validator");
 const mongoose = require("mongoose");
 const { sendResponse } = require("../../utils/response");
 
 // =================== CREATE A WHOLE CATEGORY WITH SUBCATORIES AND THEIR ATTRIBUTES ======================================
-exports.createCategory = catchAsyncErrors(async (req, res, next) => {
+exports.createCategory = asyncHandler(async (req, res, next) => {
   const { name, category_icon, subcategories } = req.body;
 
   const { error } = categoryJoiSchema.validate({
@@ -32,7 +32,7 @@ exports.createCategory = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ============================ UPDATE MAIN CATEGORY NAME ============================================
-exports.updateCategoryName = catchAsyncErrors(async (req, res, next) => {
+exports.updateCategoryName = asyncHandler(async (req, res, next) => {
   const { name, icon } = req.body;
 
   const category = await Category.findById(req.params.id);
@@ -73,7 +73,7 @@ exports.updateCategoryName = catchAsyncErrors(async (req, res, next) => {
 });
 
 // =========================== ADD SUB CATEGORY UNDER SPECIFIED CATEGORY ==================================
-exports.addSubCategory = catchAsyncErrors(async (req, res, next) => {
+exports.addSubCategory = asyncHandler(async (req, res, next) => {
   const { subcategories } = req.body;
 
   const category = await Category.findById(req.params.id);
@@ -98,7 +98,7 @@ exports.addSubCategory = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ============================= UPDATE SUB-CATEGORY NAME ==============================
-exports.updateSubCategoryName = catchAsyncErrors(async (req, res, next) => {
+exports.updateSubCategoryName = asyncHandler(async (req, res, next) => {
   const { name, icon } = req.body;
 
   const category = await Category.findById(req.params.id);
@@ -147,7 +147,7 @@ exports.updateSubCategoryName = catchAsyncErrors(async (req, res, next) => {
 });
 
 // =========================== UPDATE SUB-CATEGORY ATTRIBUTES ===============================
-exports.updateSubCategoryAttriubtes = catchAsyncErrors(
+exports.updateSubCategoryAttriubtes = asyncHandler(
   async (req, res, next) => {
     const { attributes } = req.body;
 
@@ -202,7 +202,7 @@ exports.updateSubCategoryAttriubtes = catchAsyncErrors(
 );
 
 // =========================== DELETE SUB-CATEGORY ===============================
-exports.deleteSubCategory = catchAsyncErrors(async (req, res, next) => {
+exports.deleteSubCategory = asyncHandler(async (req, res, next) => {
   const category = await Category.findById(req.params.id);
 
   if (!category) {
@@ -251,7 +251,7 @@ exports.deleteSubCategory = catchAsyncErrors(async (req, res, next) => {
 });
 
 // =========================== DELETE CATEGORY ===============================
-exports.deleteCategory = catchAsyncErrors(async (req, res, next) => {
+exports.deleteCategory = asyncHandler(async (req, res, next) => {
   const category = await Category.findById(req.params.id);
 
   if (!category) {
@@ -275,7 +275,7 @@ exports.deleteCategory = catchAsyncErrors(async (req, res, next) => {
 });
 
 // =========================== GET ALL CATEGORIES ======================
-exports.getAllCategories = catchAsyncErrors(async (req, res, next) => {
+exports.getAllCategories = asyncHandler(async (req, res, next) => {
   const categories = await Category.aggregate([
     {
       $project: {
@@ -293,7 +293,7 @@ exports.getAllCategories = catchAsyncErrors(async (req, res, next) => {
 });
 
 // =========================== GET ALL SUB CATEGORIES ======================
-exports.getAllSubCategoriesOfSpecifiedCategory = catchAsyncErrors(
+exports.getAllSubCategoriesOfSpecifiedCategory = asyncHandler(
   async (req, res, next) => {
     const category = await Category.findById(req.params.id);
 
@@ -324,7 +324,7 @@ exports.getAllSubCategoriesOfSpecifiedCategory = catchAsyncErrors(
 );
 
 // =========================== GET ALL ATTRIBUTES OF SUB CATEGORY ======================
-exports.getAllAttributesOfSubCategory = catchAsyncErrors(
+exports.getAllAttributesOfSubCategory = asyncHandler(
   async (req, res, next) => {
     const category = await Category.findById(req.params.id);
 
@@ -366,7 +366,7 @@ exports.getAllAttributesOfSubCategory = catchAsyncErrors(
   }
 );
 
-exports.getAllCategoriesAndSubCategories = catchAsyncErrors(
+exports.getAllCategoriesAndSubCategories = asyncHandler(
   async (req, res, next) => {
     const categories = await Category.aggregate([
       {

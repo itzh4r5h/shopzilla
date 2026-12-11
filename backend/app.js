@@ -15,7 +15,7 @@ app.set("trust proxy", 1);
 // env configuration
 require('dotenv').config({ quiet: true})
 
-const { errorMiddleware } = require('./middlewares/error')
+const { errorMiddleware } = require('./middlewares/error-middleware')
 app.use(cors({
     origin: process.env.FRONTEND_URL,
     credentials: true               
@@ -26,13 +26,13 @@ app.use(express.json())
 app.use(express.urlencoded({extended:true}))
 app.use(passport.initialize())
 
-require('./config/googleOAuth')
+require('./config/google-oauth')
 
 // route imports
-const product = require('./routes/productRoute')
-const user = require('./routes/userRoute')
-const order = require('./routes/orderRoute')
-const payment = require('./routes/paymentRoute')
+const product = require('./routes/product-route')
+const user = require('./routes/user-route')
+const order = require('./routes/order-route')
+const payment = require('./routes/payment-route')
 
 
 app.use('/api/v1',product)

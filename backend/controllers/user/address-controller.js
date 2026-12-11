@@ -1,12 +1,12 @@
-const { User } = require("../../models/user");
-const { CustomError } = require("../../middlewares/error");
-const catchAsyncErrors = require("../../middlewares/catchAsyncErrors");
-const { joiAddressValidator } = require("../../validators/userValidator");
+const { User } = require("../../models/user-model");
+const { CustomError } = require("../../middlewares/error-middleware");
+const asyncHandler = require("../../utils/async-handler");
+const { joiAddressValidator } = require("../../validators/user-validator");
 const { isOnlyDigits } = require("../../utils/helpers");
 const { sendResponse } = require("../../utils/response");
 
 // ============================ CREATE SHIPPING ADDRESS =======================
-exports.addNewShippingAddress = catchAsyncErrors(async (req, res, next) => {
+exports.addNewShippingAddress = asyncHandler(async (req, res, next) => {
   const user = await User.findById(req.user._id);
 
   if (user.shippingAddress.length === 5) {
@@ -43,7 +43,7 @@ exports.addNewShippingAddress = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ============================ GET SHIPPING ADDRESS =======================
-exports.getShippingAddress = catchAsyncErrors(async (req, res, next) => {
+exports.getShippingAddress = asyncHandler(async (req, res, next) => {
   const user = await User.findById(req.user._id);
 
   const shippingAddress = user.shippingAddress.find(
@@ -62,7 +62,7 @@ exports.getShippingAddress = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ============================ GET ALL SHIPPING ADDRESS =======================
-exports.getAllShippingAddress = catchAsyncErrors(async (req, res, next) => {
+exports.getAllShippingAddress = asyncHandler(async (req, res, next) => {
   const user = await User.findById(req.user._id);
 
   if (!user) {
@@ -78,7 +78,7 @@ exports.getAllShippingAddress = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ============================ UPDATE SHIPPING ADDRESS =======================
-exports.updateShippingAddress = catchAsyncErrors(async (req, res, next) => {
+exports.updateShippingAddress = asyncHandler(async (req, res, next) => {
   const user = await User.findById(req.user._id);
 
   const isShippingAddressExists = user.shippingAddress.find(
@@ -121,7 +121,7 @@ exports.updateShippingAddress = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ============================ UPDATE SHIPPING ADDRESS INDEX =======================
-exports.updateShippingAddressIndex = catchAsyncErrors(
+exports.updateShippingAddressIndex = asyncHandler(
   async (req, res, next) => {
     const user = await User.findById(req.user._id);
 
@@ -153,7 +153,7 @@ exports.updateShippingAddressIndex = catchAsyncErrors(
 );
 
 // ============================ DELETE SHIPPING ADDRESS =======================
-exports.deleteShippingAddress = catchAsyncErrors(async (req, res, next) => {
+exports.deleteShippingAddress = asyncHandler(async (req, res, next) => {
   const user = await User.findById(req.user._id);
 
   const isShippingAddressExists = user.shippingAddress.find(

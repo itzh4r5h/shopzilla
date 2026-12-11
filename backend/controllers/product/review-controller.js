@@ -1,12 +1,12 @@
-const { Product } = require("../../models/product/Product");
-const { CustomError } = require("../../middlewares/error");
-const catchAsyncErrors = require("../../middlewares/catchAsyncErrors");
+const { Product } = require("../../models/product/product-model");
+const { CustomError } = require("../../middlewares/error-middleware");
+const asyncHandler = require("../../utils/async-handler");
 const { isOnlyDigits } = require("../../utils/helpers");
-const { Order } = require("../../models/Order");
+const { Order } = require("../../models/order-model");
 const { sendResponse } = require("../../utils/response");
 
 // ======================= CREATE OR UPDATE PRODUCT REVIEW ==============================
-exports.createOrUpdateProductReview = catchAsyncErrors(
+exports.createOrUpdateProductReview = asyncHandler(
   async (req, res, next) => {
     const { rating, comment } = req.body;
 
@@ -67,7 +67,7 @@ exports.createOrUpdateProductReview = catchAsyncErrors(
 );
 
 // ======================= GET ALL REVIEWS OF A PRODUCT ==============================
-exports.getAllReviewsAndRatingsOfAProduct = catchAsyncErrors(
+exports.getAllReviewsAndRatingsOfAProduct = asyncHandler(
   async (req, res, next) => {
     const product = await Product.findById(req.params.id);
 
@@ -103,7 +103,7 @@ exports.getAllReviewsAndRatingsOfAProduct = catchAsyncErrors(
 
 
 // ======================= GET REVIEW OF ORDERED PRODUCTS ==============================
-exports.getReviewsOfOrderedProducts = catchAsyncErrors(
+exports.getReviewsOfOrderedProducts = asyncHandler(
   async (req, res, next) => {
     const order = await Order.findById(req.params.orderId).populate("orderItems.productId")
 
@@ -138,7 +138,7 @@ exports.getReviewsOfOrderedProducts = catchAsyncErrors(
 );
 
 // ======================= GET ALL RATINGS OF A PRODUCT ==============================
-exports.getRatingsOfAProduct = catchAsyncErrors(
+exports.getRatingsOfAProduct = asyncHandler(
   async (req, res, next) => {
     const product = await Product.findById(req.params.id);
 
@@ -155,7 +155,7 @@ exports.getRatingsOfAProduct = catchAsyncErrors(
 );
 
 // ======================= DELETE PRODUCT REVIEW ==============================
-exports.deleteProductReview = catchAsyncErrors(async (req, res, next) => {
+exports.deleteProductReview = asyncHandler(async (req, res, next) => {
   const product = await Product.findById(req.params.id);
 
   if (!product) {

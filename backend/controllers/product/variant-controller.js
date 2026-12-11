@@ -1,18 +1,18 @@
-const { Product } = require("../../models/product/Product");
-const { Variant } = require("../../models/product/Variant");
-const { CustomError } = require("../../middlewares/error");
-const catchAsyncErrors = require("../../middlewares/catchAsyncErrors");
+const { Product } = require("../../models/product/product-model");
+const { Variant } = require("../../models/product/variant-model");
+const { CustomError } = require("../../middlewares/error-middleware");
+const asyncHandler = require("../../utils/async-handler");
 const {
   formatJoiErrMessage,
   generateSKU,
   isOnlyDigits,
 } = require("../../utils/helpers");
-const { uploadToImageKit, imagekit } = require("../../utils/uploadImages");
+const { uploadToImageKit, imagekit } = require("../../utils/upload-images");
 const {
   variantJoiSchema,
   imagesJoiSchema,
   stockJoiSchema,
-} = require("../../validators/product/variantValidator");
+} = require("../../validators/product/variant-validator");
 const mongoose = require("mongoose");
 const { sendResponse } = require("../../utils/response");
 
@@ -257,7 +257,7 @@ const uploadImagesToImageKit = async (
 };
 
 // ======================= ADMIN -- CREATE NEW VARIANT ==============================
-exports.createNewVariant = catchAsyncErrors(async (req, res, next) => {
+exports.createNewVariant = asyncHandler(async (req, res, next) => {
   const { attributes, productId, images, needSize, error } =
     await contentValidation(req, next);
 
@@ -318,7 +318,7 @@ exports.createNewVariant = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ======================= ADMIN -- UPDATE VARIANT ==============================
-exports.updateVariant = catchAsyncErrors(async (req, res, next) => {
+exports.updateVariant = asyncHandler(async (req, res, next) => {
   const variant = await Variant.findById(req.params.id);
 
   if (!variant) {
@@ -388,7 +388,7 @@ exports.updateVariant = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ======================= ADMIN -- GET ALL VARIANTS OF A PRODUCT ==============================
-exports.getAllVariantsOfAProduct = catchAsyncErrors(async (req, res, next) => {
+exports.getAllVariantsOfAProduct = asyncHandler(async (req, res, next) => {
   const variants = await Variant.find({
     product: req.params.productId,
     imagesUploaded: true,
@@ -402,7 +402,7 @@ exports.getAllVariantsOfAProduct = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ======================= ADMIN -- DELETE VARIANT ==============================
-exports.deleteVariant = catchAsyncErrors(async (req, res, next) => {
+exports.deleteVariant = asyncHandler(async (req, res, next) => {
   const variant = await Variant.findByIdAndDelete(req.params.id);
 
   if (!variant) {
@@ -417,7 +417,7 @@ exports.deleteVariant = catchAsyncErrors(async (req, res, next) => {
 });
 
 //   // ======================= ADMIN -- GET IN STOCK AND OUT OF STOCK PRODUCT COUNT ==============================
-exports.getInStockAndOutOfStockVariantCount = catchAsyncErrors(
+exports.getInStockAndOutOfStockVariantCount = asyncHandler(
   async (req, res, next) => {
     const result = await Variant.aggregate([
       // Only include variants whose imagesUploaded is true
@@ -510,7 +510,7 @@ exports.getInStockAndOutOfStockVariantCount = catchAsyncErrors(
 );
 
 // ======================= ADMIN - GET ALL TOTAL NUMBER OF VARIANTS ==============================
-exports.getTotalNumberOfVariants = catchAsyncErrors(async (req, res) => {
+exports.getTotalNumberOfVariants = asyncHandler(async (req, res) => {
   const totalVariants = await Variant.countDocuments({ imagesUploaded: true });
 
   sendResponse(res, 200, {
@@ -521,7 +521,7 @@ exports.getTotalNumberOfVariants = catchAsyncErrors(async (req, res) => {
 });
 
 // ======================= GET VARIANT ==============================
-exports.getVariant = catchAsyncErrors(async (req, res, next) => {
+exports.getVariant = asyncHandler(async (req, res, next) => {
   const variant = await Variant.findOne({
     _id: req.params.id,
     imagesUploaded: true,
@@ -539,7 +539,7 @@ exports.getVariant = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ======================= GET ALL VARIANTS ==============================
-exports.getFilterOptionsBasedOnSearchedProduct = catchAsyncErrors(
+exports.getFilterOptionsBasedOnSearchedProduct = asyncHandler(
   async (req, res, next) => {
     const { keyword } = req.query;
 
@@ -720,7 +720,7 @@ const lastFacetStage = (page, limit) => {
 };
 
 // ======================= GET ALL FILTERED VARIANTS ==============================
-exports.getAllVariants = catchAsyncErrors(async (req, res) => {
+exports.getAllVariants = asyncHandler(async (req, res) => {
   const { subcategory, brand, ratings, minPrice, maxPrice } = req.query;
 
   const page = Number(req.query.page) || 1;
@@ -792,7 +792,7 @@ exports.getAllVariants = catchAsyncErrors(async (req, res) => {
 });
 
 // ======================= GET OUT OF STOCK VARIANTS ==============================
-exports.getOutOfStockVariants = catchAsyncErrors(async (req, res) => {
+exports.getOutOfStockVariants = asyncHandler(async (req, res) => {
   const { brand, ratings } = req.query;
 
   const category = req.query.category ? JSON.parse(req.query.category) : false;
@@ -878,7 +878,7 @@ exports.getOutOfStockVariants = catchAsyncErrors(async (req, res) => {
 });
 
 // ======================= ADMIN - UPDATE VARIANT STOCK ==============================
-exports.updateVariantStock = catchAsyncErrors(async (req, res, next) => {
+exports.updateVariantStock = asyncHandler(async (req, res, next) => {
   const variant = await Variant.findById(req.params.id);
   const { stock, sizes, originalIndex, needSize } = req.body;
 

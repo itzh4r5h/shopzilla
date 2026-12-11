@@ -1,14 +1,14 @@
-const { User } = require("../../models/user");
-const { Variant } = require("../../models/product/Variant");
-const { Order } = require("../../models/Order");
-const { CustomError } = require("../../middlewares/error");
-const catchAsyncErrors = require("../../middlewares/catchAsyncErrors");
-const { Payment } = require("../../models/Payment");
-const { validateQuantityAndStock } = require("../../utils/commonValidations");
+const { User } = require("../../models/user-model");
+const { Variant } = require("../../models/product/variant-model");
+const { Order } = require("../../models/order-model");
+const { CustomError } = require("../../middlewares/error-middleware");
+const asyncHandler = require("../../utils/async-handler");
+const { Payment } = require("../../models/payment-model");
+const { validateQuantityAndStock } = require("../../utils/common-validations");
 const { sendResponse } = require("../../utils/response");
 
 // ========================== CREATE NEW ORDER FROM CART PRODUCTS ================================
-exports.createNewOrder = catchAsyncErrors(async (req, res, next) => {
+exports.createNewOrder = asyncHandler(async (req, res, next) => {
   const user = await User.findById(req.user._id).populate({
     path: "cartProducts.variant",
     populate: {
@@ -122,7 +122,7 @@ exports.createNewOrder = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ========================== GET MY ORDER ================================
-exports.getMyOrder = catchAsyncErrors(async (req, res, next) => {
+exports.getMyOrder = asyncHandler(async (req, res, next) => {
   const order = await Order.findOne({
     user: req.user._id,
     _id: req.params.id,
@@ -148,7 +148,7 @@ exports.getMyOrder = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ========================== GET MY ALL ORDERS ================================
-exports.getMyAllOrders = catchAsyncErrors(async (req, res, next) => {
+exports.getMyAllOrders = asyncHandler(async (req, res, next) => {
   const orders = await Order.find({
     user: req.user._id,
     orderStatus: {
@@ -175,7 +175,7 @@ exports.getMyAllOrders = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ========================== ADMIN -- GET TOTAL NUBMER OF ORDERS ================================
-exports.getTotalNumberOfOrders = catchAsyncErrors(async (req, res, next) => {
+exports.getTotalNumberOfOrders = asyncHandler(async (req, res, next) => {
   const totalOrders = await Order.countDocuments({
     orderStatus: { $ne: "pending" },
   });
@@ -188,7 +188,7 @@ exports.getTotalNumberOfOrders = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ========================== ADMIN -- GET ALL ORDERS ================================
-exports.getAllOrders = catchAsyncErrors(async (req, res, next) => {
+exports.getAllOrders = asyncHandler(async (req, res, next) => {
   const orders = await Order.find({
     orderStatus: req.params.status.toLowerCase(),
   });
@@ -205,7 +205,7 @@ exports.getAllOrders = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ========================== ADMIN -- UPDATE ORDER STATUS ================================
-exports.updateOrderStatus = catchAsyncErrors(async (req, res, next) => {
+exports.updateOrderStatus = asyncHandler(async (req, res, next) => {
   const order = await Order.findById(req.params.id);
 
   const orderStatusCodes = [
@@ -281,7 +281,7 @@ exports.updateOrderStatus = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ========================== DELETE ORDER ================================
-exports.deleteOrderAndPaymentOrder = catchAsyncErrors(
+exports.deleteOrderAndPaymentOrder = asyncHandler(
   async (req, res, next) => {
     const paymentOrder = await Payment.findOne({
       razorpayOrderId: req.params.id,

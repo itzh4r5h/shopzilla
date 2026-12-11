@@ -1,13 +1,13 @@
-const { User } = require("../../models/user");
-const { Variant } = require("../../models/product/Variant");
-const { CustomError } = require("../../middlewares/error");
-const catchAsyncErrors = require("../../middlewares/catchAsyncErrors");
-const { validateQuantityAndStock } = require("../../utils/commonValidations");
+const { User } = require("../../models/user-model");
+const { Variant } = require("../../models/product/variant-model");
+const { CustomError } = require("../../middlewares/error-middleware");
+const asyncHandler = require("../../utils/async-handler");
+const { validateQuantityAndStock } = require("../../utils/common-validations");
 const { sendResponse } = require("../../utils/response");
 
 
 // ========================= ADD PRODUCT TO CART OR UPDATE PRODUCT QUANTITY =========================
-exports.addProductToCartOrUpdateQuantity = catchAsyncErrors(
+exports.addProductToCartOrUpdateQuantity = asyncHandler(
   async (req, res, next) => {
     const user = await User.findById(req.user._id);
 
@@ -78,7 +78,7 @@ exports.addProductToCartOrUpdateQuantity = catchAsyncErrors(
 );
 
 // ========================= GET ALL PRODUCTS WHICH ARE ADDED IN CART =========================
-exports.getAllProductsOfCart = catchAsyncErrors(async (req, res, next) => {
+exports.getAllProductsOfCart = asyncHandler(async (req, res, next) => {
   const user = await User.findById(req.user._id).populate({
     path: "cartProducts.variant",
     populate: {
@@ -130,7 +130,7 @@ exports.getAllProductsOfCart = catchAsyncErrors(async (req, res, next) => {
 });
 
 // ========================= REMOVE PRODUCT FROM CART =========================
-exports.removeProductFromCart = catchAsyncErrors(async (req, res, next) => {
+exports.removeProductFromCart = asyncHandler(async (req, res, next) => {
   const user = await User.findById(req.user._id);
 
   const variant = await Variant.findById(req.params.id);

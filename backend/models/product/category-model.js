@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const { CustomError } = require("../../middlewares/error");
+const { CustomError } = require("../../middlewares/error-middleware");
 
 // Attribute Definition Schema
 const attributeDefinitionSchema = new mongoose.Schema({
