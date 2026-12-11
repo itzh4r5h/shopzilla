@@ -10,15 +10,12 @@ const { getPagination, pageInfo } = require("../../utils/pagination");
 const { isAdmin, managedScope, findManagedProduct } = require("../../utils/product-access");
 const { uploadImages, deleteImages, deleteImageFolder } = require("../../utils/upload-images");
 const { validate } = require("../../validators/product/product-validator");
+const { coverImage } = require("../../utils/product-media");
 
 const MAX_IMAGES = Number(process.env.PRODUCT_MAX_IMAGES) || 8; // per image group
 const imageFolder = (productId) => `${process.env.PRODUCT_PICS_FOLDER}/${productId}`;
 
 // =========================== HELPERS ====================================
-
-// the picture shown on product cards: a general image first, else the first one
-const coverImage = (media = []) =>
-  (media.find((group) => group.optionValue === null) || media[0])?.images[0]?.url ?? null;
 
 // product card for lists: no description, specs or full media
 const toCard = ({ media, ...product }) => ({ ...product, image: coverImage(media) });

@@ -33,10 +33,10 @@ const {
   getOutOfStockVariants,
 } = require("../controllers/product/variant-controller");
 const {
-  createOrUpdateProductReview,
-  deleteProductReview,
-  getAllReviewsAndRatingsOfAProduct,
-  getRatingsOfAProduct,
+  getProductReviews,
+  getMyReview,
+  upsertReview,
+  deleteReview,
   getReviewsOfOrderedProducts,
 } = require("../controllers/product/review-controller");
 
@@ -60,13 +60,13 @@ router.post("/admin/categories/:id/subcategories", admin, createSubcategory);
 router.get("/products", getProducts);
 router.get("/products/filters", getProductFilters);
 
-// ========================= PRODUCT REVIEWS (reworked in phase 3) ==============================
+// ========================= PRODUCT REVIEWS ==============================
 router
   .route("/products/:id/reviews")
-  .patch(isUserAuthenticated, createOrUpdateProductReview)
-  .get(getAllReviewsAndRatingsOfAProduct)
-  .delete(isUserAuthenticated, deleteProductReview);
-router.get("/products/:id/ratings", getRatingsOfAProduct);
+  .get(getProductReviews)
+  .patch(isUserAuthenticated, upsertReview)
+  .delete(isUserAuthenticated, deleteReview);
+router.get("/products/:id/reviews/me", isUserAuthenticated, getMyReview);
 router.get("/products/reviews/:orderId", isUserAuthenticated, getReviewsOfOrderedProducts);
 
 router.get("/products/:slug", getProductBySlug);

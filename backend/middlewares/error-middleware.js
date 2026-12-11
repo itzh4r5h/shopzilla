@@ -34,6 +34,11 @@ const mapKnownError = (err) => {
     return [Object.values(err.errors)[0].message, 400];
   }
 
+  // optimistic concurrency: the document changed between reading and saving it
+  if (err.name === "VersionError") {
+    return ["this was changed by another request, please try again", 409];
+  }
+
   if (err.name === "JsonWebTokenError") {
     return ["invalid session, please sign in", 401];
   }
