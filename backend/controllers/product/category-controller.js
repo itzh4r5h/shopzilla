@@ -2,395 +2,148 @@ const { Category } = require("../../models/product/category-model");
 const { Product } = require("../../models/product/product-model");
 const { CustomError } = require("../../middlewares/error-middleware");
 const asyncHandler = require("../../utils/async-handler");
-const { formatJoiErrMessage } = require("../../utils/helpers");
-const {
-  categoryJoiSchema,
-  nameJoiSchema,
-  attributesJoiSchema,
-  subcategoriesJoiSchema,
-} = require("../../validators/product/category-validator");
-const mongoose = require("mongoose");
 const { sendResponse } = require("../../utils/response");
+const { validate } = require("../../validators/product/category-validator");
 
-// =================== CREATE A WHOLE CATEGORY WITH SUBCATORIES AND THEIR ATTRIBUTES ======================================
-exports.createCategory = asyncHandler(async (req, res, next) => {
-  const { name, category_icon, subcategories } = req.body;
+// =========================== HELPERS ====================================
 
-  const { error } = categoryJoiSchema.validate({
-    name,
-    category_icon,
-    subcategories,
-  });
+// top categories with their subcategories nested under them
+const buildTree = (categories) => {
+  const tops = categories.filter((category) => !category.parent);
+  return tops.map((top) => ({
+    ...top,
+    subcategories: categories.filter((category) => category.parent?.equals(top._id)),
+  }));
+};
 
-  if (error) {
-    return next(new CustomError(formatJoiErrMessage(error), 400));
-  }
-
-  await Category.create({ name, category_icon, subcategories });
-
-  sendResponse(res, 201, { message: "category created" });
-});
-
-// ============================ UPDATE MAIN CATEGORY NAME ============================================
-exports.updateCategoryName = asyncHandler(async (req, res, next) => {
-  const { name, icon } = req.body;
-
-  const category = await Category.findById(req.params.id);
-
+const findCategory = async (id) => {
+  const category = await Category.findById(id);
   if (!category) {
-    return next(new CustomError("category not exists", 404));
+    throw new CustomError("category not found", 404);
   }
+  return category;
+};
 
-  const products = await Product.find({
-    category: req.params.id,
-  });
+// a subcategory's options/specs may change, but never in a way that breaks products already using them.
+// returns the reasons the change isn't allowed (empty = fine)
+const findBreakingChanges = async (subcategory, next) => {
+  const inUse = (filter) => Product.exists({ subcategory: subcategory._id, ...filter });
+  const problems = [];
 
-  if (products.length > 0) {
-    return next(
-      new CustomError(
-        `cann't update name as it is used in ${products.length} products`,
-        400
-      )
-    );
-  }
-
-  const { error } = nameJoiSchema.validate({ name, icon });
-
-  if (error) {
-    return next(new CustomError(formatJoiErrMessage(error), 400));
-  }
-
-  await Category.findByIdAndUpdate(
-    req.params.id,
-    { name, category_icon: icon },
-    {
-      runValidators: true,
-      new: true,
-    }
-  );
-
-  sendResponse(res, 200, { message: "category name updated" });
-});
-
-// =========================== ADD SUB CATEGORY UNDER SPECIFIED CATEGORY ==================================
-exports.addSubCategory = asyncHandler(async (req, res, next) => {
-  const { subcategories } = req.body;
-
-  const category = await Category.findById(req.params.id);
-
-  if (!category) {
-    return next(new CustomError("category not exists", 404));
-  }
-
-  const { error } = subcategoriesJoiSchema.validate({ subcategories });
-
-  if (error) {
-    return next(new CustomError(formatJoiErrMessage(error), 400));
-  }
-
-  category.subcategories = [...category.subcategories, ...subcategories];
-
-  await category.save({ validateBeforeSave: true });
-
-  sendResponse(res, 201, {
-    message: subcategories.length > 1 ? "subcategories added" : "subcategory added",
-  });
-});
-
-// ============================= UPDATE SUB-CATEGORY NAME ==============================
-exports.updateSubCategoryName = asyncHandler(async (req, res, next) => {
-  const { name, icon } = req.body;
-
-  const category = await Category.findById(req.params.id);
-
-  if (!category) {
-    return next(new CustomError("category not exists", 404));
-  }
-
-  isSubCategoryExists = category.subcategories.find(
-    (subcategory) => subcategory._id.toString() === req.params.subId
-  );
-
-  if (!isSubCategoryExists) {
-    return next(new CustomError("subcategory not exists", 404));
-  }
-
-  const products = await Product.find({
-    subcategory: isSubCategoryExists.name,
-  });
-
-  if (products.length > 0) {
-    return next(
-      new CustomError(
-        `cann't update name as it is used in ${products.length} products`,
-        400
-      )
-    );
-  }
-
-  const { error } = nameJoiSchema.validate({ name, icon });
-
-  if (error) {
-    return next(new CustomError(formatJoiErrMessage(error), 400));
-  }
-
-  category.subcategories.forEach((subcategory) => {
-    if (subcategory._id.toString() === req.params.subId) {
-      subcategory.name = name;
-      subcategory.subcategory_icon = icon;
-    }
-  });
-
-  await category.save({ validateBeforeSave: true });
-
-  sendResponse(res, 200, { message: "subcategory name updated" });
-});
-
-// =========================== UPDATE SUB-CATEGORY ATTRIBUTES ===============================
-exports.updateSubCategoryAttriubtes = asyncHandler(
-  async (req, res, next) => {
-    const { attributes } = req.body;
-
-    const category = await Category.findById(req.params.id);
-
-    if (!category) {
-      return next(new CustomError("category not exists", 404));
-    }
-
-    isSubCategoryExists = category.subcategories.find(
-      (subcategory) => subcategory._id.toString() === req.params.subId
-    );
-
-    if (!isSubCategoryExists) {
-      return next(new CustomError("subcategory not exists", 404));
-    }
-
-    const { error } = attributesJoiSchema.validate({ attributes });
-
-    if (error) {
-      return next(new CustomError(formatJoiErrMessage(error), 400));
-    }
-
-     const products = await Product.find({
-      subcategory: isSubCategoryExists.name,
-    });
-
-    if (products.length > 0 && isSubCategoryExists.attributes.length > attributes.length) {
-      return next(
-        new CustomError(
-          `you can't remove attributes as it is used in ${products.length} products`,
-          400
-        )
-      );
-    }
-
-    category.subcategories.forEach((subcategory) => {
-      if (subcategory._id.toString() === req.params.subId) {
-        subcategory.attributes = attributes;
+  if (next.options) {
+    for (const old of subcategory.options) {
+      const updated = next.options.find((option) => option.name === old.name);
+      if (!updated) {
+        if (await inUse({ "options.name": old.name })) problems.push(`option "${old.name}" is used by products`);
+      } else if (updated.values.length) {
+        const outside = { $elemMatch: { name: old.name, values: { $elemMatch: { $nin: updated.values } } } };
+        if (await inUse({ options: outside })) {
+          problems.push(`products use ${old.name} values that are no longer allowed`);
+        }
       }
-    });
-
-    await category.save({ validateBeforeSave: true });
-
-    sendResponse(res, 200, {
-      message: "attributes updated",
-      data: {
-        category,
-      },
-    });
-  }
-);
-
-// =========================== DELETE SUB-CATEGORY ===============================
-exports.deleteSubCategory = asyncHandler(async (req, res, next) => {
-  const category = await Category.findById(req.params.id);
-
-  if (!category) {
-    return next(new CustomError("category not exists", 404));
+    }
   }
 
-  isSubCategoryExists = category.subcategories.find(
-    (subcategory) => subcategory._id.toString() === req.params.subId
-  );
+  if (next.specs) {
+    for (const old of subcategory.specs) {
+      const updated = next.specs.find((spec) => spec.name === old.name);
+      const used = await inUse({ "specs.name": old.name });
+      if (!updated) {
+        if (used) problems.push(`spec "${old.name}" is used by products`);
+        continue;
+      }
+      if (updated.type !== old.type && used) {
+        problems.push(`spec "${old.name}" can't change type while products use it`);
+      } else if (updated.type === "select") {
+        const outside = { $elemMatch: { name: old.name, value: { $nin: updated.values } } };
+        if (await inUse({ specs: outside })) problems.push(`products use ${old.name} values that are no longer allowed`);
+      }
+    }
 
-  if (!isSubCategoryExists) {
-    return next(new CustomError("subcategory not exists", 404));
+    for (const spec of next.specs) {
+      const wasRequired = subcategory.specs.find((old) => old.name === spec.name)?.required;
+      if (spec.required && !wasRequired && (await inUse({ "specs.name": { $ne: spec.name } }))) {
+        problems.push(`some products don't have "${spec.name}" yet, so it can't be required`);
+      }
+    }
   }
 
-  const products = await Product.find({
-    subcategory: isSubCategoryExists.name,
-  });
+  return problems;
+};
 
-  if (products.length > 0) {
-    return next(
-      new CustomError(
-        `cann't delete as it is used in ${products.length} products`,
-        400
-      )
-    );
-  }
+// =========================== PUBLIC ====================================
 
-  if (category.subcategories.length > 1) {
-    category.subcategories = category.subcategories.filter(
-      (subcategory) => subcategory._id.toString() !== req.params.subId
-    );
-  } else {
-    return next(
-      new CustomError("cann't delete instead delete whole category", 400)
-    );
-  }
-
-  await category.save({ validateBeforeSave: true });
-
-  sendResponse(res, 200, {
-    message: "subcategory deleted",
-    data: {
-      category,
-    },
-  });
+// active categories with their active subcategories, for menus and the seller's product form
+exports.getCategoryTree = asyncHandler(async (req, res) => {
+  const categories = await Category.find({ isActive: true }).sort({ name: 1 }).lean();
+  sendResponse(res, 200, { data: { categories: buildTree(categories) } });
 });
 
-// =========================== DELETE CATEGORY ===============================
-exports.deleteCategory = asyncHandler(async (req, res, next) => {
-  const category = await Category.findById(req.params.id);
-
+// one category; a top category comes with its subcategories, a subcategory with its options and specs
+exports.getCategory = asyncHandler(async (req, res) => {
+  const category = await Category.findOne({ _id: req.params.id, isActive: true }).lean();
   if (!category) {
-    return next(new CustomError("category not exists", 404));
+    throw new CustomError("category not found", 404);
   }
 
-  const products = await Product.find({ category: req.params.id });
+  if (!category.parent) {
+    category.subcategories = await Category.find({ parent: category._id, isActive: true }).sort({ name: 1 }).lean();
+  }
+  sendResponse(res, 200, { data: { category } });
+});
 
-  if (products.length > 0) {
-    return next(
-      new CustomError(
-        `cann't delete as it is used in ${products.length} products`,
-        400
-      )
-    );
+// =========================== ADMIN ====================================
+
+// every category, including inactive ones
+exports.getAllCategories = asyncHandler(async (req, res) => {
+  const categories = await Category.find().sort({ name: 1 }).lean();
+  sendResponse(res, 200, { data: { categories: buildTree(categories) } });
+});
+
+exports.createCategory = asyncHandler(async (req, res) => {
+  const values = validate("category", req.body);
+  const category = await Category.create(values);
+  sendResponse(res, 201, { message: "category created", data: { category } });
+});
+
+exports.createSubcategory = asyncHandler(async (req, res) => {
+  const values = validate("subcategory", req.body);
+  const parent = await findCategory(req.params.id);
+  if (parent.parent) {
+    throw new CustomError("a subcategory can't have subcategories", 400);
   }
 
-  await Category.findByIdAndDelete(req.params.id);
+  const category = await Category.create({ ...values, parent: parent._id });
+  sendResponse(res, 201, { message: "subcategory created", data: { category } });
+});
 
+exports.updateCategory = asyncHandler(async (req, res) => {
+  const category = await findCategory(req.params.id);
+  const values = validate(category.parent ? "updateSubcategory" : "updateCategory", req.body);
+
+  if (category.parent) {
+    const problems = await findBreakingChanges(category, values);
+    if (problems.length) {
+      throw new CustomError(problems.join(", "), 409);
+    }
+  }
+
+  category.set(values);
+  await category.save();
+  sendResponse(res, 200, { message: "category updated", data: { category } });
+});
+
+// only empty categories can be deleted; otherwise set isActive: false to hide them
+exports.deleteCategory = asyncHandler(async (req, res) => {
+  const category = await findCategory(req.params.id);
+
+  if (!category.parent && (await Category.exists({ parent: category._id }))) {
+    throw new CustomError("delete its subcategories first", 409);
+  }
+  if (category.parent && (await Product.exists({ subcategory: category._id }))) {
+    throw new CustomError("products use this subcategory, deactivate it instead", 409);
+  }
+
+  await category.deleteOne();
   sendResponse(res, 200, { message: "category deleted" });
 });
-
-// =========================== GET ALL CATEGORIES ======================
-exports.getAllCategories = asyncHandler(async (req, res, next) => {
-  const categories = await Category.aggregate([
-    {
-      $project: {
-        name: 1,
-        icon: "$category_icon", // rename field
-      },
-    },
-  ]);
-
-  sendResponse(res, 200, {
-    data: {
-      categories,
-    },
-  });
-});
-
-// =========================== GET ALL SUB CATEGORIES ======================
-exports.getAllSubCategoriesOfSpecifiedCategory = asyncHandler(
-  async (req, res, next) => {
-    const category = await Category.findById(req.params.id);
-
-    if (!category) {
-      return next(new CustomError("category not exists", 404));
-    }
-
-    const subcategories = await Category.aggregate([
-      {
-        $match: { _id: new mongoose.Types.ObjectId(req.params.id) },
-      },
-      { $unwind: "$subcategories" },
-      {
-        $project: {
-          _id: "$subcategories._id",
-          name: "$subcategories.name",
-          icon: "$subcategories.subcategory_icon",
-        },
-      },
-    ]);
-
-    sendResponse(res, 200, {
-      data: {
-        subcategories,
-      },
-    });
-  }
-);
-
-// =========================== GET ALL ATTRIBUTES OF SUB CATEGORY ======================
-exports.getAllAttributesOfSubCategory = asyncHandler(
-  async (req, res, next) => {
-    const category = await Category.findById(req.params.id);
-
-    if (!category) {
-      return next(new CustomError("category not exists", 404));
-    }
-
-    isSubCategoryExists = category.subcategories.find(
-      (subcategory) => subcategory._id.toString() === req.params.subId
-    );
-
-    if (!isSubCategoryExists) {
-      return next(new CustomError("subcategory not exists", 404));
-    }
-
-    const attributes = await Category.aggregate([
-      {
-        $match: { _id: new mongoose.Types.ObjectId(req.params.id) },
-      },
-      { $unwind: "$subcategories" },
-      {
-        $match: {
-          "subcategories._id": new mongoose.Types.ObjectId(req.params.subId),
-        },
-      },
-      {
-        $unwind: "$subcategories.attributes",
-      },
-      {
-        $replaceRoot: { newRoot: "$subcategories.attributes" },
-      },
-    ]);
-
-    sendResponse(res, 200, {
-      data: {
-        attributes,
-      },
-    });
-  }
-);
-
-exports.getAllCategoriesAndSubCategories = asyncHandler(
-  async (req, res, next) => {
-    const categories = await Category.aggregate([
-      {
-        $project: {
-          _id: 1,
-          name: 1,
-          subcategories: {
-            $map: {
-              input: "$subcategories",
-              as: "sub",
-              in: {
-                _id: "$$sub._id",
-                name: "$$sub.name",
-              },
-            },
-          },
-        },
-      },
-    ]);
-
-    sendResponse(res, 200, {
-      data: {
-        categories,
-      },
-    });
-  }
-);

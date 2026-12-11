@@ -1,5 +1,13 @@
 const { sendResponse } = require("../utils/response");
 
+// friendlier messages for unique indexes (compound ones report their first field otherwise)
+const DUPLICATE_MESSAGES = {
+  optionKey: "a variant with these options already exists",
+  sku: "this sku is already used",
+  slug: "a category with this name already exists here",
+  email: "email already exists",
+};
+
 class CustomError extends Error {
   constructor(message, statusCode = 400) {
     super(message);
@@ -16,8 +24,9 @@ const mapKnownError = (err) => {
 
   // mongodb duplicate key error
   if (err.code === 11000) {
-    const [field] = Object.keys(err.keyValue || {});
-    return [`${field || "value"} already exists`, 409];
+    const fields = Object.keys(err.keyValue || {});
+    const known = fields.find((field) => DUPLICATE_MESSAGES[field]);
+    return [known ? DUPLICATE_MESSAGES[known] : `${fields[0] || "value"} already exists`, 409];
   }
 
   // mongoose validation error, show the first one
@@ -38,9 +47,12 @@ const mapKnownError = (err) => {
     return ["invalid data", 400];
   }
 
-  // multer file size limit
+  // multer upload limits
   if (err.code === "LIMIT_FILE_SIZE") {
     return [`file size should not exceed ${process.env.IMAGE_MAX_SIZE_IN_MB} MB`, 400];
+  }
+  if (err.code === "LIMIT_UNEXPECTED_FILE" || err.code === "LIMIT_FILE_COUNT") {
+    return ["too many images, or images not sent in the \"images\" field", 400];
   }
 
   return null;

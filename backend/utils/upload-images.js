@@ -19,7 +19,7 @@ const upload = multer({
     const allowedTypes = ["image/png", "image/jpeg","image/webp"];
 
     if (!allowedTypes.includes(file.mimetype)) {
-      return cb(new CustomError("Only png and jpeg images are allowed",400), false);
+      return cb(new CustomError("only png, jpeg and webp images are allowed",400), false);
     }
     cb(null, true);
   },
@@ -43,4 +43,36 @@ const uploadToImageKit = async (fileBuffer, fileName, folder) => {
   }
 };
 
-module.exports = { upload, uploadToImageKit,imagekit };
+// deletes files from imagekit; failures are only logged (a leftover file is harmless)
+const deleteImages = async (fileIds) => {
+  const results = await Promise.allSettled(fileIds.map((fileId) => imagekit.deleteFile(fileId)));
+  results
+    .filter((result) => result.status === "rejected")
+    .forEach((result) => console.error("[imagekit] delete failed:", result.reason?.message));
+};
+
+// deletes a whole folder (e.g. all images of a deleted product); failures are only logged
+const deleteImageFolder = async (folder) => {
+  try {
+    await imagekit.deleteFolder(folder);
+  } catch (error) {
+    console.error("[imagekit] folder delete failed:", error?.message);
+  }
+};
+
+// uploads multer files in parallel, returns [{ url, fileId }] in the same order.
+// if any upload fails, the ones that succeeded are deleted again, so nothing is left half done
+const uploadImages = async (files, folder) => {
+  const results = await Promise.allSettled(
+    files.map((file) => uploadToImageKit(file.buffer, file.originalname, folder))
+  );
+
+  const uploaded = results.filter((result) => result.status === "fulfilled").map((result) => result.value);
+  if (uploaded.length !== files.length) {
+    await deleteImages(uploaded.map((image) => image.fileId));
+    throw new CustomError("image upload failed, please try again", 502);
+  }
+  return uploaded;
+};
+
+module.exports = { upload, uploadToImageKit, uploadImages, deleteImages, deleteImageFolder, imagekit };

@@ -1,12 +1,37 @@
 const express = require("express");
+const { isUserAuthenticated, authorizedRoles } = require("../middlewares/auth-middleware");
+const { upload } = require("../utils/upload-images");
 const {
-  getAllProduct,
-  deleteProduct,
-  getProduct,
-  updateProduct,
+  getCategoryTree,
+  getCategory,
+  getAllCategories,
+  createCategory,
+  createSubcategory,
+  updateCategory,
+  deleteCategory,
+} = require("../controllers/product/category-controller");
+const {
   createProduct,
-  getAllBrands,
+  getManagedProducts,
+  getManagedProduct,
+  updateProduct,
+  updateProductStatus,
+  deleteProduct,
+  uploadProductImages,
+  deleteProductImage,
+  getProductStats,
+  getProducts,
+  getProductFilters,
+  getProductBySlug,
 } = require("../controllers/product/product-controller");
+const {
+  createVariant,
+  getProductVariants,
+  updateVariant,
+  updateVariantStock,
+  deleteVariant,
+  getOutOfStockVariants,
+} = require("../controllers/product/variant-controller");
 const {
   createOrUpdateProductReview,
   deleteProductReview,
@@ -14,151 +39,59 @@ const {
   getRatingsOfAProduct,
   getReviewsOfOrderedProducts,
 } = require("../controllers/product/review-controller");
-const { isUserAuthenticated, authorizedRoles } = require("../middlewares/auth-middleware");
-const { upload } = require("../utils/upload-images");
-const {
-  createCategory,
-  updateCategoryName,
-  addSubCategory,
-  updateSubCategoryName,
-  updateSubCategoryAttriubtes,
-  deleteCategory,
-  deleteSubCategory,
-  getAllCategories,
-  getAllSubCategoriesOfSpecifiedCategory,
-  getAllAttributesOfSubCategory,
-  getAllCategoriesAndSubCategories,
-} = require("../controllers/product/category-controller");
-const {
-  createNewVariant,
-  updateVariant,
-  deleteVariant,
-  getVariant,
-  getInStockAndOutOfStockVariantCount,
-  getTotalNumberOfVariants,
-  getAllVariantsOfAProduct,
-  getAllVariants,
-  getFilterOptionsBasedOnSearchedProduct,
-  getOutOfStockVariants,
-  updateVariantStock,
-} = require("../controllers/product/variant-controller");
+
 const router = express.Router();
 
-// ===================================== Admin User Product Category Related Routes ==========================================
-router
-  .route("/admin/products/categories")
-  .post(isUserAuthenticated, authorizedRoles("admin"), createCategory)
-  .get(isUserAuthenticated, authorizedRoles("admin"), getAllCategories);
-router
-  .route("/admin/products/categories/all")
-  .get(isUserAuthenticated, authorizedRoles("admin"), getAllCategoriesAndSubCategories);
-router
-  .route("/admin/products/categories/:id")
-  .patch(isUserAuthenticated, authorizedRoles("admin"), updateCategoryName)
-  .delete(isUserAuthenticated, authorizedRoles("admin"), deleteCategory);
-router
-  .route("/admin/products/categories/:id/subcategories")
-  .patch(isUserAuthenticated, authorizedRoles("admin"), addSubCategory)
-  .get(
-    isUserAuthenticated,
-    authorizedRoles("admin"),
-    getAllSubCategoriesOfSpecifiedCategory
-  );
-router
-  .route("/admin/products/categories/:id/subcategories/:subId")
-  .patch(isUserAuthenticated, authorizedRoles("admin"), updateSubCategoryName)
-  .delete(isUserAuthenticated, authorizedRoles("admin"), deleteSubCategory);
-router
-  .route("/admin/products/categories/:id/subcategories/:subId/attributes")
-  .get(
-    isUserAuthenticated,
-    authorizedRoles("admin"),
-    getAllAttributesOfSubCategory
-  )
-  .patch(
-    isUserAuthenticated,
-    authorizedRoles("admin"),
-    updateSubCategoryAttriubtes
-  );
+const MAX_IMAGES = Number(process.env.PRODUCT_MAX_IMAGES) || 8;
 
+// sellers manage their own products, admins manage every product through the same routes
+const manager = [isUserAuthenticated, authorizedRoles("seller", "admin")];
+const admin = [isUserAuthenticated, authorizedRoles("admin")];
 
-// =================================== Admin User Product Variant Related Routes =======================================
-router
-  .route("/admin/products/:productId/variants")
-  .post(
-    isUserAuthenticated,
-    authorizedRoles("admin"),
-    upload.any(),
-    createNewVariant
-  )
-  .get(isUserAuthenticated, authorizedRoles("admin"), getAllVariantsOfAProduct);
+// ========================= CATEGORIES ==============================
+router.get("/categories", getCategoryTree);
+router.get("/categories/:id", getCategory);
 
-router
-  .route("/admin/products/:productId/variants/:id")
-  .put(
-    isUserAuthenticated,
-    authorizedRoles("admin"),
-    upload.any(),
-    updateVariant
-  )
-  .delete(isUserAuthenticated, authorizedRoles("admin"), deleteVariant);
+router.route("/admin/categories").get(admin, getAllCategories).post(admin, createCategory);
+router.route("/admin/categories/:id").patch(admin, updateCategory).delete(admin, deleteCategory);
+router.post("/admin/categories/:id/subcategories", admin, createSubcategory);
 
-router
-  .route("/admin/products/variants")
-  .get(isUserAuthenticated, authorizedRoles("admin"), getTotalNumberOfVariants);
+// ========================= PRODUCTS (public) ==============================
+router.get("/products", getProducts);
+router.get("/products/filters", getProductFilters);
 
-router
-  .route("/admin/products/variants/out_of_stock")
-  .get(isUserAuthenticated, authorizedRoles("admin"), getOutOfStockVariants);
-
-router
-  .route("/admin/products/variants/stock_status")
-  .get(
-    isUserAuthenticated,
-    authorizedRoles("admin"),
-    getInStockAndOutOfStockVariantCount
-  );
-
-router
-  .route("/admin/products/variants/:id")
-  .patch(
-    isUserAuthenticated,
-    authorizedRoles("admin"),
-    updateVariantStock
-  );
-
-// =================================== Admin User Product Related Routes =======================================
-router
-  .route("/admin/products")
-  .post(isUserAuthenticated, authorizedRoles("admin"), createProduct)
-  .get(isUserAuthenticated, authorizedRoles("admin"), getAllProduct);
-
-router.route('/admin/products/brands').get(isUserAuthenticated,authorizedRoles('admin'),getAllBrands)
-
-router
-  .route("/admin/products/:id")
-  .patch(isUserAuthenticated, authorizedRoles("admin"), updateProduct)
-  .delete(isUserAuthenticated, authorizedRoles("admin"), deleteProduct)
-  .get(isUserAuthenticated, authorizedRoles("admin"), getProduct);
-
-// =================================== Product Variant Related Routes =======================================
-router.route("/products/variants").get(getAllVariants);
-router.route("/products/variants/filters").get(getFilterOptionsBasedOnSearchedProduct);
-router
-  .route("/products/variants/:id")
-  .get(getVariant);
-
-// =================================== Product Review Related Routes =======================================
+// ========================= PRODUCT REVIEWS (reworked in phase 3) ==============================
 router
   .route("/products/:id/reviews")
   .patch(isUserAuthenticated, createOrUpdateProductReview)
   .get(getAllReviewsAndRatingsOfAProduct)
   .delete(isUserAuthenticated, deleteProductReview);
+router.get("/products/:id/ratings", getRatingsOfAProduct);
+router.get("/products/reviews/:orderId", isUserAuthenticated, getReviewsOfOrderedProducts);
 
-router
-  .route("/products/:id/ratings").get(getRatingsOfAProduct)
+router.get("/products/:slug", getProductBySlug);
 
+// ========================= PRODUCTS (seller / admin) ==============================
+router.get("/seller/products/stats", manager, getProductStats);
+router.get("/seller/variants/out-of-stock", manager, getOutOfStockVariants);
+
+router.route("/seller/products").get(manager, getManagedProducts).post(manager, createProduct);
 router
-  .route("/products/reviews/:orderId").get(isUserAuthenticated,getReviewsOfOrderedProducts)
+  .route("/seller/products/:id")
+  .get(manager, getManagedProduct)
+  .patch(manager, updateProduct)
+  .delete(manager, deleteProduct);
+router.patch("/seller/products/:id/status", manager, updateProductStatus);
+
+router.post("/seller/products/:id/images", manager, upload.array("images", MAX_IMAGES), uploadProductImages);
+router.delete("/seller/products/:id/images/:fileId", manager, deleteProductImage);
+
+// ========================= VARIANTS (seller / admin) ==============================
+router.route("/seller/products/:id/variants").get(manager, getProductVariants).post(manager, createVariant);
+router
+  .route("/seller/products/:id/variants/:variantId")
+  .patch(manager, updateVariant)
+  .delete(manager, deleteVariant);
+router.patch("/seller/products/:id/variants/:variantId/stock", manager, updateVariantStock);
 
 module.exports = router;

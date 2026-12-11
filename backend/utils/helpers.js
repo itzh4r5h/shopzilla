@@ -10,12 +10,6 @@ exports.createHashWithCrypto = (token) => {
   return hash;
 };
 
-
-exports.formatJoiErrMessage = (error)=>{
-  const msg = error.message.split('.').splice(-1)[0]
-  return msg.replaceAll('"', "");
-}
-
 const ALPHANUMERIC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I: easy to read out
 
 // n random characters from ALPHANUMERIC
