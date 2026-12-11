@@ -1,7 +1,6 @@
 const mongoose = require("mongoose");
 const { Product } = require("../../models/product/product-model");
 const { Variant } = require("../../models/product/variant-model");
-const { Review } = require("../../models/product/review-model");
 const { Category } = require("../../models/product/category-model");
 const { Seller } = require("../../models/seller-model");
 const { CustomError } = require("../../middlewares/error-middleware");
@@ -9,12 +8,12 @@ const asyncHandler = require("../../utils/async-handler");
 const { sendResponse } = require("../../utils/response");
 const { getPagination, pageInfo } = require("../../utils/pagination");
 const { isAdmin, managedScope, findManagedProduct } = require("../../utils/product-access");
-const { uploadImages, deleteImages, deleteImageFolder } = require("../../utils/upload-images");
+const { uploadImages, deleteImages } = require("../../utils/upload-images");
 const { validate } = require("../../validators/product/product-validator");
 const { coverImage } = require("../../utils/product-media");
+const { removeProducts, productImageFolder } = require("../../utils/product-removal");
 
 const MAX_IMAGES = Number(process.env.PRODUCT_MAX_IMAGES) || 8; // per image group
-const imageFolder = (productId) => `${process.env.PRODUCT_PICS_FOLDER}/${productId}`;
 
 // =========================== HELPERS ====================================
 
@@ -125,9 +124,7 @@ exports.updateProductStatus = asyncHandler(async (req, res) => {
 exports.deleteProduct = asyncHandler(async (req, res) => {
   const product = await findManagedProduct(req.user, req.params.id);
 
-  await Promise.all([Variant.deleteMany({ product: product._id }), Review.deleteMany({ product: product._id })]);
-  await product.deleteOne();
-  await deleteImageFolder(imageFolder(product._id));
+  await removeProducts([product._id]);
 
   sendResponse(res, 200, { message: "product deleted" });
 });
@@ -155,7 +152,7 @@ exports.uploadProductImages = asyncHandler(async (req, res) => {
     throw new CustomError(`up to ${MAX_IMAGES} images per ${optionValue ?? "product"}`, 400);
   }
 
-  const uploaded = await uploadImages(files, imageFolder(product._id));
+  const uploaded = await uploadImages(files, productImageFolder(product._id));
 
   if (!group) {
     product.media.push({ optionValue, images: [] });

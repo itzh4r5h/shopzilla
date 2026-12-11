@@ -2,6 +2,7 @@ const { User, AUTH_LIMITS } = require("../../models/user-model");
 const { CustomError } = require("../../middlewares/error-middleware");
 const asyncHandler = require("../../utils/async-handler");
 const { uploadImages, deleteImages } = require("../../utils/upload-images");
+const { ensureUserCanBeDeleted, removeUserData } = require("../../utils/user-removal");
 const { validate } = require("../../validators/auth-validator");
 const { sendResponse } = require("../../utils/response");
 const { userPayload, sendToken } = require("../../utils/send-token");
@@ -86,12 +87,17 @@ exports.getTotalNumberOfUsers = asyncHandler(async (req, res, next) => {
 });
 
 // ====================== ADMIN --- DELETE USER =============================
-exports.deleteUser = asyncHandler(async (req, res, next) => {
-  const user = await User.findByIdAndDelete(req.params.id);
+// removes the user's cart, shop, products and reviews; past orders and payments are kept
+exports.deleteUser = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.params.id);
 
   if (!user) {
-    return next(new CustomError("user not exists", 404));
+    throw new CustomError("user not exists", 404);
   }
+
+  await ensureUserCanBeDeleted(user._id);
+  await removeUserData(user._id);
+  await user.deleteOne();
 
   // remove the uploaded profile picture, if any (best effort, the user is already deleted)
   if (user.profilePic?.fileId) {
