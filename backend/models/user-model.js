@@ -148,6 +148,11 @@ const userSchema = new mongoose.Schema({
         type: Number,
         required: [true, "mobile number is required"],
       },
+      // exactly one address is the default (used for orders), kept by the address controller
+      isDefault: {
+        type: Boolean,
+        default: false,
+      },
     },
   ],
 }, { timestamps: true });

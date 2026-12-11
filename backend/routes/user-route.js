@@ -5,7 +5,7 @@ const { isUserAuthenticated, authorizedRoles } = require('../middlewares/auth-mi
 const { authLimiter } = require('../middlewares/rate-limit-middleware')
 const { signInWithGoogle, signUpUser, signInUser, signOut, verifyEmail, resendVerificationEmail, forgotPassword, resetPassword } = require('../controllers/user/auth-controller')
 const {getAllUsers, deleteUser, getUser, updateUserName, requestEmailChange, confirmEmailChange, cancelEmailChange, updateUserProfilePic, updateUserPassword, createPassword, getTotalNumberOfUsers} = require('../controllers/user/profile-controller')
-const { addNewShippingAddress, getShippingAddress, getAllShippingAddress, updateShippingAddress, deleteShippingAddress, updateShippingAddressIndex } = require('../controllers/user/address-controller')
+const { addNewShippingAddress, getShippingAddress, getAllShippingAddress, updateShippingAddress, deleteShippingAddress, setDefaultShippingAddress } = require('../controllers/user/address-controller')
 const { getAllProductsOfCart, addProductToCartOrUpdateQuantity, removeProductFromCart } = require('../controllers/user/cart-controller')
 const { upload } = require('../utils/upload-images')
 const { FRONTEND_URL } = require('../config/env')
@@ -39,8 +39,9 @@ router.route('/users/password/new').patch(isUserAuthenticated,createPassword)
 
 
 // ========================= SHIPPING ADDRESS ==============================
-router.route('/users/address').post(isUserAuthenticated,addNewShippingAddress).get(isUserAuthenticated,getAllShippingAddress).patch(isUserAuthenticated,updateShippingAddressIndex)
+router.route('/users/address').post(isUserAuthenticated,addNewShippingAddress).get(isUserAuthenticated,getAllShippingAddress)
 router.route('/users/address/:id').get(isUserAuthenticated,getShippingAddress).patch(isUserAuthenticated,updateShippingAddress).delete(isUserAuthenticated,deleteShippingAddress)
+router.route('/users/address/:id/default').patch(isUserAuthenticated,setDefaultShippingAddress)
 
 // ========================= CART PRODUCTS ==============================
 router.route('/users/cart/:id').patch(isUserAuthenticated,addProductToCartOrUpdateQuantity)

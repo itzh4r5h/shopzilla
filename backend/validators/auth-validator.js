@@ -1,5 +1,5 @@
 const Joi = require("joi");
-const { CustomError } = require("../middlewares/error-middleware");
+const { validateSchema } = require("../utils/validate-schema");
 
 // ---------- shared fields ----------
 const name = Joi.string().trim().min(3).max(50).required().messages({
@@ -84,19 +84,7 @@ const schemas = {
   }),
 };
 
-// validates data against a schema; throws CustomError(400) with the first message,
-// otherwise returns the cleaned value (trimmed, lowercased email, unknown keys removed)
-const validate = (schemaName, data = {}) => {
-  const { error, value } = schemas[schemaName].validate(data, {
-    abortEarly: true,
-    stripUnknown: true,
-  });
-
-  if (error) {
-    throw new CustomError(error.details[0].message.replaceAll('"', ""), 400);
-  }
-
-  return value;
-};
+// validates data against one of the schemas above (see utils/validate-schema.js)
+const validate = (schemaName, data) => validateSchema(schemas[schemaName], data);
 
 module.exports = { validate };

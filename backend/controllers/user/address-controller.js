@@ -1,198 +1,97 @@
 const { User } = require("../../models/user-model");
 const { CustomError } = require("../../middlewares/error-middleware");
 const asyncHandler = require("../../utils/async-handler");
-const { joiAddressValidator } = require("../../validators/user-validator");
-const { isOnlyDigits } = require("../../utils/helpers");
+const { validateAddress } = require("../../validators/user-validator");
 const { sendResponse } = require("../../utils/response");
 
-// ============================ CREATE SHIPPING ADDRESS =======================
-exports.addNewShippingAddress = asyncHandler(async (req, res, next) => {
+const MAX_ADDRESSES = 5;
+
+// =========================== HELPERS ====================================
+
+// the address with this id from the user's list, 404 if it isn't there
+const findAddress = (user, id) => {
+  const address = user.shippingAddress.id(id);
+  if (!address) {
+    throw new CustomError("address not found", 404);
+  }
+  return address;
+};
+
+// makes this address the only default one
+const makeDefault = (user, address) => {
+  user.shippingAddress.forEach((item) => {
+    item.isDefault = item._id.equals(address._id);
+  });
+};
+
+// ============================ ADD ADDRESS =======================
+exports.addNewShippingAddress = asyncHandler(async (req, res) => {
+  const values = validateAddress(req.body);
   const user = await User.findById(req.user._id);
 
-  if (user.shippingAddress.length === 5) {
-    return next(new CustomError("only 5 address are allowed"));
+  if (user.shippingAddress.length >= MAX_ADDRESSES) {
+    throw new CustomError(`you can save up to ${MAX_ADDRESSES} addresses`, 400);
   }
 
-  const { address, city, state, country, pinCode, mobileNumber } = req.body;
+  // the first address becomes the default
+  user.shippingAddress.push({ ...values, isDefault: user.shippingAddress.length === 0 });
+  await user.save();
 
-  const error = joiAddressValidator({
-    address,
-    city,
-    state,
-    country,
-    pinCode,
-    mobileNumber,
-  });
-
-  if (error) {
-    const msg = error.message.replaceAll('"', "");
-    return next(new CustomError(msg, 400));
-  }
-
-  user.shippingAddress.push({
-    address,
-    city,
-    state,
-    country,
-    pinCode: Number(pinCode),
-    mobileNumber: Number(mobileNumber),
-  });
-  await user.save({ validateBeforeSave: true });
-
-  sendResponse(res, 201, { message: "address added" });
+  const address = user.shippingAddress[user.shippingAddress.length - 1];
+  sendResponse(res, 201, { message: "address added", data: { address } });
 });
 
-// ============================ GET SHIPPING ADDRESS =======================
-exports.getShippingAddress = asyncHandler(async (req, res, next) => {
+// ============================ GET ALL ADDRESSES =======================
+exports.getAllShippingAddress = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id);
 
-  const shippingAddress = user.shippingAddress.find(
-    (address) => address._id.toString() === req.params.id.toString()
-  );
-
-  if (!shippingAddress) {
-    return next(new CustomError("address not exists", 404));
-  }
-
-  sendResponse(res, 200, {
-    data: {
-      shippingAddress,
-    },
-  });
+  sendResponse(res, 200, { data: { addresses: user.shippingAddress } });
 });
 
-// ============================ GET ALL SHIPPING ADDRESS =======================
-exports.getAllShippingAddress = asyncHandler(async (req, res, next) => {
+// ============================ GET ONE ADDRESS =======================
+exports.getShippingAddress = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id);
+  const address = findAddress(user, req.params.id);
 
-  if (!user) {
-    return next(new CustomError("user not exists", 404));
-  }
-
-  sendResponse(res, 200, {
-    data: {
-      allShippingAddress: user.shippingAddress,
-      shippingAddressIndex: user.shippingAddressIndex,
-    },
-  });
+  sendResponse(res, 200, { data: { address } });
 });
 
-// ============================ UPDATE SHIPPING ADDRESS =======================
-exports.updateShippingAddress = asyncHandler(async (req, res, next) => {
+// ============================ UPDATE ADDRESS =======================
+exports.updateShippingAddress = asyncHandler(async (req, res) => {
+  const values = validateAddress(req.body);
   const user = await User.findById(req.user._id);
+  const address = findAddress(user, req.params.id);
 
-  const isShippingAddressExists = user.shippingAddress.find(
-    (address) => address._id.toString() === req.params.id.toString()
-  );
+  address.set(values); // all fields, isDefault is not touched here
+  await user.save();
 
-  if (!isShippingAddressExists) {
-    return next(new CustomError("address not exists", 404));
-  }
-
-  const { address, city, state, country, pinCode, mobileNumber } = req.body;
-
-  const error = joiAddressValidator({
-    address,
-    city,
-    state,
-    country,
-    pinCode,
-    mobileNumber,
-  });
-
-  if (error) {
-    const msg = error.message.replaceAll('"', "");
-    return next(new CustomError(msg, 400));
-  }
-
-  user.shippingAddress.forEach((oldAddress) => {
-    if (oldAddress._id.toString() === req.params.id.toString()) {
-      oldAddress.address = address;
-      oldAddress.city = city;
-      oldAddress.state = state;
-      oldAddress.pinCode = pinCode;
-      oldAddress.mobileNumber = mobileNumber;
-    }
-  });
-
-  await user.save({ validateBeforeSave: true });
-
-  sendResponse(res, 200, { message: "address updated" });
+  sendResponse(res, 200, { message: "address updated", data: { address } });
 });
 
-// ============================ UPDATE SHIPPING ADDRESS INDEX =======================
-exports.updateShippingAddressIndex = asyncHandler(
-  async (req, res, next) => {
-    const user = await User.findById(req.user._id);
-
-    const { shippingAddressIndex } = req.body;
-
-    if (
-      !shippingAddressIndex ||
-      shippingAddressIndex.toString().trim() === ""
-    ) {
-      return next(new CustomError("address is required", 400));
-    }
-
-    if (
-      !isOnlyDigits(shippingAddressIndex) ||
-      Number(shippingAddressIndex) > user.shippingAddress.length
-    ) {
-      return next(new CustomError("invalid address", 400));
-    }
-
-    user.shippingAddressIndex = shippingAddressIndex;
-    await user.save({ validateBeforeSave: true });
-
-    sendResponse(res, 200, {
-      data: {
-        user,
-      },
-    });
-  }
-);
-
-// ============================ DELETE SHIPPING ADDRESS =======================
-exports.deleteShippingAddress = asyncHandler(async (req, res, next) => {
+// ============================ SET DEFAULT ADDRESS =======================
+exports.setDefaultShippingAddress = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id);
+  const address = findAddress(user, req.params.id);
 
-  const isShippingAddressExists = user.shippingAddress.find(
-    (address) => address._id.toString() === req.params.id.toString()
-  );
+  makeDefault(user, address);
+  await user.save();
 
-  if (!isShippingAddressExists) {
-    return next(new CustomError("address not exists", 404));
+  sendResponse(res, 200, { message: "default address updated", data: { addresses: user.shippingAddress } });
+});
+
+// ============================ DELETE ADDRESS =======================
+exports.deleteShippingAddress = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id);
+  const address = findAddress(user, req.params.id);
+
+  const wasDefault = address.isDefault;
+  address.deleteOne();
+
+  // the default was deleted: the first remaining address takes over
+  if (wasDefault && user.shippingAddress.length > 0) {
+    makeDefault(user, user.shippingAddress[0]);
   }
+  await user.save();
 
-  let shippingAddressIndex = user.shippingAddressIndex
-  const currentShippingAddressId = user.shippingAddress.find((address,index)=>index+1===shippingAddressIndex)._id
-
-  const shippingAddress = user.shippingAddress.filter(
-    (address,index) => {
-      if(address._id.toString() === req.params.id.toString()){
-        if(index+1 === user.shippingAddressIndex){
-          shippingAddressIndex = 1
-        }
-        return false
-      }
-      return true
-    }
-  );
-
-  // it is mandatory to update shippingAddessIndex as shippingAddress array length has been changed
-  for (let index = 0; index < shippingAddress.length; index++) {
-    if(shippingAddress[index]._id.toString() === currentShippingAddressId.toString()){
-      shippingAddressIndex = index+1
-      break
-    }
-  }
-
-
-  await User.findByIdAndUpdate(
-    req.user._id,
-    { shippingAddress,shippingAddressIndex },
-    { new: true, runValidators: true }
-  );
-
-  sendResponse(res, 200, { message: "address deleted" });
+  sendResponse(res, 200, { message: "address deleted", data: { addresses: user.shippingAddress } });
 });
