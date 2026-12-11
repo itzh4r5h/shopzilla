@@ -8,10 +8,10 @@ const asyncHandler = require("../../utils/async-handler");
 const { sendResponse } = require("../../utils/response");
 const { getPagination, pageInfo } = require("../../utils/pagination");
 const { isAdmin, managedScope, findManagedProduct } = require("../../utils/product-access");
-const { uploadImages, deleteImages } = require("../../utils/upload-images");
+const { uploadImages, deleteImages, imageFolders } = require("../../utils/upload-images");
 const { validate } = require("../../validators/product/product-validator");
 const { coverImage } = require("../../utils/product-media");
-const { removeProducts, productImageFolder } = require("../../utils/product-removal");
+const { removeProducts } = require("../../utils/product-removal");
 
 const MAX_IMAGES = Number(process.env.PRODUCT_MAX_IMAGES) || 8; // per image group
 
@@ -152,7 +152,7 @@ exports.uploadProductImages = asyncHandler(async (req, res) => {
     throw new CustomError(`up to ${MAX_IMAGES} images per ${optionValue ?? "product"}`, 400);
   }
 
-  const uploaded = await uploadImages(files, productImageFolder(product._id));
+  const uploaded = await uploadImages(files, imageFolders.product(product._id));
 
   if (!group) {
     product.media.push({ optionValue, images: [] });

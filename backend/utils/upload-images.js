@@ -1,6 +1,8 @@
+const path = require("path");
 const ImageKit = require("imagekit");
 const multer = require("multer");
 const { CustomError } = require("../middlewares/error-middleware");
+const { isProduction } = require("../config/env");
 
 // initializing imagekit with credentials from env
 const imagekit = new ImageKit({
@@ -8,6 +10,16 @@ const imagekit = new ImageKit({
   privateKey: process.env.IMAGE_KIT_PRIVATE_KEY,
   urlEndpoint: process.env.IMAGE_KIT_URL_ENDPOINT,
 });
+
+// where images go in imagekit. production and development get separate folders,
+// so test uploads never mix with live images:
+//   /shopzilla/<prod|dev>/users/<userId>_xxxx.png
+//   /shopzilla/<prod|dev>/products/<productId>/<file>_xxxx.png   (deleting a product deletes its folder)
+const IMAGE_ROOT = `/shopzilla/${isProduction ? "prod" : "dev"}`;
+const imageFolders = {
+  users: `${IMAGE_ROOT}/users`,
+  product: (productId) => `${IMAGE_ROOT}/products/${productId}`,
+};
 
 // configuring multer for handling file uploads in memory
 const maxSize = process.env.IMAGE_MAX_SIZE_IN_MB * 1024 * 1024
@@ -32,6 +44,7 @@ const uploadToImageKit = async (fileBuffer, fileName, folder) => {
       file: fileBuffer.toString("base64"), // convert buffer to base64
       fileName,
       folder,
+      useUniqueFileName: true, // imagekit adds a random suffix, so a new upload never overwrites an old file
     });
 
     return {
@@ -61,10 +74,12 @@ const deleteImageFolder = async (folder) => {
 };
 
 // uploads multer files in parallel, returns [{ url, fileId }] in the same order.
+// fileName replaces the original name (keeping its extension), e.g. the user id for profile pictures.
 // if any upload fails, the ones that succeeded are deleted again, so nothing is left half done
-const uploadImages = async (files, folder) => {
+const uploadImages = async (files, folder, { fileName } = {}) => {
+  const nameOf = (file) => (fileName ? `${fileName}${path.extname(file.originalname)}` : file.originalname);
   const results = await Promise.allSettled(
-    files.map((file) => uploadToImageKit(file.buffer, file.originalname, folder))
+    files.map((file) => uploadToImageKit(file.buffer, nameOf(file), folder))
   );
 
   const uploaded = results.filter((result) => result.status === "fulfilled").map((result) => result.value);
@@ -75,4 +90,4 @@ const uploadImages = async (files, folder) => {
   return uploaded;
 };
 
-module.exports = { upload, uploadToImageKit, uploadImages, deleteImages, deleteImageFolder, imagekit };
+module.exports = { upload, uploadToImageKit, uploadImages, deleteImages, deleteImageFolder, imagekit, imageFolders };

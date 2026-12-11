@@ -1,7 +1,7 @@
 const { User, AUTH_LIMITS } = require("../../models/user-model");
 const { CustomError } = require("../../middlewares/error-middleware");
 const asyncHandler = require("../../utils/async-handler");
-const { uploadImages, deleteImages } = require("../../utils/upload-images");
+const { uploadImages, deleteImages, imageFolders } = require("../../utils/upload-images");
 const { ensureUserCanBeDeleted, removeUserData } = require("../../utils/user-removal");
 const { validate } = require("../../validators/auth-validator");
 const { sendResponse } = require("../../utils/response");
@@ -187,7 +187,7 @@ exports.updateUserProfilePic = asyncHandler(async (req, res) => {
   }
 
   // upload first: if it fails, the current picture is kept
-  const [image] = await uploadImages([req.file], `${process.env.USER_PICS_FOLDER}/${req.user._id}`);
+  const [image] = await uploadImages([req.file], imageFolders.users, { fileName: String(req.user._id) });
 
   const oldFileId = req.user.profilePic?.fileId;
   const user = await User.findByIdAndUpdate(req.user._id, { $set: { profilePic: image } }, { new: true }).select(
