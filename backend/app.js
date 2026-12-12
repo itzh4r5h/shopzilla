@@ -15,10 +15,14 @@ const cors = require('cors')
 app.set("trust proxy", isProduction ? 1 : false);
 
 const { errorMiddleware, notFound } = require('./middlewares/error-middleware')
+const { sameOriginOnly } = require('./middlewares/origin-middleware')
 app.use(cors({
     origin: FRONTEND_URL,
     credentials: true
   }))
+
+// csrf: requests that change something must come from the frontend
+app.use(sameOriginOnly)
 
 app.use(cookieParser())
 app.use(express.json())
