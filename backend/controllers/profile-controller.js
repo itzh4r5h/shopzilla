@@ -1,17 +1,17 @@
-const { User, AUTH_LIMITS } = require("../../models/user-model");
-const { CustomError } = require("../../middlewares/error-middleware");
-const asyncHandler = require("../../utils/async-handler");
-const { uploadImages, deleteImages, imageFolders } = require("../../utils/upload-images");
-const { validate } = require("../../validators/auth-validator");
-const { sendResponse } = require("../../utils/response");
-const { userPayload, sendToken } = require("../../utils/send-token");
+const { User, AUTH_LIMITS } = require("../models/user-model");
+const { CustomError } = require("../middlewares/error-middleware");
+const asyncHandler = require("../utils/async-handler");
+const { uploadImages, deleteImages, imageFolders } = require("../utils/upload-images");
+const { validate } = require("../validators/auth-validator");
+const { sendResponse } = require("../utils/response");
+const { userPayload, sendToken } = require("../utils/send-token");
 const {
   claimResendOrThrow,
   saveAndSendEmail,
   verifyOtpOrThrow,
   emailSentResponse,
-} = require("../../utils/auth-helpers");
-const { emailChangeOtp } = require("../../email-templates/email-change-otp");
+} = require("../utils/auth-helpers");
+const { emailChangeOtp } = require("../email-templates/email-change-otp");
 
 // 409 if another account already uses this email
 const ensureEmailFree = async (email, userId) => {

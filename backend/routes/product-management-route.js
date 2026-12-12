@@ -17,7 +17,7 @@ const {
   updateVariant,
   updateVariantStock,
   deleteVariant,
-} = require("../controllers/seller-admin/seller-admin-controller");
+} = require("../controllers/seller-admin-controller");
 
 const router = express.Router();
 

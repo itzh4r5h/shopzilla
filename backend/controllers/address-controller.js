@@ -1,8 +1,8 @@
-const { User } = require("../../models/user-model");
-const { CustomError } = require("../../middlewares/error-middleware");
-const asyncHandler = require("../../utils/async-handler");
-const { validateAddress } = require("../../validators/user-validator");
-const { sendResponse } = require("../../utils/response");
+const { User } = require("../models/user-model");
+const { CustomError } = require("../middlewares/error-middleware");
+const asyncHandler = require("../utils/async-handler");
+const { validateAddress } = require("../validators/user-validator");
+const { sendResponse } = require("../utils/response");
 
 const MAX_ADDRESSES = 5;
 

@@ -1,22 +1,22 @@
 // everything only admins can do. what admins share with sellers (products, variants, orders)
-// is in seller-admin/seller-admin-controller.js
-const { User, USER_ROLES } = require("../../models/user-model");
-const { Seller, SELLER_STATUSES } = require("../../models/seller-model");
-const { Product } = require("../../models/product/product-model");
-const { Category } = require("../../models/product/category-model");
-const { Setting, productLimitOf } = require("../../models/setting-model");
-const { CustomError } = require("../../middlewares/error-middleware");
-const asyncHandler = require("../../utils/async-handler");
-const { sendResponse } = require("../../utils/response");
-const { getPagination, pageInfo } = require("../../utils/pagination");
-const { deleteImages } = require("../../utils/upload-images");
-const { sendNotifications } = require("../../utils/send-email");
-const { ensureNoOpenOrders, ensureUserCanBeDeleted, removeUserData } = require("../../utils/user-removal");
-const { earningsHandler, earningsBySeller } = require("../../utils/earnings");
-const { sellerApplicationDecision } = require("../../email-templates/seller-application");
-const { validate } = require("../../validators/admin-validator");
-const { validate: validateCategory } = require("../../validators/product/category-validator");
-const { validate: validateSeller } = require("../../validators/seller-validator");
+// is in seller-admin-controller.js
+const { User, USER_ROLES } = require("../models/user-model");
+const { Seller, SELLER_STATUSES } = require("../models/seller-model");
+const { Product } = require("../models/product/product-model");
+const { Category } = require("../models/product/category-model");
+const { Setting, productLimitOf } = require("../models/setting-model");
+const { CustomError } = require("../middlewares/error-middleware");
+const asyncHandler = require("../utils/async-handler");
+const { sendResponse } = require("../utils/response");
+const { getPagination, pageInfo } = require("../utils/pagination");
+const { deleteImages } = require("../utils/upload-images");
+const { sendNotifications } = require("../utils/send-email");
+const { ensureNoOpenOrders, ensureUserCanBeDeleted, removeUserData } = require("../utils/user-removal");
+const { earningsHandler, earningsBySeller } = require("../utils/earnings");
+const { sellerApplicationDecision } = require("../email-templates/seller-application");
+const { validate } = require("../validators/admin-validator");
+const { validate: validateCategory } = require("../validators/product/category-validator");
+const { validate: validateSeller } = require("../validators/seller-validator");
 
 // =========================== HELPERS ====================================
 

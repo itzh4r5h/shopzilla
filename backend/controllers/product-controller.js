@@ -1,15 +1,15 @@
-const { Product } = require("../../models/product/product-model");
-const { Variant } = require("../../models/product/variant-model");
-const { Category } = require("../../models/product/category-model");
-const { Seller } = require("../../models/seller-model");
-const { CustomError } = require("../../middlewares/error-middleware");
-const asyncHandler = require("../../utils/async-handler");
-const { sendResponse } = require("../../utils/response");
-const { getPagination, pageInfo } = require("../../utils/pagination");
-const { toObjectId } = require("../../utils/helpers");
-const { toCard, PUBLIC_CARD_FIELDS } = require("../../utils/product-media");
+const { Product } = require("../models/product/product-model");
+const { Variant } = require("../models/product/variant-model");
+const { Category } = require("../models/product/category-model");
+const { Seller } = require("../models/seller-model");
+const { CustomError } = require("../middlewares/error-middleware");
+const asyncHandler = require("../utils/async-handler");
+const { sendResponse } = require("../utils/response");
+const { getPagination, pageInfo } = require("../utils/pagination");
+const { toObjectId } = require("../utils/helpers");
+const { toCard, PUBLIC_CARD_FIELDS } = require("../utils/product-media");
 
-// the storefront; managing products is in seller-admin/seller-admin-controller.js
+// the storefront; managing products is in seller-admin-controller.js
 
 // =========================== PUBLIC ====================================
 

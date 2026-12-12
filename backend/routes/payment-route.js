@@ -1,6 +1,6 @@
 const express = require("express");
 const { isUserAuthenticated } = require("../middlewares/auth-middleware");
-const { verifyPayment, cancelPayment } = require("../controllers/payment/payment-controller");
+const { verifyPayment, cancelPayment } = require("../controllers/payment-controller");
 
 const router = express.Router();
 

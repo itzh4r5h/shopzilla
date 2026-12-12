@@ -1,13 +1,13 @@
-const { Seller } = require("../../models/seller-model");
-const { User } = require("../../models/user-model");
-const { CustomError } = require("../../middlewares/error-middleware");
-const asyncHandler = require("../../utils/async-handler");
-const { sendResponse } = require("../../utils/response");
-const { sendNotifications } = require("../../utils/send-email");
-const { slugify } = require("../../utils/helpers");
-const { validate } = require("../../validators/seller-validator");
-const { sellerApplicationReceived } = require("../../email-templates/seller-application");
-const { earningsHandler } = require("../../utils/earnings");
+const { Seller } = require("../models/seller-model");
+const { User } = require("../models/user-model");
+const { CustomError } = require("../middlewares/error-middleware");
+const asyncHandler = require("../utils/async-handler");
+const { sendResponse } = require("../utils/response");
+const { sendNotifications } = require("../utils/send-email");
+const { slugify } = require("../utils/helpers");
+const { validate } = require("../validators/seller-validator");
+const { sellerApplicationReceived } = require("../email-templates/seller-application");
+const { earningsHandler } = require("../utils/earnings");
 
 // =========================== HELPERS ====================================
 

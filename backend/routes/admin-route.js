@@ -3,7 +3,7 @@
 const express = require("express");
 const { adminOnly } = require("../middlewares/auth-middleware");
 const productManagement = require("./product-management-route");
-const { getOutOfStockVariants } = require("../controllers/seller-admin/seller-admin-controller");
+const { getOutOfStockVariants } = require("../controllers/seller-admin-controller");
 const {
   getUsers,
   getTotalNumberOfUsers,
@@ -23,7 +23,7 @@ const {
   getEarnings,
   getSettings,
   updateSettings,
-} = require("../controllers/admin/admin-controller");
+} = require("../controllers/admin-controller");
 
 const router = express.Router();
 router.use(adminOnly);

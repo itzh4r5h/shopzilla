@@ -1,25 +1,25 @@
 // what sellers and admins share: managing products, their images and variants, and fulfilling orders.
 // sellers only reach their own (managedScope / findManaged*), admins reach everything
 const mongoose = require("mongoose");
-const { Product } = require("../../models/product/product-model");
-const { Variant } = require("../../models/product/variant-model");
-const { Seller } = require("../../models/seller-model");
-const { User } = require("../../models/user-model");
-const { Order, FULFILMENT_STEPS, ORDER_STATUSES, ORDER_LIST_FIELDS } = require("../../models/order-model");
-const { Setting, productLimitOf } = require("../../models/setting-model");
-const { CustomError } = require("../../middlewares/error-middleware");
-const asyncHandler = require("../../utils/async-handler");
-const { sendResponse } = require("../../utils/response");
-const { getPagination, pageInfo } = require("../../utils/pagination");
-const { toObjectId } = require("../../utils/helpers");
-const { isAdmin, managedScope, findManagedProduct, findManagedVariant } = require("../../utils/product-access");
-const { uploadImages, deleteImages, imageFolders } = require("../../utils/upload-images");
-const { toCard, PUBLIC_CARD_FIELDS } = require("../../utils/product-media");
-const { removeProducts } = require("../../utils/product-removal");
-const { roundMoney } = require("../../utils/availability");
-const { validate: validateProduct } = require("../../validators/product/product-validator");
-const { validate: validateVariant } = require("../../validators/product/variant-validator");
-const { validate: validateOrder } = require("../../validators/order-validator");
+const { Product } = require("../models/product/product-model");
+const { Variant } = require("../models/product/variant-model");
+const { Seller } = require("../models/seller-model");
+const { User } = require("../models/user-model");
+const { Order, FULFILMENT_STEPS, ORDER_STATUSES, ORDER_LIST_FIELDS } = require("../models/order-model");
+const { Setting, productLimitOf } = require("../models/setting-model");
+const { CustomError } = require("../middlewares/error-middleware");
+const asyncHandler = require("../utils/async-handler");
+const { sendResponse } = require("../utils/response");
+const { getPagination, pageInfo } = require("../utils/pagination");
+const { toObjectId } = require("../utils/helpers");
+const { isAdmin, managedScope, findManagedProduct, findManagedVariant } = require("../utils/product-access");
+const { uploadImages, deleteImages, imageFolders } = require("../utils/upload-images");
+const { toCard, PUBLIC_CARD_FIELDS } = require("../utils/product-media");
+const { removeProducts } = require("../utils/product-removal");
+const { roundMoney } = require("../utils/availability");
+const { validate: validateProduct } = require("../validators/product/product-validator");
+const { validate: validateVariant } = require("../validators/product/variant-validator");
+const { validate: validateOrder } = require("../validators/order-validator");
 
 const MAX_IMAGES = Number(process.env.PRODUCT_MAX_IMAGES) || 8; // per image group
 const CARD_FIELDS = `${PUBLIC_CARD_FIELDS} status seller`; // sellers and admins also see these

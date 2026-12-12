@@ -1,16 +1,16 @@
 const express = require("express");
 const { isUserAuthenticated, authorizedRoles } = require("../middlewares/auth-middleware");
 const productManagement = require("./product-management-route");
-const { getCategoryTree, getCategory } = require("../controllers/product/category-controller");
-const { getProducts, getProductFilters, getProductBySlug } = require("../controllers/product/product-controller");
-const { createProduct, getOutOfStockVariants } = require("../controllers/seller-admin/seller-admin-controller");
+const { getCategoryTree, getCategory } = require("../controllers/category-controller");
+const { getProducts, getProductFilters, getProductBySlug } = require("../controllers/product-controller");
+const { createProduct, getOutOfStockVariants } = require("../controllers/seller-admin-controller");
 const {
   getProductReviews,
   getMyReview,
   upsertReview,
   deleteReview,
   getReviewsOfOrderedProducts,
-} = require("../controllers/product/review-controller");
+} = require("../controllers/review-controller");
 
 const router = express.Router();
 

@@ -1,12 +1,12 @@
 const mongoose = require("mongoose");
-const { Review } = require("../../models/product/review-model");
-const { Product } = require("../../models/product/product-model");
-const { Order } = require("../../models/order-model");
-const { CustomError } = require("../../middlewares/error-middleware");
-const asyncHandler = require("../../utils/async-handler");
-const { sendResponse } = require("../../utils/response");
-const { getPagination, pageInfo } = require("../../utils/pagination");
-const { validate } = require("../../validators/product/product-validator");
+const { Review } = require("../models/product/review-model");
+const { Product } = require("../models/product/product-model");
+const { Order } = require("../models/order-model");
+const { CustomError } = require("../middlewares/error-middleware");
+const asyncHandler = require("../utils/async-handler");
+const { sendResponse } = require("../utils/response");
+const { getPagination, pageInfo } = require("../utils/pagination");
+const { validate } = require("../validators/product/product-validator");
 
 // =========================== HELPERS ====================================
 

@@ -1,7 +1,7 @@
-const { Category } = require("../../models/product/category-model");
-const { CustomError } = require("../../middlewares/error-middleware");
-const asyncHandler = require("../../utils/async-handler");
-const { sendResponse } = require("../../utils/response");
+const { Category } = require("../models/product/category-model");
+const { CustomError } = require("../middlewares/error-middleware");
+const asyncHandler = require("../utils/async-handler");
+const { sendResponse } = require("../utils/response");
 
 // =========================== PUBLIC ====================================
 

@@ -1,19 +1,19 @@
-const { FRONTEND_URL } = require("../../config/env");
-const { User, AUTH_LIMITS } = require("../../models/user-model");
-const { CustomError } = require("../../middlewares/error-middleware");
-const asyncHandler = require("../../utils/async-handler");
-const { sendToken, setAuthCookie, clearAuthCookie } = require("../../utils/send-token");
-const { sendResponse } = require("../../utils/response");
+const { FRONTEND_URL } = require("../config/env");
+const { User, AUTH_LIMITS } = require("../models/user-model");
+const { CustomError } = require("../middlewares/error-middleware");
+const asyncHandler = require("../utils/async-handler");
+const { sendToken, setAuthCookie, clearAuthCookie } = require("../utils/send-token");
+const { sendResponse } = require("../utils/response");
 const {
   tooManyRequests,
   claimResendOrThrow,
   saveAndSendEmail,
   verifyOtpOrThrow,
   emailSentResponse,
-} = require("../../utils/auth-helpers");
-const { validate } = require("../../validators/auth-validator");
-const { emailVerification } = require("../../email-templates/email-verification");
-const { forgotPasswordOtp } = require("../../email-templates/forgot-password-otp");
+} = require("../utils/auth-helpers");
+const { validate } = require("../validators/auth-validator");
+const { emailVerification } = require("../email-templates/email-verification");
+const { forgotPasswordOtp } = require("../email-templates/forgot-password-otp");
 
 // same answer whether the account exists or not, so emails can't be checked one by one
 const GENERIC_EMAIL_SENT = "if an account exists for this email, we have sent an email to it";

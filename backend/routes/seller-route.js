@@ -1,6 +1,6 @@
 const express = require("express");
 const { isUserAuthenticated, authorizedRoles } = require("../middlewares/auth-middleware");
-const { applyForSeller, getMySellerProfile, getMyEarnings } = require("../controllers/seller/seller-controller");
+const { applyForSeller, getMySellerProfile, getMyEarnings } = require("../controllers/seller-controller");
 
 const router = express.Router();
 
