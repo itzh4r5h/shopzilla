@@ -2,7 +2,6 @@ const { User, AUTH_LIMITS } = require("../../models/user-model");
 const { CustomError } = require("../../middlewares/error-middleware");
 const asyncHandler = require("../../utils/async-handler");
 const { uploadImages, deleteImages, imageFolders } = require("../../utils/upload-images");
-const { ensureUserCanBeDeleted, removeUserData } = require("../../utils/user-removal");
 const { validate } = require("../../validators/auth-validator");
 const { sendResponse } = require("../../utils/response");
 const { userPayload, sendToken } = require("../../utils/send-token");
@@ -20,92 +19,6 @@ const ensureEmailFree = async (email, userId) => {
     throw new CustomError("this email is already used by another account", 409);
   }
 };
-
-// ====================== ADMIN --- GET ALL USERS =============================
-exports.getAllUsers = asyncHandler(async (req, res, next) => {
-  const page = parseInt(req.query.page) || 1;
-  const limit = 10;
-  const search = req.query.search || "";
-
-  const pipeline = [
-    {
-      $match: {
-        $or: [
-          { name: { $regex: search, $options: "i" } },
-          { email: { $regex: search, $options: "i" } },
-        ],
-      },
-    },
-    {
-    // Include only desired fields before pagination
-    $project: {
-      profilePic: 1,
-      name: 1,
-      email: 1,
-      role: 1,
-      createdAt: 1,
-    },
-  },
-    {
-      $facet: {
-        metadata: [{ $count: "total" }],
-        data: [{ $skip: (page - 1) * limit }, { $limit: limit }],
-      },
-    },
-    {
-      $project: {
-        total: { $arrayElemAt: ["$metadata.total", 0] },
-        totalPages: {
-          $ceil: {
-            $divide: [
-              { $ifNull: [{ $arrayElemAt: ["$metadata.total", 0] }, 0] },
-              limit,
-            ],
-          },
-        },
-        users: "$data",
-      },
-    },
-  ];
-
-  const result = await User.aggregate(pipeline);
-
-  sendResponse(res, 200, {
-    data: {
-      total: result[0]?.total || 0,
-      totalPages: result[0]?.totalPages || 0,
-      users: result[0]?.users || [],
-    },
-  });
-});
-
-// ====================== ADMIN --- GET TOTAL NUMBER USERS =============================
-exports.getTotalNumberOfUsers = asyncHandler(async (req, res, next) => {
-  const totalUsers = await User.countDocuments();
-
-  sendResponse(res, 200, { data: { totalUsers } });
-});
-
-// ====================== ADMIN --- DELETE USER =============================
-// removes the user's cart, shop, products and reviews; past orders and payments are kept
-exports.deleteUser = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.params.id);
-
-  if (!user) {
-    throw new CustomError("user not exists", 404);
-  }
-
-  await ensureUserCanBeDeleted(user._id);
-  await removeUserData(user._id);
-  await user.deleteOne();
-
-  // remove the uploaded profile picture, if any (best effort, the user is already deleted)
-  if (user.profilePic?.fileId) {
-    await deleteImages([user.profilePic.fileId]);
-  }
-
-  sendResponse(res, 200, { message: "user deleted" });
-});
 
 // ====================== GET USER INFO =============================
 exports.getUser = asyncHandler(async (req, res, next) => {

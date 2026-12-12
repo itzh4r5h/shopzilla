@@ -21,6 +21,8 @@ const OTP_PURPOSES = ["passwordReset", "emailChange"];
 const RESEND_PURPOSES = ["emailVerification", ...OTP_PURPOSES];
 
 // =========================== SCHEMA ====================================
+const USER_ROLES = ["user", "seller", "admin"];
+
 const userSchema = new mongoose.Schema({
   name: {
     type: String,
@@ -110,7 +112,7 @@ const userSchema = new mongoose.Schema({
 
   role: {
     type: String,
-    enum: ["user", "seller", "admin"],
+    enum: USER_ROLES,
     default: "user",
   },
   
@@ -445,4 +447,4 @@ const AUTH_LIMITS = {
   RESEND_COOLDOWN_SECS: RESEND_COOLDOWN / 1000,
 };
 
-module.exports = { User, AUTH_LIMITS };
+module.exports = { User, AUTH_LIMITS, USER_ROLES };

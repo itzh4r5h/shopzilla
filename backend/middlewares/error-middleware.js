@@ -64,6 +64,9 @@ const mapKnownError = (err) => {
   return null;
 };
 
+// unknown urls; also what non-admins get for admin urls, so those look like they don't exist
+const notFound = (req, res, next) => next(new CustomError("invalid url", 404));
+
 const errorMiddleware = (err, req, res, next) => {
   if (err instanceof CustomError) {
     return sendResponse(res, err.statusCode, { message: err.message });
@@ -80,4 +83,4 @@ const errorMiddleware = (err, req, res, next) => {
   return sendResponse(res, 500, { message: "internal server error" });
 };
 
-module.exports = { CustomError, errorMiddleware };
+module.exports = { CustomError, errorMiddleware, notFound };

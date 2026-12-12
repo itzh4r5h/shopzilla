@@ -1,4 +1,14 @@
 const crypto = require("crypto");
+const mongoose = require("mongoose");
+const { CustomError } = require("../middlewares/error-middleware");
+
+// query string id -> ObjectId, 400 if it isn't a valid id
+exports.toObjectId = (value, label) => {
+  if (!mongoose.isValidObjectId(value)) {
+    throw new CustomError(`invalid ${label}`, 400);
+  }
+  return new mongoose.Types.ObjectId(String(value));
+};
 
 exports.isOnlyDigits = (str) => {
   return /^\d+$/.test(str);

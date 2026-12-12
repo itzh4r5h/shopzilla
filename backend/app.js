@@ -14,7 +14,7 @@ const cors = require('cors')
 // development has no proxy, so forwarded headers are ignored and can't be used to fake the ip
 app.set("trust proxy", isProduction ? 1 : false);
 
-const { errorMiddleware } = require('./middlewares/error-middleware')
+const { errorMiddleware, notFound } = require('./middlewares/error-middleware')
 app.use(cors({
     origin: FRONTEND_URL,
     credentials: true
@@ -33,13 +33,18 @@ const user = require('./routes/user-route')
 const order = require('./routes/order-route')
 const payment = require('./routes/payment-route')
 const seller = require('./routes/seller-route')
+const admin = require('./routes/admin-route')
 
 
+app.use('/api/v1/admin',admin)
 app.use('/api/v1',product)
 app.use('/api/v1',user)
 app.use('/api/v1',order)
 app.use('/api/v1',payment)
 app.use('/api/v1',seller)
+
+// no route matched
+app.use(notFound)
 
 //error handling middleware
 app.use(errorMiddleware)

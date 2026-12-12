@@ -45,6 +45,14 @@ const sellerSchema = new mongoose.Schema(
     rejectionReason: { type: String, trim: true, maxLength: 500 },
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     reviewedAt: Date,
+
+    // product limit set by an admin for this seller only; null = the platform setting
+    maxProducts: {
+      type: Number,
+      default: null,
+      min: [0, "product limit can't be negative"],
+      validate: { validator: (value) => value === null || Number.isInteger(value), message: "product limit must be a whole number" },
+    },
   },
   { timestamps: true }
 );

@@ -12,17 +12,19 @@ const { removeProducts } = require("./product-removal");
 // paid, but not delivered yet
 const IN_PROGRESS = FULFILMENT_STEPS.slice(0, -1);
 
-// a user with orders still on their way (as buyer or seller) can't be deleted, or those orders get stuck
-const ensureUserCanBeDeleted = async (userId) => {
-  const busy = await Order.exists({
-    isPaid: true,
-    status: { $in: IN_PROGRESS },
-    $or: [{ user: userId }, { seller: userId }],
-  });
-  if (busy) {
-    throw new CustomError("this user has orders that aren't delivered yet, delete the account once they are", 409);
+// 409 with `message` if a paid order matching `match` isn't delivered yet
+const ensureNoOpenOrders = async (match, message) => {
+  if (await Order.exists({ ...match, isPaid: true, status: { $in: IN_PROGRESS } })) {
+    throw new CustomError(message, 409);
   }
 };
+
+// a user with orders still on their way (as buyer or seller) can't be deleted, or those orders get stuck
+const ensureUserCanBeDeleted = (userId) =>
+  ensureNoOpenOrders(
+    { $or: [{ user: userId }, { seller: userId }] },
+    "this user has orders that aren't delivered yet, delete the account once they are"
+  );
 
 // removes the user's data. past orders and payments stay as records (they hold their own copies).
 // safe to run again if it stops halfway, so the user document is deleted only after this
@@ -43,4 +45,4 @@ const removeUserData = async (userId) => {
   await Promise.all([Seller.deleteOne({ user: userId }), Cart.deleteOne({ user: userId })]);
 };
 
-module.exports = { ensureUserCanBeDeleted, removeUserData };
+module.exports = { ensureNoOpenOrders, ensureUserCanBeDeleted, removeUserData };

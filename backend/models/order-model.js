@@ -19,6 +19,8 @@ const orderItemSchema = new mongoose.Schema(
     price: { type: Number, required: true },
     mrp: Number,
     quantity: { type: Number, required: true, min: 1 },
+    // the platform's cut of this product line (price * quantity)
+    commission: { type: Number, required: true },
   },
   { _id: false }
 );
@@ -48,6 +50,10 @@ const orderSchema = new mongoose.Schema(
     itemsPrice: { type: Number, required: true },
     shippingPrice: { type: Number, required: true },
     totalPrice: { type: Number, required: true },
+    // fixed at checkout: the platform's cut (sum of the items' commission), and what the seller
+    // gets: totalPrice - commission (shipping stays with the seller, who ships)
+    commission: { type: Number, required: true },
+    sellerEarnings: { type: Number, required: true },
 
     status: { type: String, enum: ORDER_STATUSES, default: "pending" },
     isPaid: { type: Boolean, default: false },
@@ -63,4 +69,7 @@ orderSchema.index({ payment: 1 });
 
 const Order = mongoose.model("Order", orderSchema);
 
-module.exports = { Order, ORDER_STATUSES, FULFILMENT_STEPS };
+// what order lists show, without the full items and address
+const ORDER_LIST_FIELDS = "seller shopName items.name items.image items.quantity totalPrice status isPaid createdAt";
+
+module.exports = { Order, ORDER_STATUSES, FULFILMENT_STEPS, ORDER_LIST_FIELDS };

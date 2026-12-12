@@ -21,4 +21,12 @@ const sendEmail = async ({ from = "no-reply", to, subject, html }) => {
   }
 };
 
-module.exports = { sendEmail };
+// emails that only notify: a failed one is logged, it never fails the request
+const sendNotifications = async (emails) => {
+  const results = await Promise.allSettled(emails.map((email) => sendEmail(email)));
+  results
+    .filter((result) => result.status === "rejected")
+    .forEach((result) => console.error("[sendNotifications] email failed:", result.reason?.message));
+};
+
+module.exports = { sendEmail, sendNotifications };

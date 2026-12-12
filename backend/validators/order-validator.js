@@ -45,6 +45,25 @@ const schemas = {
       }),
   }),
 
+  // ?by=year | month (of ?year) | day (of ?month in ?year); year and month default to now
+  earnings: Joi.object({
+    by: Joi.string().valid("year", "month", "day").default("month").messages({
+      "any.only": "by must be year, month or day",
+    }),
+    year: Joi.number()
+      .integer()
+      .min(2000)
+      .max(9999)
+      .default(() => new Date().getFullYear())
+      .messages({ "number.base": "year must be a number", "number.integer": "invalid year", "number.min": "invalid year", "number.max": "invalid year" }),
+    month: Joi.number()
+      .integer()
+      .min(1)
+      .max(12)
+      .default(() => new Date().getMonth() + 1)
+      .messages({ "number.base": "month must be a number", "number.integer": "month must be 1 to 12", "number.min": "month must be 1 to 12", "number.max": "month must be 1 to 12" }),
+  }),
+
   verifyPayment: Joi.object({
     razorpay_order_id: razorpayField("razorpay order id"),
     razorpay_payment_id: razorpayField("razorpay payment id"),

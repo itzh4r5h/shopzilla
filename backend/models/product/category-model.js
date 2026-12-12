@@ -125,6 +125,14 @@ categorySchema.pre("validate", async function () {
   }
 });
 
+// top categories (matching filter) with their subcategories nested under them
+categorySchema.statics.tree = async function (filter = {}) {
+  const categories = await this.find(filter).sort({ name: 1 }).lean();
+  return categories
+    .filter((category) => !category.parent)
+    .map((top) => ({ ...top, subcategories: categories.filter((category) => category.parent?.equals(top._id)) }));
+};
+
 const Category = mongoose.model("Category", categorySchema);
 
 module.exports = { Category, SPEC_TYPES };

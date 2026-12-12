@@ -1,11 +1,12 @@
 const asyncHandler = require("../utils/async-handler");
 const { User } = require("../models/user-model");
-const { CustomError } = require("./error-middleware");
+const { CustomError, notFound } = require("./error-middleware");
 const { clearAuthCookie } = require("../utils/send-token");
 const jwt = require("jsonwebtoken");
 
-// invalid or expired jwt throws JsonWebTokenError / TokenExpiredError, which error.js turns into 401
-exports.isUserAuthenticated = asyncHandler(async (req, res, next) => {
+// the signed in user. invalid or expired jwt throws JsonWebTokenError / TokenExpiredError,
+// which the error middleware turns into 401
+const authenticate = async (req, res) => {
   const { token } = req.cookies;
 
   if (!token) {
@@ -25,6 +26,28 @@ exports.isUserAuthenticated = asyncHandler(async (req, res, next) => {
   if (user.isTokenIssuedBeforePasswordChange(iat)) {
     clearAuthCookie(res);
     throw new CustomError("password was changed, please sign in again", 401);
+  }
+
+  return user;
+};
+
+const isAuthError = (err) => err instanceof CustomError || err instanceof jwt.JsonWebTokenError;
+
+exports.isUserAuthenticated = asyncHandler(async (req, res, next) => {
+  req.user = await authenticate(req, res);
+  next();
+});
+
+// admin urls don't exist for anyone else: signed out, a bad session or another role
+// all get the same 404 as an unknown url. other errors (e.g. database down) still go through
+exports.adminOnly = asyncHandler(async (req, res, next) => {
+  const user = await authenticate(req, res).catch((err) => {
+    if (isAuthError(err)) return null;
+    throw err;
+  });
+
+  if (user?.role !== "admin") {
+    return notFound(req, res, next);
   }
 
   req.user = user;

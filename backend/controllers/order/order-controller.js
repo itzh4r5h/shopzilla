@@ -1,26 +1,22 @@
 const mongoose = require("mongoose");
-const { Order, FULFILMENT_STEPS, ORDER_STATUSES } = require("../../models/order-model");
+const { Order, ORDER_LIST_FIELDS } = require("../../models/order-model");
 const { Payment } = require("../../models/payment-model");
 const { Cart } = require("../../models/cart-model");
 const { Seller } = require("../../models/seller-model");
-const { User } = require("../../models/user-model");
 const { Variant } = require("../../models/product/variant-model");
 const { CustomError } = require("../../middlewares/error-middleware");
 const asyncHandler = require("../../utils/async-handler");
 const { sendResponse } = require("../../utils/response");
 const { getPagination, pageInfo } = require("../../utils/pagination");
-const { isAdmin, managedScope } = require("../../utils/product-access");
 const { unavailableReason, roundMoney } = require("../../utils/availability");
 const { variantImage } = require("../../utils/product-media");
 const { CHECKOUT_TTL } = require("../../utils/checkout");
 const { razorpay } = require("../../utils/razorpay");
+const { commissionOf } = require("../../utils/earnings");
 const { validate } = require("../../validators/order-validator");
 
 const FREE_SHIPPING_ABOVE = 500; // per order (each seller ships separately)
 const SHIPPING_FEE = 79;
-
-// what order lists show, without the full items and address
-const ORDER_LIST_FIELDS = "seller shopName items.name items.image items.quantity totalPrice status isPaid createdAt";
 
 // =========================== CHECKOUT HELPERS ====================================
 
@@ -128,9 +124,13 @@ const buildOrders = async (buyable, { user, paymentId, shippingAddress }) => {
       price: variant.price,
       mrp: variant.mrp,
       quantity,
+      commission: commissionOf(variant.price * quantity),
     }));
-    const itemsPrice = roundMoney(items.reduce((sum, item) => sum + item.price * item.quantity, 0));
+    const sum = (field) => roundMoney(items.reduce((total, item) => total + field(item), 0));
+    const itemsPrice = sum((item) => item.price * item.quantity);
+    const commission = sum((item) => item.commission);
     const shippingPrice = itemsPrice > FREE_SHIPPING_ABOVE ? 0 : SHIPPING_FEE;
+    const totalPrice = roundMoney(itemsPrice + shippingPrice);
 
     return {
       _id: new mongoose.Types.ObjectId(),
@@ -142,7 +142,9 @@ const buildOrders = async (buyable, { user, paymentId, shippingAddress }) => {
       shippingAddress,
       itemsPrice,
       shippingPrice,
-      totalPrice: roundMoney(itemsPrice + shippingPrice),
+      totalPrice,
+      commission,
+      sellerEarnings: roundMoney(totalPrice - commission),
       statusHistory: [{ status: "pending", at: new Date() }],
     };
   });
@@ -237,113 +239,4 @@ exports.getMyOrder = asyncHandler(async (req, res) => {
   }
 
   sendResponse(res, 200, { data: { order } });
-});
-
-// =========================== SELLER / ADMIN ====================================
-
-// a paid order this user may manage: 404 if missing, 403 if another seller's
-const findManagedOrder = async (user, orderId) => {
-  const order = await Order.findOne({ _id: orderId, isPaid: true });
-  if (!order) {
-    throw new CustomError("order not found", 404);
-  }
-  if (!isAdmin(user) && !order.seller.equals(user._id)) {
-    throw new CustomError("you can only manage your own orders", 403);
-  }
-  return order;
-};
-
-// ========================== ORDERS TO FULFIL ================================
-// sellers see their own orders, admins every order; ?status filters
-exports.getManagedOrders = asyncHandler(async (req, res) => {
-  const paging = getPagination(req.query);
-  const filter = { ...managedScope(req.user), isPaid: true };
-  if (ORDER_STATUSES.includes(req.query.status)) {
-    filter.status = req.query.status;
-  }
-
-  const [orders, total] = await Promise.all([
-    Order.find(filter)
-      .sort({ createdAt: -1 })
-      .skip(paging.skip)
-      .limit(paging.limit)
-      .select(`${ORDER_LIST_FIELDS} user shippingAddress.city`)
-      .populate("user", "name")
-      .lean(),
-    Order.countDocuments(filter),
-  ]);
-
-  sendResponse(res, 200, { data: { orders, pagination: pageInfo(paging, total) } });
-});
-
-exports.getManagedOrder = asyncHandler(async (req, res) => {
-  const order = await findManagedOrder(req.user, req.params.id);
-  await order.populate("user", "name email");
-  sendResponse(res, 200, { data: { order } });
-});
-
-// ========================== ORDER COUNTS AND SALES ================================
-exports.getOrderStats = asyncHandler(async (req, res) => {
-  const scope = managedScope(req.user);
-  const match = { ...scope, isPaid: true };
-  if (match.seller) match.seller = new mongoose.Types.ObjectId(String(match.seller));
-
-  const groups = await Order.aggregate([
-    { $match: match },
-    { $group: { _id: "$status", count: { $sum: 1 }, amount: { $sum: "$totalPrice" } } },
-  ]);
-
-  const byStatus = Object.fromEntries([...FULFILMENT_STEPS, "cancelled"].map((status) => [status, 0]));
-  let totalOrders = 0;
-  let sales = 0;
-  for (const { _id, count, amount } of groups) {
-    byStatus[_id] = count;
-    totalOrders += count;
-    if (_id !== "cancelled") sales += amount;
-  }
-
-  sendResponse(res, 200, { data: { totalOrders, byStatus, sales: roundMoney(sales) } });
-});
-
-// ========================== MOVE AN ORDER TO ITS NEXT STEP ================================
-// one step at a time: confirmed -> processing -> shipped -> dispatched -> out for delivery -> delivered
-exports.updateOrderStatus = asyncHandler(async (req, res) => {
-  const { status } = validate("orderStatus", req.body);
-  const order = await findManagedOrder(req.user, req.params.id);
-
-  const current = FULFILMENT_STEPS.indexOf(order.status);
-  const next = FULFILMENT_STEPS.indexOf(status);
-
-  if (order.status === "cancelled") {
-    throw new CustomError("this order is cancelled", 400);
-  }
-  if (next === current) {
-    throw new CustomError(`the order is already ${status}`, 400);
-  }
-  if (next < current) {
-    throw new CustomError("an order's status can't go back", 400);
-  }
-  if (next > current + 1) {
-    throw new CustomError(`the order must be ${FULFILMENT_STEPS[next - 1]} first`, 400);
-  }
-
-  // conditional on the current status, so two updates at once can't both apply
-  const updated = await Order.findOneAndUpdate(
-    { _id: order._id, status: order.status },
-    { $set: { status }, $push: { statusHistory: { status, at: new Date() } } },
-    { new: true }
-  );
-  if (!updated) {
-    throw new CustomError("this order was just updated, reload it and try again", 409);
-  }
-
-  // delivered products can be reviewed by the buyer
-  if (status === "delivered") {
-    await User.updateOne(
-      { _id: order.user },
-      { $addToSet: { orderedProducts: { $each: order.items.map((item) => item.product) } } }
-    );
-  }
-
-  sendResponse(res, 200, { message: `order marked as ${status}`, data: { order: updated } });
 });

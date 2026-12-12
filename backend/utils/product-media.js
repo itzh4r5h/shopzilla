@@ -12,4 +12,8 @@ const variantImage = (product, optionValues = []) => {
   return group ? group.images[0].url : coverImage(product.media);
 };
 
-module.exports = { coverImage, variantImage };
+// fields of a product card, and the card itself (no description, specs or full media)
+const PUBLIC_CARD_FIELDS = "name slug brand priceRange inStock rating media createdAt";
+const toCard = ({ media, ...product }) => ({ ...product, image: coverImage(media) });
+
+module.exports = { coverImage, variantImage, toCard, PUBLIC_CARD_FIELDS };
