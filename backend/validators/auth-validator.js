@@ -64,7 +64,7 @@ const schemas = {
   signup: Joi.object({ name, email, password }),
   signin: Joi.object({ email, password: currentPassword }),
   email: Joi.object({ email }), // resend verification, forgot password
-  verifyEmail: Joi.object({ token }),
+  verifyEmail: Joi.object({ token, password }),
   resetPassword: Joi.object({ email, otp, password }),
   name: Joi.object({ name }),
   changeEmail: Joi.object({

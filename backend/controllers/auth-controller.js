@@ -70,10 +70,10 @@ exports.signUpUser = asyncHandler(async (req, res) => {
     throw new CustomError("account already exists, please sign in", 409);
   }
 
-  // unverified account: don't overwrite its password (someone else could set it before the owner verifies)
+  // unverified account: the owner proves the email with the link and chooses the password there
   if (existing) {
     throw new CustomError(
-      "account already exists but is not verified, check your email or request a new verification link",
+      "account already exists but is not verified, open the link in your email (or request a new one) to verify it and set your password",
       409
     );
   }
@@ -84,9 +84,11 @@ exports.signUpUser = asyncHandler(async (req, res) => {
   emailSentResponse(res, 201, "account created, verification link sent to your email", email);
 });
 
-// ====================== VERIFY EMAIL (logs the user in) =============================
+// ====================== VERIFY EMAIL (sets the password, logs the user in) =============================
+// anyone can sign up with any email, so the password given at sign up may be someone else's.
+// it's replaced by the one sent here, by whoever opened the link, i.e. the owner of the inbox
 exports.verifyEmail = asyncHandler(async (req, res) => {
-  const { token } = validate("verifyEmail", req.body);
+  const { token, password } = validate("verifyEmail", req.body);
 
   const user = await User.findByEmailVerificationToken(token).select("+password");
 
@@ -94,6 +96,7 @@ exports.verifyEmail = asyncHandler(async (req, res) => {
     throw new CustomError("verification link is invalid or expired", 400);
   }
 
+  user.password = password;
   user.markEmailVerified();
   await user.save({ validateBeforeSave: false });
 

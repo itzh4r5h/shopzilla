@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const { Order, ORDER_LIST_FIELDS } = require("../models/order-model");
+const { Order, ORDER_STATUSES, ORDER_LIST_FIELDS } = require("../models/order-model");
 const { Payment } = require("../models/payment-model");
 const { Cart } = require("../models/cart-model");
 const { Seller } = require("../models/seller-model");
