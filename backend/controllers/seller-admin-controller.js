@@ -14,14 +14,14 @@ const { getPagination, pageInfo } = require("../utils/pagination");
 const { toObjectId } = require("../utils/helpers");
 const { isAdmin, managedScope, findManagedProduct, findManagedVariant } = require("../utils/product-access");
 const { uploadImages, deleteImages, imageFolders } = require("../utils/upload-images");
-const { toCard, PUBLIC_CARD_FIELDS } = require("../utils/product-media");
+const { IMAGE_LIMITS } = require("../utils/image-limits");
+const { toCard, imageCount, PUBLIC_CARD_FIELDS } = require("../utils/product-media");
 const { removeProducts } = require("../utils/product-removal");
 const { roundMoney } = require("../utils/availability");
 const { validate: validateProduct } = require("../validators/product/product-validator");
 const { validate: validateVariant } = require("../validators/product/variant-validator");
 const { validate: validateOrder } = require("../validators/order-validator");
 
-const MAX_IMAGES = Number(process.env.PRODUCT_MAX_IMAGES) || 8; // per image group
 const CARD_FIELDS = `${PUBLIC_CARD_FIELDS} status seller`; // sellers and admins also see these
 
 // =========================== PRODUCT HELPERS ====================================
@@ -162,10 +162,18 @@ exports.uploadProductImages = asyncHandler(async (req, res) => {
     throw new CustomError(`"${optionValue}" is not a ${firstOption?.name ?? "option"} value of this product`, 400);
   }
 
-  let group = product.media.find((item) => item.optionValue === optionValue);
-  if ((group?.images.length ?? 0) + files.length > MAX_IMAGES) {
-    throw new CustomError(`up to ${MAX_IMAGES} images per ${optionValue ?? "product"}`, 400);
+  // the limit is for the whole product, all option groups together
+  const current = imageCount(product.media);
+  if (current + files.length > IMAGE_LIMITS.MAX_PER_PRODUCT) {
+    const left = IMAGE_LIMITS.MAX_PER_PRODUCT - current;
+    throw new CustomError(
+      `a product can have at most ${IMAGE_LIMITS.MAX_PER_PRODUCT} images, ` +
+        (left > 0 ? `you can add ${left} more` : "delete one to add another"),
+      400
+    );
   }
+
+  let group = product.media.find((item) => item.optionValue === optionValue);
 
   const uploaded = await uploadImages(files, imageFolders.product(product._id));
 
@@ -194,8 +202,7 @@ exports.deleteProductImage = asyncHandler(async (req, res) => {
     throw new CustomError("image not found", 404);
   }
 
-  const imageCount = product.media.reduce((count, item) => count + item.images.length, 0);
-  if (product.status === "active" && imageCount === 1) {
+  if (product.status === "active" && imageCount(product.media) === 1) {
     throw new CustomError("a published product needs at least one image, unpublish it first", 400);
   }
 

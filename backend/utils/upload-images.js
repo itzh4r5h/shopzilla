@@ -3,6 +3,7 @@ const ImageKit = require("imagekit");
 const multer = require("multer");
 const { CustomError } = require("../middlewares/error-middleware");
 const { isProduction } = require("../config/env");
+const { IMAGE_LIMITS } = require("./image-limits");
 
 // initializing imagekit with credentials from env
 const imagekit = new ImageKit({
@@ -21,12 +22,17 @@ const imageFolders = {
   product: (productId) => `${IMAGE_ROOT}/products/${productId}`,
 };
 
-// configuring multer for handling file uploads in memory
-const maxSize = process.env.IMAGE_MAX_SIZE_IN_MB * 1024 * 1024
+// files are kept in memory until they're sent to imagekit, so multer stops a request
+// as soon as one file is too big or there are too many files or fields
 const storage = multer.memoryStorage();
 const upload = multer({
   storage,
-  limits: { fileSize: maxSize },
+  limits: {
+    fileSize: IMAGE_LIMITS.MAX_SIZE_MB * 1024 * 1024,
+    files: IMAGE_LIMITS.MAX_PER_PRODUCT,
+    fields: 5, // only optionValue is sent along with product images
+    fieldSize: 1024, // bytes per text field
+  },
   fileFilter: (req, file, cb) => {
     const allowedTypes = ["image/png", "image/jpeg","image/webp"];
 

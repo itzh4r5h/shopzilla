@@ -3,6 +3,7 @@
 // the controllers scope everything to the signed in user's role
 const express = require("express");
 const { upload } = require("../utils/upload-images");
+const { IMAGE_LIMITS } = require("../utils/image-limits");
 const {
   getManagedProducts,
   getManagedProduct,
@@ -21,8 +22,6 @@ const {
 
 const router = express.Router();
 
-const MAX_IMAGES = Number(process.env.PRODUCT_MAX_IMAGES) || 8;
-
 // ========================= PRODUCTS ==============================
 // ?status=draft|active|archived, ?inStock=false (out of stock), ?q; admins also ?seller=<user id>
 router.get("/", getManagedProducts);
@@ -32,7 +31,7 @@ router.route("/:id").get(getManagedProduct).patch(updateProduct).delete(deletePr
 router.patch("/:id/status", updateProductStatus);
 
 // ========================= IMAGES ==============================
-router.post("/:id/images", upload.array("images", MAX_IMAGES), uploadProductImages);
+router.post("/:id/images", upload.array("images", IMAGE_LIMITS.MAX_PER_PRODUCT), uploadProductImages);
 router.delete("/:id/images/:fileId", deleteProductImage);
 
 // ========================= VARIANTS ==============================

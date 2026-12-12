@@ -1,4 +1,5 @@
 const { sendResponse } = require("../utils/response");
+const { IMAGE_LIMITS } = require("../utils/image-limits");
 
 // friendlier messages for unique indexes (compound ones report their first field otherwise)
 const DUPLICATE_MESSAGES = {
@@ -55,10 +56,17 @@ const mapKnownError = (err) => {
 
   // multer upload limits
   if (err.code === "LIMIT_FILE_SIZE") {
-    return [`file size should not exceed ${process.env.IMAGE_MAX_SIZE_IN_MB} MB`, 400];
+    return [`an image can be at most ${IMAGE_LIMITS.MAX_SIZE_MB} MB`, 400];
   }
-  if (err.code === "LIMIT_UNEXPECTED_FILE" || err.code === "LIMIT_FILE_COUNT") {
-    return ["too many images, or images sent in the wrong field", 400];
+  if (err.code === "LIMIT_FILE_COUNT") {
+    return [`at most ${IMAGE_LIMITS.MAX_PER_PRODUCT} images per upload`, 400];
+  }
+  if (err.code === "LIMIT_UNEXPECTED_FILE") {
+    return ["images sent in the wrong field", 400];
+  }
+  // too many fields or parts, or a field too long
+  if (err.name === "MulterError") {
+    return ["invalid upload", 400];
   }
 
   return null;

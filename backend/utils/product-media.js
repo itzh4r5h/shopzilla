@@ -16,4 +16,7 @@ const variantImage = (product, optionValues = []) => {
 const PUBLIC_CARD_FIELDS = "name slug brand priceRange inStock rating media createdAt";
 const toCard = ({ media, ...product }) => ({ ...product, image: coverImage(media) });
 
-module.exports = { coverImage, variantImage, toCard, PUBLIC_CARD_FIELDS };
+// all images of a product, every option group together
+const imageCount = (media = []) => media.reduce((count, group) => count + group.images.length, 0);
+
+module.exports = { coverImage, variantImage, imageCount, toCard, PUBLIC_CARD_FIELDS };
