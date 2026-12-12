@@ -22,6 +22,25 @@ const imageFolders = {
   product: (productId) => `${IMAGE_ROOT}/products/${productId}`,
 };
 
+// =========================== FILE TYPE ====================================
+
+// the image types we accept, recognised by the first bytes of the file (its signature)
+const IMAGE_TYPES = [
+  { mime: "image/png", ext: "png", matches: (b) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) },
+  { mime: "image/jpeg", ext: "jpg", matches: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
+  { mime: "image/webp", ext: "webp", matches: (b) => b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP" },
+];
+const WRONG_TYPE = "only png, jpeg and webp images are allowed";
+
+// what the file really is: the type the browser reports (and the file name) can be faked
+const imageTypeOf = (buffer) => (buffer.length >= 12 ? IMAGE_TYPES.find((type) => type.matches(buffer)) : undefined);
+
+// "../My Photo!!.php.png" -> "My-Photo-php": letters, digits, - and _ only
+const safeBaseName = (name) =>
+  path.parse(name).name.replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50) || "image";
+
+// =========================== MULTER ====================================
+
 // files are kept in memory until they're sent to imagekit, so multer stops a request
 // as soon as one file is too big or there are too many files or fields
 const storage = multer.memoryStorage();
@@ -33,11 +52,10 @@ const upload = multer({
     fields: 5, // only optionValue is sent along with product images
     fieldSize: 1024, // bytes per text field
   },
+  // a quick first check on the reported type; uploadImages checks the real content
   fileFilter: (req, file, cb) => {
-    const allowedTypes = ["image/png", "image/jpeg","image/webp"];
-
-    if (!allowedTypes.includes(file.mimetype)) {
-      return cb(new CustomError("only png, jpeg and webp images are allowed",400), false);
+    if (!IMAGE_TYPES.some((type) => type.mime === file.mimetype)) {
+      return cb(new CustomError(WRONG_TYPE, 400), false);
     }
     cb(null, true);
   },
@@ -80,13 +98,19 @@ const deleteImageFolder = async (folder) => {
 };
 
 // uploads multer files in parallel, returns [{ url, fileId }] in the same order.
-// fileName replaces the original name (keeping its extension), e.g. the user id for profile pictures.
+// every file must really be a png, jpeg or webp (checked from its content), and is saved with
+// that type's extension. fileName replaces the original name, e.g. the user id for profile pictures.
 // if any upload fails, the ones that succeeded are deleted again, so nothing is left half done
 const uploadImages = async (files, folder, { fileName } = {}) => {
-  const nameOf = (file) => (fileName ? `${fileName}${path.extname(file.originalname)}` : file.originalname);
-  const results = await Promise.allSettled(
-    files.map((file) => uploadToImageKit(file.buffer, nameOf(file), folder))
-  );
+  const named = files.map((file) => {
+    const type = imageTypeOf(file.buffer);
+    if (!type) {
+      throw new CustomError(WRONG_TYPE, 400);
+    }
+    return { buffer: file.buffer, name: `${fileName ?? safeBaseName(file.originalname)}.${type.ext}` };
+  });
+
+  const results = await Promise.allSettled(named.map((file) => uploadToImageKit(file.buffer, file.name, folder)));
 
   const uploaded = results.filter((result) => result.status === "fulfilled").map((result) => result.value);
   if (uploaded.length !== files.length) {

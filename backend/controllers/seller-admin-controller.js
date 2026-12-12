@@ -146,6 +146,60 @@ exports.deleteProduct = asyncHandler(async (req, res) => {
 
 // =========================== IMAGES ====================================
 
+// the limit is for the whole product, all option groups together
+const ensureRoomForImages = (media, adding) => {
+  const current = imageCount(media);
+  if (current + adding > IMAGE_LIMITS.MAX_PER_PRODUCT) {
+    const left = IMAGE_LIMITS.MAX_PER_PRODUCT - current;
+    throw new CustomError(
+      `a product can have at most ${IMAGE_LIMITS.MAX_PER_PRODUCT} images, ` +
+        (left > 0 ? `you can add ${left} more` : "delete one to add another"),
+      400
+    );
+  }
+};
+
+// adds images to the optionValue group (creating it if needed) in one atomic update that only
+// matches while the product still has room for them, so two uploads at the same moment can't
+// both get past the limit. returns the updated product, or null if it had no room (or is gone).
+// values are wrapped in $literal so text from the request is never read as a field path
+const pushImages = (productId, optionValue, images) => {
+  const value = { $literal: optionValue };
+  const added = { $literal: images };
+  const count = { $sum: { $map: { input: "$media", as: "group", in: { $size: "$$group.images" } } } };
+
+  return Product.findOneAndUpdate(
+    { _id: productId, $expr: { $lte: [{ $add: [count, images.length] }, IMAGE_LIMITS.MAX_PER_PRODUCT] } },
+    [
+      {
+        $set: {
+          media: {
+            $cond: [
+              { $in: [value, "$media.optionValue"] },
+              {
+                $map: {
+                  input: "$media",
+                  as: "group",
+                  in: {
+                    $cond: [
+                      { $eq: ["$$group.optionValue", value] },
+                      { $mergeObjects: ["$$group", { images: { $concatArrays: ["$$group.images", added] } }] },
+                      "$$group",
+                    ],
+                  },
+                },
+              },
+              { $concatArrays: ["$media", [{ optionValue: value, images: added }]] },
+            ],
+          },
+          updatedAt: "$$NOW",
+        },
+      },
+    ],
+    { new: true, projection: { media: 1 } }
+  ).lean();
+};
+
 // adds images to a group: ?optionValue (body) = a value of the first option, e.g. "Red";
 // empty = general images of the product
 exports.uploadProductImages = asyncHandler(async (req, res) => {
@@ -162,35 +216,31 @@ exports.uploadProductImages = asyncHandler(async (req, res) => {
     throw new CustomError(`"${optionValue}" is not a ${firstOption?.name ?? "option"} value of this product`, 400);
   }
 
-  // the limit is for the whole product, all option groups together
-  const current = imageCount(product.media);
-  if (current + files.length > IMAGE_LIMITS.MAX_PER_PRODUCT) {
-    const left = IMAGE_LIMITS.MAX_PER_PRODUCT - current;
-    throw new CustomError(
-      `a product can have at most ${IMAGE_LIMITS.MAX_PER_PRODUCT} images, ` +
-        (left > 0 ? `you can add ${left} more` : "delete one to add another"),
-      400
-    );
-  }
-
-  let group = product.media.find((item) => item.optionValue === optionValue);
+  // quick check before uploading anything; pushImages makes the final, race-free one
+  ensureRoomForImages(product.media, files.length);
 
   const uploaded = await uploadImages(files, imageFolders.product(product._id));
 
-  if (!group) {
-    product.media.push({ optionValue, images: [] });
-    group = product.media[product.media.length - 1];
-  }
-  group.images.push(...uploaded);
-
+  let updated;
   try {
-    await product.save();
+    updated = await pushImages(product._id, optionValue, uploaded);
   } catch (err) {
     await deleteImages(uploaded.map((image) => image.fileId));
     throw err;
   }
 
-  sendResponse(res, 201, { message: "images uploaded", data: { media: product.media } });
+  // another upload filled the product in the meantime (or it was deleted): undo ours
+  if (!updated) {
+    await deleteImages(uploaded.map((image) => image.fileId));
+    const latest = await Product.findById(product._id).select("media").lean();
+    if (!latest) {
+      throw new CustomError("product not found", 404);
+    }
+    ensureRoomForImages(latest.media, files.length);
+    throw new CustomError("the product's images changed at the same time, please try again", 409);
+  }
+
+  sendResponse(res, 201, { message: "images uploaded", data: { media: updated.media } });
 });
 
 exports.deleteProductImage = asyncHandler(async (req, res) => {
