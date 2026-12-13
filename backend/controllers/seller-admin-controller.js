@@ -114,6 +114,11 @@ exports.updateProduct = asyncHandler(async (req, res) => {
   if (values.options) {
     await ensureOptionsFitVariants(product, values.options);
   }
+  // variant specs are checked against the subcategory, so it can't change under them
+  const movesSubcategory = values.subcategory && !product.subcategory.equals(values.subcategory);
+  if (movesSubcategory && (await Variant.exists({ product: product._id, "specs.0": { $exists: true } }))) {
+    throw new CustomError("the subcategory can't change while variants have specs, remove their specs first", 409);
+  }
 
   product.set(values);
   await product.save();

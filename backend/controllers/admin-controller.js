@@ -3,6 +3,7 @@
 const { User, USER_ROLES } = require("../models/user-model");
 const { Seller, SELLER_STATUSES } = require("../models/seller-model");
 const { Product } = require("../models/product/product-model");
+const { Variant } = require("../models/product/variant-model");
 const { Category } = require("../models/product/category-model");
 const { Setting, productLimitOf } = require("../models/setting-model");
 const { CustomError } = require("../middlewares/error-middleware");
@@ -85,6 +86,14 @@ const revokeSelling = async (user, admin) => {
 // returns the reasons the change isn't allowed (empty = fine)
 const findBreakingChanges = async (subcategory, next) => {
   const inUse = (filter) => Product.exists({ subcategory: subcategory._id, ...filter });
+  // product-scope specs are stored on the products, variant-scope specs on their variants
+  let productIds;
+  const specInUse = async (scope, filter) => {
+    if (scope !== "variant") return inUse(filter);
+    productIds ??= await Product.distinct("_id", { subcategory: subcategory._id });
+    return productIds.length && Variant.exists({ product: { $in: productIds }, ...filter });
+  };
+  const scopeOf = (spec) => spec.scope ?? "product";
   const problems = [];
 
   if (next.options) {
@@ -104,23 +113,29 @@ const findBreakingChanges = async (subcategory, next) => {
   if (next.specs) {
     for (const old of subcategory.specs) {
       const updated = next.specs.find((spec) => spec.name === old.name);
-      const used = await inUse({ "specs.name": old.name });
+      const used = await specInUse(scopeOf(old), { "specs.name": old.name });
       if (!updated) {
         if (used) problems.push(`spec "${old.name}" is used by products`);
         continue;
       }
-      if (updated.type !== old.type && used) {
+      if (scopeOf(updated) !== scopeOf(old) && used) {
+        problems.push(`spec "${old.name}" can't move between product and variant while products use it`);
+      } else if (updated.type !== old.type && used) {
         problems.push(`spec "${old.name}" can't change type while products use it`);
       } else if (updated.type === "select") {
         const outside = { $elemMatch: { name: old.name, value: { $nin: updated.values } } };
-        if (await inUse({ specs: outside })) problems.push(`products use ${old.name} values that are no longer allowed`);
+        if (await specInUse(scopeOf(old), { specs: outside })) {
+          problems.push(`products use ${old.name} values that are no longer allowed`);
+        }
       }
     }
 
     for (const spec of next.specs) {
-      const wasRequired = subcategory.specs.find((old) => old.name === spec.name)?.required;
-      if (spec.required && !wasRequired && (await inUse({ "specs.name": { $ne: spec.name } }))) {
-        problems.push(`some products don't have "${spec.name}" yet, so it can't be required`);
+      const old = subcategory.specs.find((item) => item.name === spec.name);
+      const wasRequired = old?.required && scopeOf(old) === scopeOf(spec);
+      if (spec.required && !wasRequired && (await specInUse(scopeOf(spec), { "specs.name": { $ne: spec.name } }))) {
+        const holders = scopeOf(spec) === "variant" ? "variants" : "products";
+        problems.push(`some ${holders} don't have "${spec.name}" yet, so it can't be required`);
       }
     }
   }

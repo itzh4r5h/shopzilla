@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const { Category } = require("./category-model");
 const { slugify, randomCode } = require("../../utils/helpers");
+const { sameName, checkSpecs } = require("../../utils/spec-values");
 
 // the listing page. what is actually bought is a Variant (one combination of the options)
 
@@ -46,6 +47,7 @@ const productSchema = new mongoose.Schema(
       },
     ],
 
+    // product-scope specs, the same for every variant.
     // e.g. [{ name: "Material", value: "Cotton" }, { name: "RAM", value: 8 }]
     specs: [
       {
@@ -80,6 +82,9 @@ const productSchema = new mongoose.Schema(
     // summary of the active variants, kept up to date by the Variant model, for fast listing
     priceRange: { min: Number, max: Number },
     inStock: { type: Boolean, default: false },
+    // every value the active variants have for each variant-scope spec, for listing filters
+    // e.g. [{ name: "Weight", values: [180, 195] }]
+    variantSpecs: [{ _id: false, name: String, values: [mongoose.Schema.Types.Mixed] }],
 
     // kept up to date by the Review model
     rating: {
@@ -98,24 +103,6 @@ productSchema.index({ status: 1, "rating.average": -1 });
 productSchema.index({ seller: 1, status: 1 });
 
 // =========================== VALIDATION ====================================
-
-const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
-
-// checks one spec value against its definition, returns an error message or null
-const specValueError = (definition, value) => {
-  switch (definition.type) {
-    case "number":
-      return typeof value === "number" && Number.isFinite(value) ? null : "must be a number";
-    case "boolean":
-      return typeof value === "boolean" ? null : "must be true or false";
-    case "select":
-      return definition.values.includes(value) ? null : `must be one of ${definition.values.join(", ")}`;
-    default:
-      return typeof value === "string" && value.trim() && value.length <= 200
-        ? null
-        : "must be text of at most 200 characters";
-  }
-};
 
 const validateOptions = (product, subcategory, errors) => {
   if (product.options.length > MAX_OPTIONS) {
@@ -150,26 +137,7 @@ const validateOptions = (product, subcategory, errors) => {
 };
 
 const validateSpecs = (product, subcategory, errors) => {
-  const used = new Set();
-  for (const spec of product.specs) {
-    const definition = subcategory.specs.find((item) => sameName(item.name, spec.name));
-    if (!definition) {
-      errors.push(["specs", `"${spec.name}" is not a spec of ${subcategory.name}`]);
-      continue;
-    }
-    spec.name = definition.name;
-
-    if (used.has(definition.name)) errors.push(["specs", `spec "${definition.name}" is listed twice`]);
-    used.add(definition.name);
-
-    const error = specValueError(definition, spec.value);
-    if (error) errors.push(["specs", `${definition.name} ${error}`]);
-  }
-
-  const missing = subcategory.specs.filter((item) => item.required && !used.has(item.name));
-  if (missing.length) {
-    errors.push(["specs", `${missing.map((item) => item.name).join(", ")} required`]);
-  }
+  for (const message of checkSpecs(product.specs, subcategory, "product")) errors.push(["specs", message]);
 };
 
 const validateMedia = (product, errors) => {

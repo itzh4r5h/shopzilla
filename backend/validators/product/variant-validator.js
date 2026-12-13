@@ -1,5 +1,6 @@
 const Joi = require("joi");
 const { validateSchema } = require("../../utils/validate-schema");
+const { specs } = require("./product-validator");
 
 const money = (label) =>
   Joi.number().min(0).precision(2).messages({
@@ -8,7 +9,8 @@ const money = (label) =>
     "any.required": `${label} is required`,
   });
 
-// the model checks optionValues against the product's options and mrp >= price
+// the model checks optionValues against the product's options, specs against the subcategory's
+// variant-scope specs, and mrp >= price
 const fields = {
   optionValues: Joi.array()
     .items(
@@ -35,12 +37,14 @@ const fields = {
     "any.required": "stock is required",
   }),
   isActive: Joi.boolean(),
+  specs,
 };
 
 const schemas = {
   createVariant: Joi.object({
     ...fields,
     optionValues: fields.optionValues.default([]),
+    specs: fields.specs.default([]),
     price: fields.price.required(),
     stock: fields.stock.default(0),
   }),

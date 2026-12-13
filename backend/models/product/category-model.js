@@ -1,10 +1,13 @@
 const mongoose = require("mongoose");
 const { slugify } = require("../../utils/helpers");
+const { SPEC_SCOPES } = require("../../utils/spec-values");
 
 // two levels: a top category (parent = null) and its subcategories.
 // products always belong to a subcategory, which defines what the products in it can have:
 //   options: what a buyer picks between, each combination is a variant (Size, Color, Storage...)
 //   specs:   what a seller describes, shown in the specifications table and used for filters (Material, RAM...)
+//            scope "product": one value for the whole product (Material)
+//            scope "variant": filled in on each variant, so it can change with the buyer's pick (Weight per size)
 
 const SPEC_TYPES = ["text", "number", "boolean", "select"];
 
@@ -34,6 +37,11 @@ const specSchema = new mongoose.Schema(
       default: "text",
     },
     values: [nameField("spec value")], // allowed values for "select"
+    scope: {
+      type: String,
+      enum: { values: SPEC_SCOPES, message: `spec scope must be one of ${SPEC_SCOPES.join(", ")}` },
+      default: "product",
+    },
     // e.g. "mAh", "GB"; only for number specs
     unit: {
       type: String,
@@ -46,7 +54,7 @@ const specSchema = new mongoose.Schema(
         message: "unit is only allowed for number specs",
       },
     },
-    required: { type: Boolean, default: false }, // every product must fill it in
+    required: { type: Boolean, default: false }, // every product (or every variant, for variant scope) must fill it in
     filterable: { type: Boolean, default: false }, // shown as a filter on listing pages
   },
   { _id: false }
@@ -146,4 +154,4 @@ categorySchema.statics.tree = async function (filter = {}) {
 
 const Category = mongoose.model("Category", categorySchema);
 
-module.exports = { Category, SPEC_TYPES };
+module.exports = { Category, SPEC_TYPES, SPEC_SCOPES };

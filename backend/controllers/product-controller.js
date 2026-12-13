@@ -47,7 +47,7 @@ const baseFilter = (query) => {
  *   minPrice, maxPrice                price range overlaps
  *   inStock=true                      only products with stock
  *   rating=4                          average rating at least 4
- *   spec.Material=Cotton,Polyester    any of these values (one param per spec)
+ *   spec.Material=Cotton,Polyester    any of these values (one param per spec), on the product or any active variant
  *   option.Size=M,L                   has an in-stock variant with these values (all option params on the same variant)
  */
 const listingFilter = async (query) => {
@@ -63,7 +63,14 @@ const listingFilter = async (query) => {
   const optionMatches = [];
   for (const [key, raw] of Object.entries(query)) {
     if (key.startsWith("spec.")) {
-      and.push({ specs: { $elemMatch: { name: key.slice(5), value: { $in: parseValues(raw) } } } });
+      const name = key.slice(5);
+      const values = parseValues(raw);
+      and.push({
+        $or: [
+          { specs: { $elemMatch: { name, value: { $in: values } } } },
+          { variantSpecs: { $elemMatch: { name, values: { $in: values } } } },
+        ],
+      });
     }
     if (key.startsWith("option.")) {
       const values = String(raw).split(",").map((value) => value.trim());
@@ -116,6 +123,12 @@ exports.getProductFilters = asyncHandler(async (req, res) => {
         brands: [{ $group: { _id: "$brand", count: { $sum: 1 } } }, { $sort: { count: -1, _id: 1 } }, { $limit: 50 }],
         price: [{ $group: { _id: null, min: { $min: "$priceRange.min" }, max: { $max: "$priceRange.max" } } }],
         specs: [{ $unwind: "$specs" }, { $group: { _id: { name: "$specs.name", value: "$specs.value" }, count: { $sum: 1 } } }],
+        // variant-scope spec values, counted once per product
+        variantSpecs: [
+          { $unwind: "$variantSpecs" },
+          { $unwind: "$variantSpecs.values" },
+          { $group: { _id: { name: "$variantSpecs.name", value: "$variantSpecs.values" }, count: { $sum: 1 } } },
+        ],
         options: [
           { $unwind: "$options" },
           { $unwind: "$options.values" },
@@ -143,7 +156,12 @@ exports.getProductFilters = asyncHandler(async (req, res) => {
 
     result.specs = subcategory.specs
       .filter((spec) => spec.filterable)
-      .map((spec) => ({ name: spec.name, type: spec.type, unit: spec.unit, values: valuesOf(facets.specs, spec.name) }))
+      .map((spec) => ({
+        name: spec.name,
+        type: spec.type,
+        unit: spec.unit,
+        values: valuesOf(spec.scope === "variant" ? facets.variantSpecs : facets.specs, spec.name),
+      }))
       .filter((spec) => spec.values.length);
 
     result.options = subcategory.options
@@ -173,7 +191,7 @@ exports.getProductBySlug = asyncHandler(async (req, res) => {
 
   const [variants, shop] = await Promise.all([
     Variant.find({ product: product._id, isActive: true })
-      .select("optionValues sku price mrp stock")
+      .select("optionValues specs sku price mrp stock")
       .sort({ price: 1 })
       .lean(),
     Seller.findOne({ user: product.seller?._id }).select("shopName shopSlug address.city address.state").lean(),

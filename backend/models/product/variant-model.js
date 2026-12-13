@@ -1,6 +1,8 @@
 const mongoose = require("mongoose");
 const { Product } = require("./product-model");
+const { Category } = require("./category-model");
 const { generateSKU } = require("../../utils/helpers");
+const { checkSpecs } = require("../../utils/spec-values");
 
 // one purchasable item: one combination of the product's options, with its own sku, price and stock.
 // a product without options has exactly one variant with no optionValues
@@ -22,6 +24,16 @@ const variantSchema = new mongoose.Schema(
     ],
     // "Color:Red|Size:M", unique per product so a combination can't be added twice
     optionKey: { type: String, default: "" },
+
+    // the subcategory's variant-scope specs, which can differ between variants
+    // e.g. [{ name: "Weight", value: 180 }, { name: "Processor", value: "A18" }]
+    specs: [
+      {
+        _id: false,
+        name: { type: String, required: [true, "spec name is required"], trim: true },
+        value: { type: mongoose.Schema.Types.Mixed, required: [true, "spec value is required"] },
+      },
+    ],
 
     sku: {
       type: String,
@@ -61,14 +73,18 @@ variantSchema.index({ seller: 1 });
 // =========================== VALIDATION ====================================
 
 variantSchema.pre("validate", async function () {
-  if (!this.isNew && !this.isModified("optionValues") && !this.isModified("product")) return;
+  if (!this.isNew && !["optionValues", "product", "specs"].some((path) => this.isModified(path))) return;
 
-  const product = await Product.findById(this.product).select("seller brand options").lean();
+  const product = await Product.findById(this.product).select("seller brand options subcategory").lean();
   if (!product) {
     this.invalidate("product", "product not found");
     return;
   }
   this.seller = product.seller;
+
+  // variant-scope specs follow the product's subcategory, like the product's own specs do
+  const subcategory = await Category.findById(product.subcategory).select("name specs").lean();
+  const specErrors = subcategory ? checkSpecs(this.specs, subcategory, "variant") : ["the product's subcategory is gone"];
 
   // exactly one value for every product option, each one of that option's values.
   // errors are recorded at the end: assigning optionValues would clear an earlier invalidate()
@@ -91,6 +107,7 @@ variantSchema.pre("validate", async function () {
     errors.push("this variant has options the product doesn't have");
   }
 
+  if (specErrors.length) this.invalidate("specs", specErrors.join(", "));
   if (errors.length) {
     this.invalidate("optionValues", errors.join(", "));
     return;
@@ -106,25 +123,28 @@ variantSchema.pre("validate", async function () {
 
 // =========================== PRODUCT SUMMARY ====================================
 
-// recomputes the product's priceRange and inStock from its active variants
+// recomputes the product's priceRange, inStock and variantSpecs from its active variants
 variantSchema.statics.refreshProductSummary = async function (productId) {
-  const [summary] = await this.aggregate([
+  const [{ totals: [summary], specs }] = await this.aggregate([
     { $match: { product: new mongoose.Types.ObjectId(String(productId)), isActive: true } },
     {
-      $group: {
-        _id: null,
-        min: { $min: "$price" },
-        max: { $max: "$price" },
-        stock: { $sum: "$stock" },
+      $facet: {
+        totals: [{ $group: { _id: null, min: { $min: "$price" }, max: { $max: "$price" }, stock: { $sum: "$stock" } } }],
+        specs: [
+          { $unwind: "$specs" },
+          { $group: { _id: "$specs.name", values: { $addToSet: "$specs.value" } } },
+          { $sort: { _id: 1 } },
+        ],
       },
     },
   ]);
 
+  const variantSpecs = specs.map(({ _id, values }) => ({ name: _id, values }));
   await Product.updateOne(
     { _id: productId },
     summary
-      ? { $set: { priceRange: { min: summary.min, max: summary.max }, inStock: summary.stock > 0 } }
-      : { $unset: { priceRange: 1 }, $set: { inStock: false } }
+      ? { $set: { priceRange: { min: summary.min, max: summary.max }, inStock: summary.stock > 0, variantSpecs } }
+      : { $unset: { priceRange: 1 }, $set: { inStock: false, variantSpecs: [] } }
   );
 };
 

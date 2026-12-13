@@ -19,6 +19,19 @@ const objectId = (label) =>
     "any.required": `${label} is required`,
   });
 
+// [{ name, value }] where value is text, a number or true/false; the models check it against the subcategory
+const specs = Joi.array()
+  .items(
+    Joi.object({
+      name: text("spec name", 30).required(),
+      value: Joi.alternatives().try(text("spec value", 200), Joi.number(), Joi.boolean()).required().messages({
+        "alternatives.match": "spec value must be text, a number or true/false",
+        "any.required": "spec value is required",
+      }),
+    })
+  )
+  .max(50);
+
 // what the seller sends; the model then checks options and specs against the subcategory
 const fields = {
   name: text("name", 150).min(2).messages({ "string.min": "name should be at least 2 characters long" }),
@@ -40,17 +53,7 @@ const fields = {
     )
     .max(MAX_OPTIONS)
     .messages({ "array.max": `a product can have at most ${MAX_OPTIONS} options` }),
-  specs: Joi.array()
-    .items(
-      Joi.object({
-        name: text("spec name", 30).required(),
-        value: Joi.alternatives().try(text("spec value", 200), Joi.number(), Joi.boolean()).required().messages({
-          "alternatives.match": "spec value must be text, a number or true/false",
-          "any.required": "spec value is required",
-        }),
-      })
-    )
-    .max(50),
+  specs,
 };
 
 const required = ["name", "description", "brand", "category", "subcategory"];
@@ -85,4 +88,4 @@ const schemas = {
 
 const validate = (schemaName, data) => validateSchema(schemas[schemaName], data);
 
-module.exports = { validate };
+module.exports = { validate, specs };

@@ -1,6 +1,6 @@
 const Joi = require("joi");
 const { validateSchema } = require("../../utils/validate-schema");
-const { SPEC_TYPES } = require("../../models/product/category-model");
+const { SPEC_TYPES, SPEC_SCOPES } = require("../../models/product/category-model");
 
 const text = (label, max) =>
   Joi.string().trim().min(1).max(max).messages({
@@ -24,6 +24,10 @@ const spec = Joi.object({
     "any.only": `spec type must be one of ${SPEC_TYPES.join(", ")}`,
   }),
   values: Joi.array().items(text("spec value", 30)).max(100).default([]),
+  // "product": one value for the whole product; "variant": each variant fills it in
+  scope: Joi.string().valid(...SPEC_SCOPES).default("product").messages({
+    "any.only": `spec scope must be one of ${SPEC_SCOPES.join(", ")}`,
+  }),
   // a unit (e.g. "GB", "mAh") only makes sense for numbers
   unit: Joi.when("type", {
     is: "number",
