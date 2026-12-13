@@ -53,8 +53,8 @@ export const action = async ({ params, request }) => {
       name: s.name.trim(),
       type: s.type,
       values: s.type === "select" ? splitValues(s.values) : [],
-      // The API takes a unit only on number specs (api-guide §10); other types send none.
-      ...(s.type === "number" ? { unit: s.unit.trim() || null } : {}),
+      // The API takes a unit only on number specs (api-guide §10), and only as text: an empty one is left out.
+      ...(s.type === "number" && s.unit.trim() ? { unit: s.unit.trim() } : {}),
       // Always sent: on PATCH a missing scope means "product".
       scope: s.scope === "variant" ? "variant" : "product",
       required: Boolean(s.required),

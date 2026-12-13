@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, redirect, useFetcher, useLoaderData } from "react-router";
 import { ChevronRight, FolderPlus, Plus, Trash2 } from "lucide-react";
 import { createCategory, createSubcategory, deleteCategory, listAdminCategories, updateCategory } from "../../api/admin";
@@ -129,8 +129,13 @@ const NewCategory = ({ target, onClose }) => {
   const fetcher = useFetcher();
   const result = useActionToast(fetcher);
   const isSub = target && target !== "top";
+  // Close once for each new success. The fetcher keeps its last result, so without
+  // this the old success would shut the dialog again the next time it opens.
+  const closedFor = useRef(null);
   useEffect(() => {
-    if (fetcher.state === "idle" && result?.ok) onClose();
+    if (fetcher.state !== "idle" || !result?.ok || closedFor.current === result) return;
+    closedFor.current = result;
+    onClose();
   }, [fetcher.state, result, onClose]);
   return (
     <Dialog open={Boolean(target)} onClose={onClose} title={isSub ? `New in ${target.name}.` : "New category."} wide>
