@@ -26,6 +26,11 @@ export const loader = async ({ params, request }) => {
 };
 
 const SPEC_TYPES = ["text", "number", "boolean", "select"];
+// Where sellers fill a spec in (api-guide §10): once for the product, or for each variant.
+const SPEC_SCOPES = [
+  { value: "product", label: "Product" },
+  { value: "variant", label: "Each variant" },
+];
 const splitValues = (text = "") => [...new Set(text.split(",").map((v) => v.trim()).filter(Boolean))];
 
 export const action = async ({ params, request }) => {
@@ -50,6 +55,8 @@ export const action = async ({ params, request }) => {
       values: s.type === "select" ? splitValues(s.values) : [],
       // The API takes a unit only on number specs (api-guide §10); other types send none.
       ...(s.type === "number" ? { unit: s.unit.trim() || null } : {}),
+      // Always sent: on PATCH a missing scope means "product".
+      scope: s.scope === "variant" ? "variant" : "product",
       required: Boolean(s.required),
       filterable: Boolean(s.filterable),
     }));
@@ -84,7 +91,7 @@ export const Component = () => {
 };
 
 const blankOption = () => ({ key: crypto.randomUUID(), name: "", values: "" });
-const blankSpec = () => ({ key: crypto.randomUUID(), name: "", type: "text", values: "", unit: "", required: false, filterable: true });
+const blankSpec = () => ({ key: crypto.randomUUID(), name: "", type: "text", values: "", unit: "", scope: "product", required: false, filterable: true });
 
 /** What the form holds, without the row keys, to tell saved from unsaved. */
 const snapshot = ({ name, icon, isActive, options, specs }) =>
@@ -103,7 +110,7 @@ const Editor = ({ category, isSub }) => {
   const [isActive, setActive] = useState(category.isActive);
   const [options, setOptions] = useState(() => (category.options ?? []).map((o) => ({ key: crypto.randomUUID(), name: o.name, values: (o.values ?? []).join(", ") })));
   const [specs, setSpecs] = useState(() =>
-    (category.specs ?? []).map((s) => ({ key: crypto.randomUUID(), name: s.name, type: s.type ?? "text", values: (s.values ?? []).join(", "), unit: s.unit ?? "", required: Boolean(s.required), filterable: s.filterable !== false }))
+    (category.specs ?? []).map((s) => ({ key: crypto.randomUUID(), name: s.name, type: s.type ?? "text", values: (s.values ?? []).join(", "), unit: s.unit ?? "", scope: s.scope ?? "product", required: Boolean(s.required), filterable: s.filterable !== false }))
   );
   // The row just added: its first field takes focus, which also scrolls it into view.
   const [fresh, setFresh] = useState(null);
@@ -186,12 +193,13 @@ const Editor = ({ category, isSub }) => {
           <section className="flex flex-col gap-4" aria-labelledby="specs-title">
             <div>
               <h2 id="specs-title" className="h-heading flex items-center gap-3">Specs. <span className="tag">{specs.length}</span></h2>
-              <p className="text-label text-muted">Specs are facts that sellers give, for example material or battery life. Buyers can filter by the filterable specs.</p>
+              <p className="text-label text-muted">Specs are facts that sellers give, for example material or battery life. Buyers can filter by the filterable specs. Set a spec on each variant when its value can change with the options, for example weight for each storage size.</p>
             </div>
             {specs.map((s) => (
-              <div key={s.key} className="card card--flat grid sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_9rem_minmax(0,1.4fr)_auto] gap-4 items-end">
+              <div key={s.key} className="card card--flat grid sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_9rem_11.5rem_minmax(0,1.4fr)_auto] gap-4 items-end">
                 <Field label="Spec" value={s.name} onChange={(e) => edit(setSpecs, s.key, { name: e.target.value })} placeholder="Material" required autoFocus={s.key === fresh} />
                 <Select field label="Type" value={s.type} options={SPEC_TYPES} onChange={(type) => edit(setSpecs, s.key, type === "number" ? { type } : { type, unit: "" })} />
+                <Select field label="Set on" value={s.scope} options={SPEC_SCOPES} onChange={(scope) => edit(setSpecs, s.key, { scope })} />
                 {s.type === "select" ? (
                   <Field label="Values" value={s.values} onChange={(e) => edit(setSpecs, s.key, { values: e.target.value })} placeholder="Cotton, Wool" required />
                 ) : s.type === "number" ? (
@@ -199,8 +207,9 @@ const Editor = ({ category, isSub }) => {
                 ) : (
                   <div className="hidden lg:block" />
                 )}
-                <button type="button" className="icon-btn size-10 mb-1" aria-label={`Remove spec ${s.name || ""}`} onClick={() => drop(setSpecs, s.key)}><Icon as={X} size={18} /></button>
-                <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+                {/* On wide screens the remove button ends the field row; on narrower ones it ends the chip row. */}
+                <button type="button" className="icon-btn size-10 mb-1 hidden lg:grid" aria-label={`Remove spec ${s.name || ""}`} onClick={() => drop(setSpecs, s.key)}><Icon as={X} size={18} /></button>
+                <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-5">
                   <label className="chip cursor-pointer">
                     <input type="checkbox" className="sr-only" checked={s.required} onChange={(e) => edit(setSpecs, s.key, { required: e.target.checked })} />
                     Required
@@ -209,6 +218,7 @@ const Editor = ({ category, isSub }) => {
                     <input type="checkbox" className="sr-only" checked={s.filterable} onChange={(e) => edit(setSpecs, s.key, { filterable: e.target.checked })} />
                     Filterable
                   </label>
+                  <button type="button" className="icon-btn size-10 ml-auto lg:hidden" aria-label={`Remove spec ${s.name || ""}`} onClick={() => drop(setSpecs, s.key)}><Icon as={X} size={18} /></button>
                 </div>
               </div>
             ))}

@@ -88,6 +88,8 @@ export const Component = () => {
   const user = useUser();
   const { chosen, variant, choose, available } = useSelection(product, variants);
   const [qty, setQty] = useState(1);
+  // The product's specs, then the selected variant's own (api-guide §6); those change with the selection.
+  const specs = [...product.specs, ...(variant?.specs ?? [])];
   const cart = useFetcher();
   useActionToast(cart);
 
@@ -237,11 +239,11 @@ export const Component = () => {
           <p className="whitespace-pre-line">{product.description}</p>
         </section>
 
-        {product.specs.length > 0 && (
+        {specs.length > 0 && (
           <section className="flex flex-col gap-3">
             <h2 className="h-heading">Details.</h2>
             <dl className="card card--flat grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
-              {product.specs.map((s) => {
+              {specs.map((s) => {
                 const unit = product.subcategory.specs?.find((d) => d.name === s.name)?.unit;
                 const value = s.value === true ? "Yes" : s.value === false ? "No" : `${s.value}${unit ? ` ${unit}` : ""}`;
                 return (

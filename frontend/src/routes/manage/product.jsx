@@ -11,8 +11,8 @@ import { useConfirm } from "../../hooks/useConfirm";
 import { PageHeader } from "../../ui/PageHeader";
 import { Field } from "../../ui/Field";
 import { Dialog } from "../../ui/Dialog";
-import { ProductDetailsFields } from "../../ui/ProductDetailsFields";
-import { productBodyFrom } from "../../lib/forms";
+import { ProductDetailsFields, SpecInput } from "../../ui/ProductDetailsFields";
+import { isVariantSpec, productBodyFrom, specsFrom } from "../../lib/forms";
 import { apiFor, scopeOf } from "./scope";
 import { Select } from "../../ui/Select";
 
@@ -76,6 +76,10 @@ export const action = async ({ params, request }) => {
         isActive: body.isActive === "true",
       };
       if (fields.mrp !== undefined && fields.mrp < fields.price) return invalid("The MRP must be equal to or more than the price.");
+      // Variant-scope specs (api-guide §9). A PATCH replaces the whole list, so every one is sent.
+      const { category } = (await load(request, getCategory(body.subcategory))).data;
+      const variantSpecs = (category.specs ?? []).filter(isVariantSpec);
+      if (variantSpecs.length) fields.specs = specsFrom(body, variantSpecs);
       if (body.intent === "add-variant") return attempt(request, () => api.addVariant(id, { ...fields, optionValues, stock: Number(body.stock) || 0 }));
       return attempt(request, () => api.updateVariant(id, body.variantId, fields));
     }
@@ -133,7 +137,7 @@ export const Component = () => {
         <Details product={product} definition={definition} usedValues={usedValues} />
         <Images product={product} />
       </div>
-      <Variants product={product} variants={variants} />
+      <Variants product={product} variants={variants} specs={(definition.specs ?? []).filter(isVariantSpec)} />
     </div>
   );
 };
@@ -222,7 +226,7 @@ const Images = ({ product }) => {
   );
 };
 
-const Variants = ({ product, variants }) => {
+const Variants = ({ product, variants, specs }) => {
   const [editing, setEditing] = useState(null); // null · "new" · variant
   const save = useFetcher();
   useActionToast(save);
@@ -243,7 +247,7 @@ const Variants = ({ product, variants }) => {
           <table className="table min-w-[44rem]">
             <thead><tr><th>Variant</th><th>SKU</th><th className="text-right">Price</th><th className="text-right">MRP</th><th>Stock</th><th>Sold</th><th /></tr></thead>
             <tbody>
-              {variants.map((v) => <VariantRow key={v._id} v={v} onEdit={() => setEditing(v)} />)}
+              {variants.map((v) => <VariantRow key={v._id} v={v} specs={specs} onEdit={() => setEditing(v)} />)}
             </tbody>
           </table>
         </div>
@@ -254,6 +258,7 @@ const Variants = ({ product, variants }) => {
       <Dialog open={Boolean(editing)} onClose={() => setEditing(null)} title={editing === "new" ? "New variant" : "Edit variant"}>
         {editing && (
           <save.Form method="post" className="flex flex-col gap-4">
+            <input type="hidden" name="subcategory" value={product.subcategory._id} />
             {editing === "new" ? (
               product.options.map((o) => (
                 <Select key={o.name} field label={o.name} name={`opt.${o.name}`} required options={o.values} />
@@ -269,6 +274,9 @@ const Variants = ({ product, variants }) => {
               <Field label="MRP (₹, optional)" name="mrp" type="number" min="1" step="0.01" defaultValue={editing.mrp ?? ""} />
               {editing === "new" && <Field label="Stock" name="stock" type="number" min="0" step="1" defaultValue={0} />}
               <Field label="SKU (optional)" name="sku" maxLength={40} defaultValue={editing.sku ?? ""} hint={editing === "new" ? "Made for you if left empty" : undefined} />
+              {specs.map((s) => (
+                <SpecInput key={s.name} spec={s} value={editing.specs?.find((v) => v.name === s.name)?.value} />
+              ))}
             </div>
             <Select
               field
@@ -290,13 +298,29 @@ const Variants = ({ product, variants }) => {
   );
 };
 
-const VariantRow = ({ v, onEdit }) => {
+/** "Weight 180 g, Waterproof yes": a variant's spec values, with units, in the definition's order. */
+const specText = (variant, specs) =>
+  specs
+    .map((d) => {
+      const value = variant.specs?.find((s) => s.name === d.name)?.value;
+      if (value === undefined || value === null || value === "") return null;
+      if (typeof value === "boolean") return `${d.name} ${value ? "yes" : "no"}`;
+      return `${d.name} ${value}${d.unit ? ` ${d.unit}` : ""}`;
+    })
+    .filter(Boolean)
+    .join(", ");
+
+const VariantRow = ({ v, specs, onEdit }) => {
+  const details = specText(v, specs);
   const { guard } = useConfirm();
   const fetcher = useFetcher();
   useActionToast(fetcher);
   return (
     <tr className={fetcher.state !== "idle" ? "opacity-60" : ""}>
-      <td className="font-bold">{optionText(v.optionValues) || "Single"}</td>
+      <td>
+        <span className="font-bold">{optionText(v.optionValues) || "Single"}</span>
+        {details && <span className="block text-label text-muted">{details}</span>}
+      </td>
       <td className="text-label">{v.sku}</td>
       <td className="text-right figure">{formatINR(v.price)}</td>
       <td className="text-right text-muted">{v.mrp ? formatINR(v.mrp) : "–"}</td>

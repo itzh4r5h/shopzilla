@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Field } from "./Field";
 import { Select } from "./Select";
+import { isVariantSpec } from "../lib/forms";
 
 /**
  * Name, brand, description, plus the inputs the subcategory defines
@@ -11,6 +12,8 @@ import { Select } from "./Select";
 export const ProductDetailsFields = ({ product = {}, definition, usedValues = {} }) => {
   const specValue = (name) => product.specs?.find((s) => s.name === name)?.value;
   const chosen = (name) => product.options?.find((o) => o.name === name)?.values ?? [];
+  const productSpecs = (definition?.specs ?? []).filter((s) => !isVariantSpec(s));
+  const variantSpecs = (definition?.specs ?? []).filter(isVariantSpec);
 
   return (
     <div className="flex flex-col gap-5">
@@ -18,12 +21,17 @@ export const ProductDetailsFields = ({ product = {}, definition, usedValues = {}
       <Field label="Brand" name="brand" maxLength={50} defaultValue={product.brand} />
       <Field label="Description" as="textarea" name="description" required minLength={10} maxLength={10000} defaultValue={product.description} className="[&_textarea]:min-h-36" />
 
-      {definition?.specs?.length > 0 && (
+      {(productSpecs.length > 0 || variantSpecs.length > 0) && (
         <fieldset className="grid sm:grid-cols-2 gap-4">
           <legend className="font-display text-title pb-3">Specs that buyers filter by</legend>
-          {definition.specs.map((s) => (
+          {productSpecs.map((s) => (
             <SpecInput key={s.name} spec={s} value={specValue(s.name)} />
           ))}
+          {variantSpecs.length > 0 && (
+            <p className="text-label text-muted sm:col-span-2">
+              You give {listText(variantSpecs.map((s) => s.name))} on each variant.
+            </p>
+          )}
         </fieldset>
       )}
 
@@ -43,7 +51,10 @@ export const ProductDetailsFields = ({ product = {}, definition, usedValues = {}
 // An optional spec can be set back to empty.
 const NONE = { value: "", label: "None" };
 
-const SpecInput = ({ spec, value }) => {
+const listText = (items) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
+
+/** One input for a spec, by its type. Used for product specs here and for variant specs in the variant form. */
+export const SpecInput = ({ spec, value }) => {
   const label = `${spec.name}${spec.unit ? ` (${spec.unit})` : ""}${spec.required ? "" : " (optional)"}`;
   const name = `spec.${spec.name}`;
   if (spec.type === "boolean") {
