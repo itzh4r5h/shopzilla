@@ -49,7 +49,7 @@ Components read component tokens. Pages read semantic tokens through Tailwind ut
 | **Highlight (pink)** | `--sz-color-highlight`, `-soft` | `bg-highlight` | count badges, summary cards, the seller hub band |
 | **Selected (cobalt)** | `--sz-color-selected` / `--sz-shadow-selected` | `bg-selected`, `shadow-selected` | every active or selected state: tab, chip, pagination, nav item, picked icon. White text, cocoa outline, small hard shadow |
 | Accent (cobalt fill) | `--sz-color-accent`, `--sz-color-on-accent` | `bg-accent`, `text-on-accent` | one promo tile, one icon tint per rotation. Never a state |
-| Inverse (cocoa) | `--sz-color-inverse` | `bg-inverse` | the footer, the phone bottom bar, the admin title band, the dark button |
+| Inverse (cocoa) | `--sz-color-inverse` | `bg-inverse` | the footer, the phone bottom bar, the admin title card, the dark button |
 | Picture slot | `--sz-color-slot` | `bg-slot` | behind product images while they load |
 | Status | `--sz-color-success`/`danger`/`info`/`warning` (+`-soft`) | `text-success`, `bg-danger-soft`, ... | order status, stock, form errors |
 
@@ -155,7 +155,7 @@ Chubbo, cocoa, tabular, no fill. Struck MRP beside it in muted. On a photo or a 
 - **Cart:** an icon only (`.icon-btn`, `aria-label="Cart, N items"`) with a pink `.count-badge`.
 - **Avatar menu (`.avatar` button + MUI Menu):** the profile picture, or Lucide `CircleUserRound` on yellow. It holds Home, Orders, Profile, Sell on ShopZilla / Seller hub, Admin and Sign out. The current page's item is cobalt.
 - **Bottom bar (below md only):** an outlined cocoa pill with the cart and the avatar.
-- **Area tabs (`.tab` links in `src/ui/AreaLayout.jsx`):** under the seller (pink band) and admin (cocoa band) titles. Surface pills; the current one is cobalt.
+- **Area tabs (`.tab` links in `src/ui/AreaLayout.jsx`):** inside the seller (pink) and admin (cocoa) title card, an outlined card within the page width with even padding round the title and tabs. Surface pills; the current one is cobalt.
 - **Footer:** a slim cocoa bar in three columns (one centred stack below md): the Chubbo wordmark on the left, "Made by Harsh" in the centre, and GitHub, X and LinkedIn icon links on the right. Brand marks are inline SVGs (Simple Icons paths) because Lucide has no brand logos; each link has an `aria-label`.
 
 ### Home page (`src/routes/home.jsx`)
@@ -200,7 +200,7 @@ react-toastify, themed in `src/css/toastifyCustom.css`: outlined with a small ha
 | Cards | outlined `.card`, fills allowed, `.lift` on links | `.card--flat` for lists, outlined only for stat cards and dialogs |
 | Tables | n/a | `.table` |
 | Type | display sizes allowed | headings stop at `.h-section` |
-| Colour bands | up to two | the area's title band (pink seller, cocoa admin) |
+| Colour bands | up to two | the area's title card (pink seller, cocoa admin) |
 
 ## Accessibility
 
