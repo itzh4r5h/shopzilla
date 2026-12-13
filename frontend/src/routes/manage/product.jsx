@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, redirect, useFetcher, useLoaderData, useSearchParams } from "react-router";
-import { Archive, Eye, FileClock, ImagePlus, PencilLine, Plus, Save, Trash2, Upload, X } from "lucide-react";
+import { Archive, Check, Eye, FileClock, ImagePlus, PencilLine, Plus, Save, Trash2, Upload, X } from "lucide-react";
 import { getCategory } from "../../api/catalog";
 import { attempt, load, readBody, unknownIntent } from "../../lib/actions";
 import { formatINR, optionText, statusTag, sentence } from "../../lib/format";
@@ -11,8 +11,9 @@ import { useConfirm } from "../../hooks/useConfirm";
 import { PageHeader } from "../../ui/PageHeader";
 import { Field } from "../../ui/Field";
 import { Dialog } from "../../ui/Dialog";
-import { ProductDetailsFields, SpecInput } from "../../ui/ProductDetailsFields";
-import { isVariantSpec, productBodyFrom, specsFrom } from "../../lib/forms";
+import { BasicFields, OptionFields, SpecFields, SpecInput } from "../../ui/ProductDetailsFields";
+import { FormSection } from "../../ui/FormSection";
+import { isVariantSpec, OPTIONS_NOTE, productBodyFrom, specsFrom } from "../../lib/forms";
 import { apiFor, scopeOf } from "./scope";
 import { Select } from "../../ui/Select";
 import { COLOUR_NAMES, detectColour } from "../../lib/colour";
@@ -193,34 +194,93 @@ export const Component = () => {
         </status.Form>
       </PageHeader>
 
-      {params.get("created") && (
-        <p role="status" className="card card--highlight font-bold">We saved the draft. Add variants and one or more photos. Then publish the product.</p>
+      {/* While it is a draft, the page leads with what is left to do, in the order it is done. */}
+      {product.status === "draft" && (
+        <Steps
+          created={Boolean(params.get("created"))}
+          photos={product.media.reduce((s, g) => s + g.images.length, 0)}
+          variants={variants.length}
+          onPublish={() => setStatus("active")}
+          busy={status.state !== "idle"}
+        />
       )}
 
-      <div className="grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-8 items-start">
-        <Details product={product} definition={definition} usedValues={usedValues} />
-        <Images product={product} definition={definition} />
-      </div>
+      <Images product={product} definition={definition} />
       <Variants product={product} variants={variants} specs={(definition.specs ?? []).filter(isVariantSpec)} photoName={definition.options?.find((o) => o.photos)?.name ?? null} />
+      <Details product={product} definition={definition} usedValues={usedValues} />
     </div>
   );
 };
+
+const Steps = ({ created, photos, variants, onPublish, busy }) => {
+  const steps = [
+    { title: "Add photos", done: photos > 0, text: photos ? `${photos} ${photos === 1 ? "photo" : "photos"}` : "One or more photos." },
+    { title: "Add variants", done: variants > 0, text: variants ? `${variants} ${variants === 1 ? "variant" : "variants"}` : "Each one has a price and stock." },
+  ];
+  const ready = steps.every((s) => s.done);
+  return (
+    <section aria-labelledby="steps-title" className="card card--highlight p-6 md:p-8 flex flex-col gap-5">
+      <h2 id="steps-title" className="h-heading" role={created ? "status" : undefined}>{created ? "We saved the draft." : "Finish the draft."}</h2>
+      <ol className="grid sm:grid-cols-3 gap-4">
+        {steps.map((s, i) => (
+          <li key={s.title} className="flex items-start gap-3">
+            <StepMark n={i + 1} done={s.done} />
+            <div>
+              <p className="font-bold">{s.title}</p>
+              <p className="text-label">{s.done ? `Done: ${s.text}` : s.text}</p>
+            </div>
+          </li>
+        ))}
+        <li className="flex items-start gap-3">
+          <StepMark n={3} done={false} />
+          <div className="flex flex-col gap-2 items-start">
+            <p className="font-bold">Publish</p>
+            {ready ? (
+              <button type="button" className="btn btn--primary btn--sm" onClick={onPublish} aria-busy={busy}><Icon as={Upload} size={16} />Publish</button>
+            ) : (
+              <p className="text-label">Buyers see the product after you publish it.</p>
+            )}
+          </div>
+        </li>
+      </ol>
+    </section>
+  );
+};
+
+const StepMark = ({ n, done }) => (
+  <span className={`grid place-items-center size-8 shrink-0 rounded-full border-2 font-bold ${done ? "bg-ink text-paper border-ink" : "border-current"}`}>
+    {done ? <Icon as={Check} size={16} /> : <span aria-hidden="true">{n}</span>}
+    <span className="sr-only">{done ? `Step ${n}, done.` : `Step ${n}.`}</span>
+  </span>
+);
 
 const Details = ({ product, definition, usedValues }) => {
   const fetcher = useFetcher();
   useActionToast(fetcher);
   return (
-    <section className="card p-6 flex flex-col gap-4">
-      <h2 className="h-heading">Details.</h2>
-      <p className="text-label text-muted">{product.category.name} / {product.subcategory.name}</p>
-      <fetcher.Form method="post" className="flex flex-col gap-5">
-        <input type="hidden" name="subcategory" value={product.subcategory._id} />
-        <ProductDetailsFields product={product} definition={definition} usedValues={usedValues} />
-        <button name="intent" value="details" className="btn btn--primary w-fit" aria-busy={fetcher.state !== "idle"}>
+    <fetcher.Form method="post" className="card p-6 md:p-10">
+      <input type="hidden" name="subcategory" value={product.subcategory._id} />
+      <FormSection id="details" title="Details." note={`${product.category.name} / ${product.subcategory.name}`}>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <BasicFields product={product} />
+        </div>
+      </FormSection>
+      {definition.specs?.length > 0 && (
+        <FormSection id="specs" title="Specs." note="Buyers filter by these.">
+          <SpecFields product={product} definition={definition} labelledBy="specs-title" />
+        </FormSection>
+      )}
+      {definition.options?.length > 0 && (
+        <FormSection id="options" title="Options." note={OPTIONS_NOTE}>
+          <OptionFields product={product} definition={definition} usedValues={usedValues} labelledBy="options-title" />
+        </FormSection>
+      )}
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-10 pt-6">
+        <button name="intent" value="details" className="btn btn--primary w-fit lg:col-start-2" aria-busy={fetcher.state !== "idle"}>
           <Icon as={Save} size={18} />Save details
         </button>
-      </fetcher.Form>
-    </section>
+      </div>
+    </fetcher.Form>
   );
 };
 
@@ -281,19 +341,24 @@ const Images = ({ product, definition }) => {
   }, [upload.state, upload.data]);
 
   return (
-    <section className="card card--highlight p-6 flex flex-col gap-5">
+    <section aria-labelledby="photos-title" className="card p-6 md:p-10 grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-x-10 gap-y-6">
+      {/* Left: the photos the product has, by group. Right: adding more. */}
+      <div className="flex flex-col gap-5 min-w-0">
       <div className="flex items-end justify-between gap-3">
-        <h2 className="h-heading">Photos.</h2>
+        <h2 id="photos-title" className="h-heading">Photos.</h2>
         <span className="text-label font-bold">{count} of 10</span>
       </div>
-      {groups.map((g) => {
+      {count === 0 && (
+        <p className="grid place-items-center min-h-40 flex-1 rounded-inner border-2 border-dashed border-line text-label text-muted text-center p-6">There are no photos yet.</p>
+      )}
+      {count > 0 && groups.map((g) => {
         const imgs = product.media.find((m) => m.optionValue === g.optionValue)?.images ?? [];
         if (!imgs.length && g.optionValue !== null) return null;
         return (
           <div key={g.label} className="flex flex-col gap-2">
             <h3 className="font-bold text-label">{g.label}</h3>
             {imgs.length ? (
-              <ul className="grid grid-cols-4 gap-2">
+              <ul className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-5 gap-2">
                 {imgs.map((im) => (
                   <li key={im.fileId} className="relative aspect-square rounded-inner overflow-hidden bg-surface">
                     <img src={im.url} alt="" className="w-full h-full object-cover" />
@@ -313,7 +378,9 @@ const Images = ({ product, definition }) => {
         );
       })}
 
-      <div className="flex flex-col gap-3 pt-4 border-t-2 border-dashed border-ink/25">
+      </div>
+
+      <div className="flex flex-col gap-3 pt-6 lg:pt-0 lg:pl-10 border-t-2 lg:border-t-0 lg:border-l-2 border-dashed border-line">
         {photoName && (
           <p className="text-label">
             Add a photo of each {photoName.toLowerCase()} that you sell. We name the {photoName.toLowerCase()} from the photo, and you can change the name before you add it.
@@ -382,9 +449,6 @@ const Variants = ({ product, variants, specs, photoName }) => {
           <Icon as={Plus} size={16} />Add variant
         </button>
       </div>
-      {needsPhotosFirst && (
-        <p className="card card--highlight font-bold">Add the photos first. Each {photoName.toLowerCase()} comes from its photos, and each variant needs its {photoName.toLowerCase()}.</p>
-      )}
       {variants.length ? (
         <div className="card card--flat p-0 overflow-x-auto">
           <table className="table min-w-[44rem]">
@@ -395,7 +459,11 @@ const Variants = ({ product, variants, specs, photoName }) => {
           </table>
         </div>
       ) : (
-        <p className="card card--flat">There are no variants. Add a variant for each combination that you sell.</p>
+        <p className="card card--flat">
+          {needsPhotosFirst
+            ? `Add the photos first. Each ${photoName.toLowerCase()} comes from its photos, and each variant needs its ${photoName.toLowerCase()}.`
+            : "There are no variants. Add a variant for each combination that you sell."}
+        </p>
       )}
 
       <Dialog open={Boolean(editing)} onClose={() => setEditing(null)} title={editing === "new" ? "New variant" : "Edit variant"}>

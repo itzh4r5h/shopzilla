@@ -10,6 +10,7 @@ import { PageHeader } from "../../ui/PageHeader";
 import { BasicFields, OptionFields, SpecFields } from "../../ui/ProductDetailsFields";
 import { OPTIONS_NOTE, productBodyFrom } from "../../lib/forms";
 import { Select } from "../../ui/Select";
+import { FormSection } from "../../ui/FormSection";
 
 export const loader = async ({ request }) => (await load(request, listCategories())).data.categories;
 
@@ -44,7 +45,7 @@ export const Component = () => {
       {/* scroll-mb keeps a focused field clear of the sticky create bar. */}
       <Form method="post" className="flex flex-col gap-6 [&_input]:scroll-mb-32 [&_textarea]:scroll-mb-32">
         <div className="card p-6 md:p-10">
-          <Row id="where" title="Where it's sold." note="The subcategory sets the specs and options below.">
+          <FormSection id="where" title="Where it's sold." note="The subcategory sets the specs and options below.">
             <div className="grid sm:grid-cols-2 gap-4">
               <Select
                 field
@@ -71,26 +72,26 @@ export const Component = () => {
                 onChange={setSubId}
               />
             </div>
-          </Row>
+          </FormSection>
 
-          <Row id="details" title="Details.">
+          <FormSection id="details" title="Details.">
             <div className="grid sm:grid-cols-2 gap-4">
               <BasicFields />
             </div>
-          </Row>
+          </FormSection>
 
           {/* Keyed by subcategory, so a new choice starts its specs and options empty. */}
           {sub && (
             <Fragment key={sub._id}>
               {sub.specs?.length > 0 && (
-                <Row id="specs" title="Specs." note="Buyers filter by these.">
+                <FormSection id="specs" title="Specs." note="Buyers filter by these.">
                   <SpecFields definition={sub} labelledBy="specs-title" />
-                </Row>
+                </FormSection>
               )}
               {sub.options?.length > 0 && (
-                <Row id="options" title="Options." note={OPTIONS_NOTE}>
+                <FormSection id="options" title="Options." note={OPTIONS_NOTE}>
                   <OptionFields definition={sub} labelledBy="options-title" />
-                </Row>
+                </FormSection>
               )}
             </Fragment>
           )}
@@ -119,13 +120,3 @@ export const Component = () => {
   );
 };
 
-/** One section of the form: its title and note on the left, its fields on the right; stacked below lg. */
-const Row = ({ id, title, note, children }) => (
-  <section aria-labelledby={`${id}-title`} className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-10 gap-y-4 py-8 first:pt-0 last:pb-0 border-t-2 border-dashed border-line first:border-t-0">
-    <div className="flex flex-col gap-1">
-      <h2 id={`${id}-title`} className="h-heading">{title}</h2>
-      {note && <p className="text-label text-muted max-w-[40ch]">{note}</p>}
-    </div>
-    <div className="min-w-0">{children}</div>
-  </section>
-);
