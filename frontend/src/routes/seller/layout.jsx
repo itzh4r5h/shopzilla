@@ -1,4 +1,6 @@
 import { ChartColumn, LayoutDashboard, Package, PackageX, Truck } from "lucide-react";
+import { useLoaderData } from "react-router";
+import { productsApi } from "../../api/seller";
 import { AreaLayout } from "../../ui/AreaLayout";
 import { useUser } from "../../router/useUser";
 
@@ -10,9 +12,21 @@ const TABS = [
   { to: "/seller/earnings", label: "Earnings", icon: ChartColumn },
 ];
 
+/**
+ * How many products the shop has, so "Out of stock" shows only when there is
+ * something to run out. Reruns after every write (actions revalidate it).
+ * If the count fails to load, the tab stays.
+ */
+export const loader = async () => ({
+  productCount: await productsApi("seller").stats().then((r) => r.data.products.total).catch(() => null),
+});
+
 // /seller/earnings is for sellers only (api-guide §9); admins see platform earnings in /admin.
 export const Component = () => {
   const user = useUser();
-  const tabs = user?.role === "seller" ? TABS : TABS.filter((t) => t.to !== "/seller/earnings");
+  const { productCount } = useLoaderData();
+  const tabs = TABS.filter(
+    (t) => !(t.to === "/seller/earnings" && user?.role !== "seller") && !(t.to === "/seller/out-of-stock" && productCount === 0)
+  );
   return <AreaLayout title="Seller hub." tabs={tabs} />;
 };
