@@ -150,7 +150,7 @@ exports.getUsers = asyncHandler(async (req, res) => {
     User.countDocuments(filter),
   ]);
 
-  sendResponse(res, 200, { data: { users, ...pageInfo(paging, total) } });
+  sendResponse(res, 200, { data: { users, pagination: pageInfo(paging, total) } });
 });
 
 exports.getTotalNumberOfUsers = asyncHandler(async (req, res) => {
@@ -233,7 +233,7 @@ exports.getSellers = asyncHandler(async (req, res) => {
       earnings: earnings.get(String(shop.user._id)),
     }));
 
-  sendResponse(res, 200, { data: { sellers, ...pageInfo(paging, total) } });
+  sendResponse(res, 200, { data: { sellers, pagination: pageInfo(paging, total) } });
 });
 
 // one seller's sales by year / month / day (same query as /admin/earnings)
