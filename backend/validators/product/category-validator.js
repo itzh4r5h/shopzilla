@@ -24,7 +24,12 @@ const spec = Joi.object({
     "any.only": `spec type must be one of ${SPEC_TYPES.join(", ")}`,
   }),
   values: Joi.array().items(text("spec value", 30)).max(100).default([]),
-  unit: text("unit", 10),
+  // a unit (e.g. "GB", "mAh") only makes sense for numbers
+  unit: Joi.when("type", {
+    is: "number",
+    then: text("unit", 10),
+    otherwise: Joi.any().forbidden().messages({ "any.unknown": "unit is only allowed for number specs" }),
+  }),
   required: Joi.boolean().default(false),
   filterable: Joi.boolean().default(false),
 });

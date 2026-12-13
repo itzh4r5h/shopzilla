@@ -40,10 +40,13 @@ Everything the backend exposes as of commit `be23860` on `main`: every endpoint,
 
 ### Pagination
 
-List endpoints take `?page` (from 1) and `?limit` (default 20 unless stated, max 50). The page info comes back in **one of two shapes**; each endpoint below says which:
+List endpoints take `?page` (from 1) and `?limit` (default 20 unless stated, max 50). Every list returns the page info in **one shape**:
 
-- **Spread:** `data: { <items>, page, limit, total, totalPages }`
-- **Nested:** `data: { <items>, pagination: { page, limit, total, totalPages } }`
+```json
+data: { "<items>": [...], "pagination": { "page", "limit", "total", "totalPages" } }
+```
+
+Below, `pagination` always means this object.
 
 ### IDs and money
 
@@ -229,7 +232,7 @@ Category object:
 ```json
 { "_id", "name", "slug", "icon", "parent": null | "<id>", "isActive",
   "options": [{ "name": "Size", "values": ["S","M","L"] }],
-  "specs": [{ "name": "Material", "type": "text|number|boolean|select", "values": [], "unit": "GB", "required": false, "filterable": true }] }
+  "specs": [{ "name": "Material", "type": "text|number|boolean|select", "values": [], "unit": "GB (number specs only)", "required": false, "filterable": true }] }
 ```
 
 - `options` lists what buyers choose between; each combination is a variant. Empty `values` means free text.
@@ -237,10 +240,10 @@ Category object:
 
 ### Product listing: `GET /products`
 
-Response, spread pagination:
+Response:
 
 ```json
-{ "products": [card], "page", "limit", "total", "totalPages" }
+{ "products": [card], "pagination": { "page", "limit", "total", "totalPages" } }
 ```
 
 Product **card**:
@@ -303,7 +306,7 @@ Takes the same `q`, `category` and `subcategory` params. Response:
 
 | Method & path | Auth | Body / query | Success `data` |
 |---|---|---|---|
-| `GET /products/:id/reviews` | – | `?sort=newest\|highest\|lowest`, `?rating=1..5`, page/limit (default 10) | `{ reviews: [{ _id, user: { _id, name, profilePic: { url } }, rating, comment, createdAt, updatedAt }], rating: { average, count, breakdown: { "1": n, ..., "5": n } }, pagination }` (nested) |
+| `GET /products/:id/reviews` | – | `?sort=newest\|highest\|lowest`, `?rating=1..5`, page/limit (default 10) | `{ reviews: [{ _id, user: { _id, name, profilePic: { url } }, rating, comment, createdAt, updatedAt }], rating: { average, count, breakdown: { "1": n, ..., "5": n } }, pagination }` |
 | `GET /products/:id/reviews/me` | signed in | – | `{ review }` or `{ review: null }` |
 | `PATCH /products/:id/reviews` | signed in | `{ rating (1–5 integer), comment? (≤2000) }` | 201 or 200 `{ review }` (creates or updates) |
 | `DELETE /products/:id/reviews` | signed in | – | message |
@@ -370,7 +373,7 @@ Rare 409s from verify:
 
 | Method & path | Query | Success `data` |
 |---|---|---|
-| `GET /orders` | `?status=`, page/limit (default 10) | `{ orders: [{ _id, seller, shopName, items: [{ name, image, quantity }], totalPrice, status, isPaid, createdAt }], pagination }` (nested). Paid orders only |
+| `GET /orders` | `?status=`, page/limit (default 10) | `{ orders: [{ _id, seller, shopName, items: [{ name, image, quantity }], totalPrice, status, isPaid, createdAt }], pagination }`. Paid orders only |
 | `GET /orders/:id` | – | `{ order }` (full order, below) |
 
 Full order:
@@ -420,7 +423,7 @@ A seller only sees and changes **their own** products.
 | Method & path | Body / query | Success `data` |
 |---|---|---|
 | `POST /seller/products` | product body (below) | 201 `{ product }`, created as **draft** |
-| `GET /seller/products` | `?status=draft\|active\|archived`, `?inStock=true\|false` (false = out of stock), `?q`, page/limit | `{ products: [card + status, seller], page, limit, total, totalPages }` (spread) |
+| `GET /seller/products` | `?status=draft\|active\|archived`, `?inStock=true\|false` (false = out of stock), `?q`, page/limit | `{ products: [card + status, seller], pagination }` |
 | `GET /seller/products/stats` | – | `{ products: { draft, active, archived, total }, variants: { total, inStock, outOfStock } }` |
 | `GET /seller/products/:id` | – | `{ product, variants }` (all variants, including inactive) |
 | `PATCH /seller/products/:id` | any product fields (at least one) | `{ product }` |
@@ -467,7 +470,7 @@ Product body:
 | `PATCH /seller/products/:id/variants/:variantId` | any of those fields | `{ variant }` |
 | `PATCH /seller/products/:id/variants/:variantId/stock` | `{ stock }` (integer ≥ 0, the new total) | `{ variant }` |
 | `DELETE /seller/products/:id/variants/:variantId` | – | message |
-| `GET /seller/variants/out-of-stock` | page/limit | `{ variants: [variant + product: { name, slug, status }], page, limit, total, totalPages }` (spread) |
+| `GET /seller/variants/out-of-stock` | page/limit | `{ variants: [variant + product: { name, slug, status }], pagination }` |
 
 Variant rules:
 - Exactly one value per product option.
@@ -486,7 +489,7 @@ Variant object:
 
 | Method & path | Body / query | Success `data` |
 |---|---|---|
-| `GET /seller/orders` | `?status=`, page/limit | `{ orders: [list fields + user: { name }, shippingAddress: { city }], pagination }` (nested) |
+| `GET /seller/orders` | `?status=`, page/limit | `{ orders: [list fields + user: { name }, shippingAddress: { city }], pagination }` |
 | `GET /seller/orders/stats` | – | `{ totalOrders, byStatus: { confirmed, processing, ..., cancelled }, sales }` |
 | `GET /seller/orders/:id` | – | `{ order }` (full order, with `user: { name, email }`) |
 | `PATCH /seller/orders/:id/status` | `{ status }`: one of `processing`, `shipped`, `dispatched`, `out for delivery`, `delivered` | `{ order }` |
@@ -526,7 +529,7 @@ Anyone who isn't a signed-in admin gets **404 "invalid url"** on every admin URL
 
 | Method & path | Body / query | Success `data` |
 |---|---|---|
-| `GET /admin/users` | `?role=user\|seller\|admin`, `?search` (name or email), page/limit (default 10) | `{ users: [{ _id, name, email, role, profilePic, createdAt }], page, limit, total, totalPages }` (spread) |
+| `GET /admin/users` | `?role=user\|seller\|admin`, `?search` (name or email), page/limit (default 10) | `{ users: [{ _id, name, email, role, profilePic, createdAt }], pagination }` |
 | `GET /admin/users/total` | – | `{ totalUsers }` |
 | `DELETE /admin/users/:id` | – | message |
 | `PATCH /admin/users/:id/role` | `{ role: "user" \| "seller" }` | `{ user: { _id, name, email, role } }` |
@@ -545,7 +548,7 @@ Changing a role:
 
 | Method & path | Body / query | Success `data` |
 |---|---|---|
-| `GET /admin/sellers` | `?search` (shop name), page/limit | `{ sellers: [shop + user: { _id, name, email, profilePic }, products (count), productLimit, earnings: { orders, sales, commission, sellerEarnings }], page, limit, total, totalPages }` (spread). Approved shops only |
+| `GET /admin/sellers` | `?search` (shop name), page/limit | `{ sellers: [shop + user: { _id, name, email, profilePic }, products (count), productLimit, earnings: { orders, sales, commission, sellerEarnings }], pagination }`. Approved shops only |
 | `GET /admin/sellers/:id/earnings` | same query as `/seller/earnings` | same shape as `/seller/earnings` |
 | `PATCH /admin/sellers/:id/product-limit` | `{ maxProducts: number \| null }` (null = use the platform limit) | `{ seller: { user, shopName, maxProducts }, productLimit }` |
 
@@ -553,7 +556,7 @@ Changing a role:
 
 | Method & path | Body / query | Success `data` |
 |---|---|---|
-| `GET /admin/seller-applications` | `?status=pending\|approved\|rejected` (default pending, oldest first), page/limit | `{ sellers: [shop + user: { name, email }], pagination }` (nested) |
+| `GET /admin/seller-applications` | `?status=pending\|approved\|rejected` (default pending, oldest first), page/limit | `{ sellers: [shop + user: { name, email }], pagination }` |
 | `GET /admin/seller-applications/:id` | – | `{ seller }` (with `user` and `reviewedBy: { name }`) |
 | `PATCH /admin/seller-applications/:id` | `{ status: "approved" }` or `{ status: "rejected", reason: "5–500 chars" }` | `{ seller }`. The applicant is emailed |
 
@@ -576,7 +579,7 @@ On top of that:
 |---|---|---|
 | `GET /admin/categories` | – | `{ categories }`: the tree, **including inactive** |
 | `POST /admin/categories` | `{ name (2–50), icon (≤30) }` | 201 `{ category }` |
-| `POST /admin/categories/:id/subcategories` | `{ name, icon, options?: [{ name, values? }], specs?: [{ name, type?, values?, unit?, required?, filterable? }] }` | 201 `{ category }` |
+| `POST /admin/categories/:id/subcategories` | `{ name, icon, options?: [{ name, values? }], specs?: [{ name, type?, values?, unit?, required?, filterable? }] }`. `unit` is allowed only when `type` is `number` (400 "unit is only allowed for number specs" otherwise) | 201 `{ category }` |
 | `PATCH /admin/categories/:id` | top category: `{ name?, icon?, isActive? }`; subcategory: also `options?`, `specs?` | `{ category }` |
 | `DELETE /admin/categories/:id` | – | message |
 
@@ -604,3 +607,5 @@ The current frontend still uses older paths, so these will matter:
 - `POST /users/verify-email` now **requires `password`**.
 - Product images: the limit is 10 per product in total, 1 MB each.
 - The cookie is `SameSite=Lax` and the frontend must call the API from its own origin (section 1).
+- **Every list now returns `pagination: { page, limit, total, totalPages }`.** `GET /products`, `/seller/products` (and `/admin/products`), `/seller/variants/out-of-stock` (and the admin one), `/admin/users` and `/admin/sellers` used to put `page`, `limit`, `total`, `totalPages` directly in `data`; read them from `data.pagination` instead.
+- A spec's `unit` is only accepted when its `type` is `number`. Hide the unit field for other types, and drop `unit` from a spec when its type changes away from `number`, or the save fails with 400.

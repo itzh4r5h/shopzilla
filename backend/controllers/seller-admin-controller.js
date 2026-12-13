@@ -86,7 +86,7 @@ exports.createProduct = asyncHandler(async (req, res) => {
 // sellers see their own products, admins see every product (optionally ?seller=<user id>).
 // ?status=draft|active|archived, ?inStock=true|false (false = out of stock), ?q search
 exports.getManagedProducts = asyncHandler(async (req, res) => {
-  const pagination = getPagination(req.query);
+  const paging = getPagination(req.query);
   const filter = managedScope(req.user);
   if (isAdmin(req.user) && req.query.seller) filter.seller = toObjectId(req.query.seller, "seller");
   if (req.query.status) filter.status = req.query.status;
@@ -94,11 +94,11 @@ exports.getManagedProducts = asyncHandler(async (req, res) => {
   if (req.query.q) filter.$text = { $search: String(req.query.q) };
 
   const [products, total] = await Promise.all([
-    Product.find(filter).select(CARD_FIELDS).sort({ updatedAt: -1 }).skip(pagination.skip).limit(pagination.limit).lean(),
+    Product.find(filter).select(CARD_FIELDS).sort({ updatedAt: -1 }).skip(paging.skip).limit(paging.limit).lean(),
     Product.countDocuments(filter),
   ]);
 
-  sendResponse(res, 200, { data: { products: products.map(toCard), ...pageInfo(pagination, total) } });
+  sendResponse(res, 200, { data: { products: products.map(toCard), pagination: pageInfo(paging, total) } });
 });
 
 // full product with all its variants, including inactive ones
@@ -356,20 +356,20 @@ exports.deleteVariant = asyncHandler(async (req, res) => {
 
 // out of stock variants with their product, own ones for sellers, all for admins
 exports.getOutOfStockVariants = asyncHandler(async (req, res) => {
-  const pagination = getPagination(req.query);
+  const paging = getPagination(req.query);
   const filter = { ...managedScope(req.user), stock: 0 };
 
   const [variants, total] = await Promise.all([
     Variant.find(filter)
       .populate("product", "name slug status")
       .sort({ updatedAt: -1 })
-      .skip(pagination.skip)
-      .limit(pagination.limit)
+      .skip(paging.skip)
+      .limit(paging.limit)
       .lean(),
     Variant.countDocuments(filter),
   ]);
 
-  sendResponse(res, 200, { data: { variants, ...pageInfo(pagination, total) } });
+  sendResponse(res, 200, { data: { variants, pagination: pageInfo(paging, total) } });
 });
 
 // =========================== ORDERS ====================================

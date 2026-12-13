@@ -81,7 +81,7 @@ const listingFilter = async (query) => {
 };
 
 exports.getProducts = asyncHandler(async (req, res) => {
-  const pagination = getPagination(req.query);
+  const paging = getPagination(req.query);
   const filter = await listingFilter(req.query);
 
   // search results are ordered by relevance unless another sort is asked for
@@ -93,14 +93,14 @@ exports.getProducts = asyncHandler(async (req, res) => {
     Product.find(filter, projection)
       .select(PUBLIC_CARD_FIELDS)
       .sort(sort)
-      .skip(pagination.skip)
-      .limit(pagination.limit)
+      .skip(paging.skip)
+      .limit(paging.limit)
       .lean(),
     Product.countDocuments(filter),
   ]);
 
   sendResponse(res, 200, {
-    data: { products: products.map(({ score, ...product }) => toCard(product)), ...pageInfo(pagination, total) },
+    data: { products: products.map(({ score, ...product }) => toCard(product)), pagination: pageInfo(paging, total) },
   });
 });
 

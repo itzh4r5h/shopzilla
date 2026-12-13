@@ -34,7 +34,18 @@ const specSchema = new mongoose.Schema(
       default: "text",
     },
     values: [nameField("spec value")], // allowed values for "select"
-    unit: { type: String, trim: true, maxLength: [10, "unit can't exceed 10 characters"] }, // e.g. "mAh", "GB"
+    // e.g. "mAh", "GB"; only for number specs
+    unit: {
+      type: String,
+      trim: true,
+      maxLength: [10, "unit can't exceed 10 characters"],
+      validate: {
+        validator(unit) {
+          return !unit || this.type === "number";
+        },
+        message: "unit is only allowed for number specs",
+      },
+    },
     required: { type: Boolean, default: false }, // every product must fill it in
     filterable: { type: Boolean, default: false }, // shown as a filter on listing pages
   },
