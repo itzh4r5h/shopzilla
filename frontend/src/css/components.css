@@ -1,0 +1,396 @@
+/*
+ * Component classes. Every value comes from a component token
+ * (src/css/tokens.css). Specs and states: frontend/DESIGN.md.
+ * Motion is transform/opacity/box-shadow only, with a reduced-motion fallback.
+ */
+@layer components {
+  /* ---------- Type ---------- */
+  .h-section,
+  .h-heading {
+    font-family: var(--sz-font-display);
+    font-weight: var(--primitive-font-weight-regular);
+    line-height: var(--primitive-line-height-display);
+    letter-spacing: 0.005em;
+    overflow-wrap: break-word;
+    min-width: 0;
+    color: var(--sz-color-heading);
+  }
+  .h-section { font-size: var(--sz-text-section); }
+  .h-heading { font-size: var(--sz-text-heading); }
+  .figure {
+    font-family: var(--sz-font-display);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- Button ---------- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--primitive-space-2);
+    height: var(--button-height-md);
+    padding-inline: var(--button-padding-x-md);
+    border: 0;
+    border-radius: var(--button-radius);
+    font-family: var(--sz-font-body);
+    font-size: var(--button-font-size-md);
+    font-weight: var(--button-font-weight);
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--button-ghost-fg);
+    background: transparent;
+    box-shadow: var(--button-ghost-ring);
+    cursor: pointer;
+    text-decoration: none;
+    user-select: none;
+    transition:
+      translate var(--sz-motion-micro) var(--sz-motion-ease),
+      box-shadow var(--sz-motion-micro) var(--sz-motion-ease),
+      background-color var(--sz-motion-micro) var(--sz-motion-ease);
+  }
+  .btn--sm { height: var(--button-height-sm); padding-inline: var(--button-padding-x-sm); font-size: var(--button-font-size-sm); }
+  .btn--lg { height: var(--button-height-lg); padding-inline: var(--button-padding-x-lg); font-size: var(--button-font-size-lg); }
+  .btn--block { width: 100%; }
+
+  .btn--ghost:hover { background: var(--button-ghost-bg-hover); }
+
+  .btn--primary {
+    background: var(--button-primary-bg);
+    color: var(--button-primary-fg);
+    box-shadow: var(--button-primary-shadow);
+  }
+  .btn--primary:hover { background: var(--button-primary-bg-hover); }
+  .btn--primary:active {
+    translate: var(--button-press-shift-x) var(--button-press-shift-y);
+    box-shadow: var(--button-primary-shadow-press);
+  }
+
+  .btn--dark { background: var(--button-dark-bg); color: var(--button-dark-fg); box-shadow: none; }
+  .btn--dark:hover { background: var(--button-dark-bg-hover); }
+
+  .btn--danger { background: var(--button-danger-bg); color: var(--button-danger-fg); box-shadow: none; }
+
+  .btn:active:not(.btn--primary) { translate: 0 var(--primitive-border-hair); }
+
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    background: var(--button-disabled-bg);
+    color: var(--button-disabled-fg);
+    box-shadow: none;
+    translate: none;
+    cursor: not-allowed;
+  }
+  .btn[aria-busy="true"] { opacity: 0.7; cursor: progress; }
+
+  /* ---------- Die-cut surfaces ---------- */
+  .diecut {
+    border: var(--card-border);
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
+  }
+  .card {
+    background: var(--card-bg);
+    color: var(--card-fg);
+    border: var(--card-border);
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
+    padding: var(--card-padding);
+  }
+  .card--flat { box-shadow: none; border-color: var(--sz-color-rule); border-width: var(--primitive-border-rule); }
+  .card--primary { background: var(--sz-color-primary); color: var(--sz-color-on-primary); }
+  .card--highlight { background: var(--sz-color-highlight); color: var(--sz-color-on-highlight); }
+  .card--inverse { background: var(--sz-color-inverse); color: var(--sz-color-on-inverse); }
+  .card__photo {
+    border-radius: var(--card-photo-radius);
+    background: var(--card-photo-bg);
+    overflow: hidden;
+  }
+  .card__photo > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  /* Storefront only: alternate tilt, lift on hover. */
+  .tilt-l { rotate: calc(var(--sz-motion-tilt) * -1); }
+  .tilt-r { rotate: var(--sz-motion-tilt); }
+  .lift {
+    transition:
+      translate var(--sz-motion-micro) var(--sz-motion-ease),
+      rotate var(--sz-motion-micro) var(--sz-motion-ease);
+  }
+  @media (hover: hover) {
+    .lift:hover { translate: 0 var(--sz-motion-lift); rotate: var(--sz-motion-tilt); }
+  }
+
+  /* ---------- Price ---------- */
+  .price-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--price-tag-padding);
+    border-radius: var(--sz-radius-pill);
+    background: var(--price-tag-bg);
+    color: var(--price-tag-fg);
+    font-family: var(--price-tag-font);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--primitive-line-height-snug);
+  }
+  .price-mrp { color: var(--price-tag-mrp-fg); text-decoration: line-through; font-size: var(--sz-text-label); }
+
+  /* ---------- Chip ---------- */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--primitive-space-2);
+    height: var(--chip-height);
+    padding-inline: var(--chip-padding-x);
+    border: 0;
+    border-radius: var(--sz-radius-pill);
+    background: transparent;
+    color: var(--chip-fg);
+    box-shadow: var(--chip-ring);
+    font-size: var(--sz-text-label);
+    font-weight: var(--primitive-font-weight-bold);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .chip[aria-pressed="true"],
+  .chip[aria-selected="true"],
+  .chip:has(> input:checked) {
+    background: var(--chip-selected-bg);
+    color: var(--chip-selected-fg);
+    box-shadow: var(--chip-selected-shadow);
+  }
+
+  /* ---------- Badge & status ---------- */
+  .badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: var(--badge-size);
+    height: var(--badge-size);
+    padding-inline: var(--primitive-space-2);
+    border-radius: var(--sz-radius-pill);
+    background: var(--badge-bg);
+    color: var(--badge-fg);
+    font-size: var(--sz-text-caption);
+    font-weight: var(--primitive-font-weight-bold);
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--primitive-space-1) var(--badge-padding-x);
+    border-radius: var(--sz-radius-pill);
+    background: var(--badge-bg);
+    color: var(--badge-fg);
+    font-size: var(--sz-text-label);
+    font-weight: var(--primitive-font-weight-bold);
+  }
+  .tag--success { background: var(--sz-color-success-soft); color: var(--sz-color-success); }
+  .tag--danger { background: var(--sz-color-danger-soft); color: var(--sz-color-danger); }
+  .tag--info { background: var(--sz-color-info-soft); color: var(--sz-color-info); }
+  .tag--warning { background: var(--sz-color-warning-soft); color: var(--sz-color-warning); }
+  .tag--neutral { background: var(--sz-color-bg-band); color: var(--sz-color-fg-soft); }
+
+  /* ---------- Input ---------- */
+  .field { display: flex; flex-direction: column; gap: var(--primitive-space-1); }
+  .field__label { font-size: var(--sz-text-label); font-weight: var(--primitive-font-weight-bold); color: var(--input-label-fg); }
+  .field__error { font-size: var(--sz-text-label); color: var(--input-border-invalid); }
+  .input {
+    width: 100%;
+    min-height: var(--input-height);
+    box-sizing: border-box;
+    padding-inline: var(--input-padding-x);
+    border: var(--input-border);
+    border-radius: var(--input-radius);
+    background: var(--input-bg);
+    color: var(--input-fg);
+    font: inherit;
+    font-size: var(--sz-text-body);
+  }
+  textarea.input { padding-block: var(--primitive-space-3); }
+  .input::placeholder { color: var(--input-placeholder); }
+  .input[aria-invalid="true"] { border-color: var(--input-border-invalid); }
+  .input:disabled { background: var(--sz-color-disabled); color: var(--sz-color-on-disabled); cursor: not-allowed; }
+  .input--pill { border-radius: var(--sz-radius-pill); padding-inline: var(--primitive-space-5); }
+
+  /* ---------- Table (square, no tilt) ---------- */
+  .table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+  .table th {
+    text-align: left;
+    font-size: var(--sz-text-label);
+    font-weight: var(--primitive-font-weight-bold);
+    color: var(--table-head-fg);
+    padding: var(--primitive-space-2) var(--primitive-space-3);
+    border-bottom: var(--table-rule);
+  }
+  .table td { padding: var(--primitive-space-3); border-bottom: var(--table-rule); }
+  .table tbody tr:hover td { background: var(--table-row-hover); }
+
+
+
+  /* ---------- Colour surfaces ----------
+     A coloured surface resets the heading colour, so titles on pink, lime or
+     ink switch to that surface's own text colour. */
+  /* Page container: capped and centred; gutters grow, the measure doesn't. */
+  .wrap {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: var(--primitive-space-4);
+  }
+  @media (min-width: 48rem) {
+    .wrap { padding-inline: var(--primitive-space-8); }
+  }
+  .band { padding-block: var(--band-padding-y); }
+  .band--lime { background: var(--band-lime); color: var(--sz-color-on-highlight); }
+  .band--pink { background: var(--band-pink); color: var(--sz-color-on-primary); }
+  .band--paper { background: var(--band-paper); }
+  .band--ink { background: var(--band-ink); color: var(--sz-color-on-inverse); }
+  .band--lime, .band--pink, .band--ink,
+  .card--primary, .card--highlight, .card--inverse,
+  .on-color {
+    --sz-color-heading: currentColor;
+    --sz-color-body: currentColor;
+    --sz-color-link: currentColor;
+    --link-fg: currentColor; /* resolved at :root, so reset it here too */
+  }
+
+  /* ---------- Links ---------- */
+  .link {
+    color: var(--link-fg);
+    font-weight: var(--primitive-font-weight-bold);
+    text-decoration: underline;
+    text-decoration-thickness: var(--primitive-border-rule);
+    text-underline-offset: var(--link-underline-offset);
+  }
+  .link:hover { text-decoration-color: var(--sz-color-highlight); }
+
+  /* ---------- Icons (Lucide): one stroke for the whole app ---------- */
+  .lucide { stroke-width: var(--icon-stroke); }
+
+  /* ---------- Icon button, count badge, avatar ---------- */
+  .icon-btn {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: var(--icon-button-size);
+    height: var(--icon-button-size);
+    flex: none;
+    border: 0;
+    border-radius: var(--sz-radius-pill);
+    background: transparent;
+    color: inherit;
+    box-shadow: var(--icon-button-ring);
+    cursor: pointer;
+    transition: translate var(--sz-motion-micro) var(--sz-motion-ease), background-color var(--sz-motion-micro) var(--sz-motion-ease);
+  }
+  .icon-btn:hover { background: color-mix(in oklab, currentColor 12%, transparent); }
+  .icon-btn:active { translate: 0 var(--primitive-border-hair); }
+  .icon-btn[aria-current="page"],
+  .icon-btn.active,
+  .icon-btn:has(> input:checked) {
+    background: var(--nav-active-bg);
+    color: var(--nav-active-fg);
+    box-shadow: var(--nav-active-shadow);
+  }
+  .icon-btn--plain { box-shadow: none; }
+  .icon-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .count-badge {
+    position: absolute;
+    top: calc(var(--primitive-space-1) * -1.5);
+    right: calc(var(--primitive-space-1) * -1.5);
+    display: inline-grid;
+    place-items: center;
+    min-width: var(--count-badge-size);
+    height: var(--count-badge-size);
+    padding-inline: var(--primitive-space-1);
+    border-radius: var(--sz-radius-pill);
+    background: var(--count-badge-bg);
+    color: var(--count-badge-fg);
+    box-shadow: var(--count-badge-ring);
+    font-size: var(--sz-text-caption);
+    font-weight: var(--primitive-font-weight-bold);
+    line-height: 1;
+  }
+  .avatar {
+    display: inline-grid;
+    place-items: center;
+    width: var(--avatar-size);
+    height: var(--avatar-size);
+    flex: none;
+    border-radius: var(--sz-radius-pill);
+    background: var(--avatar-bg);
+    color: var(--avatar-fg);
+    box-shadow: var(--avatar-ring);
+    overflow: hidden;
+  }
+  .avatar > img { width: 100%; height: 100%; object-fit: cover; }
+  .avatar--lg { width: 6rem; height: 6rem; }
+
+  /* ---------- Tabs (area sub-nav) ---------- */
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--primitive-space-2);
+    height: var(--primitive-size-control-sm);
+    padding-inline: var(--primitive-space-4);
+    border-radius: var(--sz-radius-pill);
+    background: var(--sz-color-surface);
+    color: var(--sz-color-fg);
+    font-size: var(--sz-text-label);
+    font-weight: var(--primitive-font-weight-bold);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .tab:hover { background: var(--sz-color-highlight-soft); }
+  .tab[aria-current="page"],
+  .tab[aria-selected="true"],
+  .tab.active {
+    background: var(--tab-selected-bg);
+    color: var(--tab-selected-fg);
+    box-shadow: var(--tab-selected-shadow);
+  }
+
+  /* ---------- Stat (dashboard figure) ---------- */
+  .stat { display: flex; flex-direction: column; gap: var(--primitive-space-1); padding: var(--stat-padding); container-type: inline-size; min-width: 0; }
+  /* Shrinks with the card so a long figure (₹2,94,160) never spills out. */
+  .stat__value { font-family: var(--sz-font-display); font-size: min(var(--stat-value-size), 15cqi); overflow-wrap: anywhere; line-height: 1; font-variant-numeric: tabular-nums; }
+  .stat__label { font-size: var(--sz-text-label); font-weight: var(--primitive-font-weight-bold); opacity: 0.8; }
+
+  /* ---------- Skeleton (streamed sections) ---------- */
+  .skeleton {
+    border-radius: var(--sz-radius-inner);
+    background: var(--sz-color-bg-band);
+    animation: sz-pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes sz-pulse { 50% { opacity: 0.55; } }
+
+  /* ---------- Pending navigation line ---------- */
+  .nav-progress {
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: 4px;
+    z-index: 60;
+    background: var(--sz-color-highlight);
+    transform-origin: left;
+    animation: sz-progress 1.2s var(--sz-motion-ease) infinite;
+  }
+  @keyframes sz-progress { from { transform: scaleX(0.1); } 60% { transform: scaleX(0.75); } to { transform: scaleX(0.95); opacity: 0.6; } }
+
+  /* ---------- Focus (instant, every control) ---------- */
+  .btn:focus-visible,
+  .chip:focus-visible,
+  .chip:has(> input:focus-visible),
+  .input:focus-visible,
+  .lift:focus-visible,
+  .icon-btn:focus-visible,
+  .icon-btn:has(> input:focus-visible),
+  .tab:focus-visible,
+  .link:focus-visible {
+    outline: 3px solid var(--sz-color-focus);
+    outline-offset: var(--primitive-border-rule);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn, .lift, .icon-btn { transition: none; }
+    .skeleton, .nav-progress { animation: none; }
+    .lift:hover { translate: none; rotate: none; }
+    .btn--primary:active { translate: none; }
+  }
+}

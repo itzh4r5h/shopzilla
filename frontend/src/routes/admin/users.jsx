@@ -1,0 +1,100 @@
+import { Form, useFetcher, useLoaderData, useSearchParams } from "react-router";
+import { Search, Trash2, Users } from "lucide-react";
+import { deleteUser, listUsers, setUserRole } from "../../api/admin";
+import { attempt, load, readBody, unknownIntent } from "../../lib/actions";
+import { formatDate } from "../../lib/format";
+import { useActionToast } from "../../hooks/useActionToast";
+import { Icon } from "../../ui/Icon";
+import { StatusChips } from "../../ui/StatusChips";
+import { Pagination } from "../../ui/Pagination";
+import { EmptyState } from "../../ui/EmptyState";
+import { Avatar } from "../../ui/layout/ProfileMenu";
+
+export const loader = async ({ request }) => {
+  const p = Object.fromEntries(new URL(request.url).searchParams);
+  return (await load(request, listUsers({ role: p.role, search: p.search, page: p.page, limit: 15 }))).data;
+};
+
+export const action = async ({ request }) => {
+  const body = await readBody(request);
+  if (body.intent === "role") return attempt(request, () => setUserRole(body.id, body.role));
+  if (body.intent === "delete") return attempt(request, () => deleteUser(body.id));
+  return unknownIntent(body.intent);
+};
+
+export const Component = () => {
+  const { users, page, totalPages, total } = useLoaderData();
+  const [params] = useSearchParams();
+  return (
+    <div className="wrap flex flex-col gap-6 pt-6">
+      <h1 className="h-section">Users. <span className="text-muted">{total}</span></h1>
+      <div className="flex flex-wrap items-center gap-3">
+        <StatusChips param="role" label="Filter by role" options={[{ value: "user", label: "Buyers" }, { value: "seller", label: "Sellers" }, { value: "admin", label: "Admins" }]} />
+        <Form role="search" className="relative ml-auto min-w-[14rem]">
+          {params.get("role") && <input type="hidden" name="role" value={params.get("role")} />}
+          <label htmlFor="user-q" className="sr-only">Search users</label>
+          <Icon as={Search} size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input id="user-q" name="search" type="search" defaultValue={params.get("search") ?? ""} placeholder="Name or email" className="input input--pill h-9 pl-9" />
+        </Form>
+      </div>
+      {users.length ? (
+        <div className="card card--flat p-0 overflow-x-auto">
+          <table className="table min-w-[40rem]">
+            <thead><tr><th>Person</th><th>Joined</th><th>Role</th><th /></tr></thead>
+            <tbody>{users.map((u) => <UserRow key={u._id} u={u} />)}</tbody>
+          </table>
+        </div>
+      ) : (
+        <EmptyState icon={Users} title="No users match your search." />
+      )}
+      <Pagination totalPages={totalPages} page={page} />
+    </div>
+  );
+};
+
+const UserRow = ({ u }) => {
+  const fetcher = useFetcher();
+  useActionToast(fetcher);
+  const isAdmin = u.role === "admin";
+  return (
+    <tr className={fetcher.state !== "idle" ? "opacity-60" : ""}>
+      <td>
+        <span className="flex items-center gap-3">
+          <Avatar user={u} className="size-9" />
+          <span className="min-w-0">
+            <span className="block font-bold text-ink">{u.name}</span>
+            <span className="block text-label text-muted truncate">{u.email}</span>
+          </span>
+        </span>
+      </td>
+      <td className="text-label">{formatDate(u.createdAt)}</td>
+      <td>
+        {isAdmin ? (
+          <span className="tag">Admin</span>
+        ) : (
+          <select
+            aria-label={`Role of ${u.name}`}
+            className="input h-9 w-auto font-bold"
+            value={u.role}
+            onChange={(e) => fetcher.submit({ intent: "role", id: u._id, role: e.target.value }, { method: "post" })}
+          >
+            <option value="user">Buyer</option>
+            <option value="seller">Seller</option>
+          </select>
+        )}
+      </td>
+      <td className="text-right">
+        {!isAdmin && (
+          <button
+            type="button"
+            className="icon-btn size-9"
+            aria-label={`Delete ${u.name}`}
+            onClick={() => confirm(`Delete ${u.name}? This also deletes the cart, shop, products and reviews of this user. Past orders stay.`) && fetcher.submit({ intent: "delete", id: u._id }, { method: "post" })}
+          >
+            <Icon as={Trash2} size={16} />
+          </button>
+        )}
+      </td>
+    </tr>
+  );
+};

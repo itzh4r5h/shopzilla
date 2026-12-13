@@ -1,13 +1,29 @@
+/* Toasts as die-cut cards (toast-* tokens). */
+:root {
+  --toastify-color-light: var(--toast-bg);
+  --toastify-text-color-light: var(--toast-fg);
+  --toastify-color-success: var(--sz-color-success);
+  --toastify-color-error: var(--sz-color-danger);
+  --toastify-color-info: var(--sz-color-info);
+  --toastify-color-warning: var(--sz-color-warning);
+  --toastify-font-family: var(--sz-font-body);
+}
+
+.Toastify__toast {
+  border: var(--toast-border);
+  border-radius: var(--toast-radius);
+  box-shadow: var(--toast-shadow);
+  font-weight: var(--primitive-font-weight-semibold);
+}
+
 @media (max-width: 768px) {
   .Toastify__toast {
     width: 100% !important;
     max-width: 320px !important;
-    margin: 1rem auto !important;
-    padding: 10px 12px !important;
-    padding-right: 25px !important;
-    font-size: 1.1rem !important;
+    margin: var(--primitive-space-4) auto !important;
+    padding: var(--primitive-space-3) var(--primitive-space-8) var(--primitive-space-3) var(--primitive-space-3) !important;
+    font-size: var(--sz-text-lead) !important;
     min-height: auto !important;
-    border-radius: 8px !important;
   }
 
   .Toastify__toast-body {
@@ -19,6 +35,6 @@
     width: 20px !important;
     height: 20px !important;
     top: 8px;
-    right: 3px;
+    right: 6px;
   }
 }

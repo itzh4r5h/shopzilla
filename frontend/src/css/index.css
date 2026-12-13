@@ -1,28 +1,89 @@
+/* Hallmark · shape: app screens (mobile storefront + dashboard), kept · genre: playful · theme: Sticker (deal 1/3, seed shopzilla-ecommerce-marketplace-shop-fc35·eedb285d·2026-12-13·r0) · job: buy
+ * hero: kept · nav: ink top bar (wordmark, search, cart icon, avatar menu) + phone tab bar · footer: ink wordmark footer · imagery: sellers' product photographs · signature: prices on pink die-cut tags · sticker: sheet
+ * axes: light/display-heavy/chromatic-magenta · posture: full-palette · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, a die-cut card fits any shop; tied it to ShopZilla by putting the price tag and the lime basket badge on every product surface */
+
+/*
+ * ShopZilla design system entry. Source of truth: design-system/tokens.json
+ * (run `npm run tokens`), rules: DESIGN.md.
+ *   tokens.css      primitive -> semantic (--sz-*) -> component custom properties
+ *   theme.css       Tailwind utilities over the semantic tokens
+ *   components.css  .btn .card .chip .input .tag .table ...
+ */
 @import "tailwindcss";
+@import "./tokens.css";
+@import "./theme.css";
+@import "./components.css";
 
-:root {
-  --grey: #f4f4f0;
-  --black: #000000;
-  --white: #ffffff;
-  --light: #00000080;
-  --purple: #c490ffd0;
-  --purpleDark: #821afa;
-}
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
 
-@font-face {
-  font-family: "abc";
-  src: url("../assets/fonts/ABCFavoritRegular.ttf");
-}
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+  }
 
-* {
-  font-family: "abc";
-}
+  body {
+    background: var(--sz-color-bg);
+    color: var(--sz-color-body);
+    font-family: var(--sz-font-body);
+    font-size: var(--sz-text-body);
+    line-height: var(--primitive-line-height-body);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
 
-html,
-body,
-#root {
-  height: 100%;
-  width: 100%;
+  h1,
+  h2,
+  h3 {
+    font-family: var(--sz-font-display);
+    font-weight: var(--primitive-font-weight-regular);
+    line-height: var(--primitive-line-height-display);
+    letter-spacing: 0.005em;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+    min-width: 0;
+    color: var(--sz-color-heading);
+  }
+
+  h3 {
+    color: var(--sz-color-fg);
+  }
+  .on-color h3, .band--lime h3, .band--pink h3, .band--ink h3,
+  .card--primary h3, .card--highlight h3, .card--inverse h3 {
+    color: inherit;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 3px solid var(--sz-color-focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--sz-color-highlight);
+    color: var(--sz-color-on-highlight);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 *::-webkit-scrollbar {
@@ -31,11 +92,10 @@ body,
 
 .swiper {
   width: 100%;
-  height: 100%;
 }
 
 .swiper-pagination-bullet-active {
-  background-color: var(--purpleDark) !important;
+  background-color: var(--sz-color-primary) !important;
 }
 
 input::-webkit-outer-spin-button,
@@ -51,24 +111,24 @@ input[type="number"] {
 
 input[type="color"]::-webkit-color-swatch {
   border: none;
-  border-radius: 5px;
+  border-radius: var(--primitive-radius-sm);
 }
 input[type="color"]::-webkit-color-swatch-wrapper {
   padding: 0;
-  border-radius: 5px;
+  border-radius: var(--primitive-radius-sm);
 }
 input[type="color"]::-moz-color-swatch {
   border: none;
-  border-radius: 5px;
+  border-radius: var(--primitive-radius-sm);
 }
 
-#productSizes::-webkit-scrollbar{
+#productSizes::-webkit-scrollbar {
   display: block;
   height: 2px;
 }
 
-#productSizes::-webkit-scrollbar-thumb{
+#productSizes::-webkit-scrollbar-thumb {
   display: block;
-  background-color: var(--purpleDark);
-  border-radius: 5px;
+  background-color: var(--sz-color-primary);
+  border-radius: var(--primitive-radius-sm);
 }

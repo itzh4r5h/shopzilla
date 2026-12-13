@@ -1,0 +1,90 @@
+import { useState } from "react";
+import { Field } from "./Field";
+
+/**
+ * Name, brand, description, plus the inputs the subcategory defines
+ * (api-guide §9): specs by type, and options as value checkboxes (free text
+ * when the definition has no values). Values a variant already uses are locked:
+ * once variants exist, options can only gain values.
+ */
+export const ProductDetailsFields = ({ product = {}, definition, usedValues = {} }) => {
+  const specValue = (name) => product.specs?.find((s) => s.name === name)?.value;
+  const chosen = (name) => product.options?.find((o) => o.name === name)?.values ?? [];
+
+  return (
+    <div className="flex flex-col gap-5">
+      <Field label="Product name" name="name" required minLength={2} maxLength={150} defaultValue={product.name} />
+      <Field label="Brand" name="brand" maxLength={50} defaultValue={product.brand} />
+      <Field label="Description" as="textarea" name="description" required minLength={10} maxLength={10000} defaultValue={product.description} className="[&_textarea]:min-h-36" />
+
+      {definition?.specs?.length > 0 && (
+        <fieldset className="grid sm:grid-cols-2 gap-4">
+          <legend className="font-display text-title pb-3">Specs that buyers filter by</legend>
+          {definition.specs.map((s) => (
+            <SpecInput key={s.name} spec={s} value={specValue(s.name)} />
+          ))}
+        </fieldset>
+      )}
+
+      {definition?.options?.length > 0 && (
+        <fieldset className="flex flex-col gap-4">
+          <legend className="font-display text-title pb-1">Options that buyers select</legend>
+          <p className="text-label text-muted">Each combination of options is a variant. Each variant has its own price and stock. You can add a maximum of 3 options.</p>
+          {definition.options.map((o) => (
+            <OptionInput key={o.name} option={o} chosen={chosen(o.name)} locked={usedValues[o.name] ?? []} />
+          ))}
+        </fieldset>
+      )}
+    </div>
+  );
+};
+
+const SpecInput = ({ spec, value }) => {
+  const label = `${spec.name}${spec.unit ? ` (${spec.unit})` : ""}${spec.required ? "" : " (optional)"}`;
+  const name = `spec.${spec.name}`;
+  if (spec.type === "boolean") {
+    return (
+      <Field label={label} as="select" name={name} required={spec.required} defaultValue={value === undefined ? "" : String(value)}>
+        <option value="">Choose</option>
+        <option value="true">Yes</option>
+        <option value="false">No</option>
+      </Field>
+    );
+  }
+  if (spec.type === "select") {
+    return (
+      <Field label={label} as="select" name={name} required={spec.required} defaultValue={value ?? ""}>
+        <option value="">Choose</option>
+        {spec.values.map((v) => <option key={v}>{v}</option>)}
+      </Field>
+    );
+  }
+  return <Field label={label} name={name} type={spec.type === "number" ? "number" : "text"} step="any" required={spec.required} defaultValue={value ?? ""} />;
+};
+
+const OptionInput = ({ option, chosen, locked }) => {
+  const [extra, setExtra] = useState(chosen.filter((v) => !option.values.includes(v)));
+  const [draft, setDraft] = useState("");
+  const name = `option.${option.name}`;
+  const values = [...option.values, ...extra];
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="font-bold">{option.name}</span>
+      <div className="flex flex-wrap gap-2">
+        {values.map((v) => (
+          <label key={v} className="chip" title={locked.includes(v) ? "A variant uses this value" : undefined}>
+            <input type="checkbox" name={name} value={v} defaultChecked={chosen.includes(v)} disabled={locked.includes(v)} className="sr-only" />
+            {v}
+            {locked.includes(v) && <input type="hidden" name={name} value={v} />}
+          </label>
+        ))}
+        {option.values.length === 0 && (
+          <span className="flex gap-2">
+            <input className="input h-9 w-36" placeholder={`Add a ${option.name.toLowerCase()}`} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label={`New ${option.name} value`} />
+            <button type="button" className="btn btn--ghost btn--sm" disabled={!draft.trim()} onClick={() => { setExtra((x) => [...x, draft.trim()]); setDraft(""); }}>Add</button>
+          </span>
+        )}
+      </div>
+    </div>
+  );
+};

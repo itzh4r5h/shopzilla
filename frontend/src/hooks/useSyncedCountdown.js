@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { formatTime } from "../utils/helpers";
+import { formatTime } from "../lib/format";
 
 export const useSyncedCountdown = (key) => {
 

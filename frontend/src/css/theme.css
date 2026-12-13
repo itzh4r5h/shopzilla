@@ -1,0 +1,73 @@
+/*
+ * Tailwind v4 theme: maps the semantic tokens (src/css/tokens.css, generated
+ * from design-system/tokens.json) to utilities. `inline` makes each utility
+ * read the live var, so changing a token restyles every page.
+ *
+ *   text-link text-body bg-selected text-on-selected shadow-selected
+ *   bg-paper bg-band bg-surface bg-inverse bg-primary bg-highlight bg-slot
+ *   text-ink text-ink-soft text-muted text-on-primary text-on-inverse
+ *   border-line border-rule border-edge
+ *   font-display font-body · rounded-card rounded-photo rounded-pill rounded-inner
+ *   shadow-hard shadow-hard-sm shadow-press · text-hero text-display text-section
+ */
+@theme inline {
+  --color-paper: var(--sz-color-bg);
+  --color-band: var(--sz-color-bg-band);
+  --color-surface: var(--sz-color-surface);
+  --color-edge: var(--sz-color-edge);
+  --color-ink: var(--sz-color-fg);
+  --color-ink-soft: var(--sz-color-fg-soft);
+  --color-muted: var(--sz-color-fg-muted);
+  --color-rule: var(--sz-color-rule);
+  --color-line: var(--sz-color-line);
+  --color-primary: var(--sz-color-primary);
+  --color-primary-hover: var(--sz-color-primary-hover);
+  --color-on-primary: var(--sz-color-on-primary);
+  --color-highlight: var(--sz-color-highlight);
+  --color-highlight-soft: var(--sz-color-highlight-soft);
+  --color-on-highlight: var(--sz-color-on-highlight);
+  --color-inverse: var(--sz-color-inverse);
+  --color-inverse-raised: var(--sz-color-inverse-raised);
+  --color-on-inverse: var(--sz-color-on-inverse);
+  --color-slot: var(--sz-color-slot);
+  --color-disabled: var(--sz-color-disabled);
+  --color-on-disabled: var(--sz-color-on-disabled);
+  --color-success: var(--sz-color-success);
+  --color-success-soft: var(--sz-color-success-soft);
+  --color-danger: var(--sz-color-danger);
+  --color-danger-soft: var(--sz-color-danger-soft);
+  --color-info: var(--sz-color-info);
+  --color-info-soft: var(--sz-color-info-soft);
+  --color-warning: var(--sz-color-warning);
+  --color-warning-soft: var(--sz-color-warning-soft);
+  /* No --color-heading here: it would make the text-heading size utility pink too. Headings get it in index.css. */
+  --color-link: var(--sz-color-link);
+  --color-body: var(--sz-color-body);
+  --color-selected: var(--sz-color-selected);
+  --color-on-selected: var(--sz-color-on-selected);
+
+  --font-sans: var(--sz-font-body);
+  --font-body: var(--sz-font-body);
+  --font-display: var(--sz-font-display);
+
+  --text-hero: var(--sz-text-hero);
+  --text-display: var(--sz-text-display);
+  --text-section: var(--sz-text-section);
+  --text-heading: var(--sz-text-heading);
+  --text-title: var(--sz-text-title);
+  --text-lead: var(--sz-text-lead);
+  --text-label: var(--sz-text-label);
+  --text-caption: var(--sz-text-caption);
+
+  --radius-inner: var(--sz-radius-inner);
+  --radius-card: var(--sz-radius-card);
+  --radius-photo: var(--sz-radius-photo);
+  --radius-pill: var(--sz-radius-pill);
+
+  --shadow-hard: var(--sz-shadow-hard);
+  --shadow-hard-sm: var(--sz-shadow-hard-sm);
+  --shadow-press: var(--sz-shadow-press);
+  --shadow-selected: var(--sz-shadow-selected);
+
+  --ease-sticker: var(--sz-motion-ease);
+}

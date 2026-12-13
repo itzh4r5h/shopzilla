@@ -23,7 +23,16 @@ export default defineConfig([
       },
     },
     rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^[A-Z_]' }],
+      // Route modules export these next to Component (React Router data mode).
+      'react-refresh/only-export-components': [
+        'warn',
+        { allowExportNames: ['loader', 'action', 'shouldRevalidate', 'ErrorBoundary', 'HydrateFallback', 'handle', 'middleware'] },
+      ],
     },
+  },
+  {
+    files: ['vite.config.js', 'scripts/**/*.{js,mjs,cjs}', 'design-system/**/*.{js,mjs,cjs}'],
+    languageOptions: { globals: globals.node },
   },
 ])
