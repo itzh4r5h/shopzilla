@@ -17,9 +17,19 @@ import { apiFor, scopeOf } from "./scope";
 import { Select } from "../../ui/Select";
 
 export const loader = async ({ params, request }) => {
-  const { product, variants } = (await load(request, apiFor(request).get(params.id))).data;
-  const { category } = (await load(request, getCategory(product.subcategory._id))).data;
-  return { product, variants, definition: category, scope: scopeOf(request) };
+  const { product: raw, variants } = (await load(request, apiFor(request).get(params.id))).data;
+  // The product endpoints send category and subcategory as plain ids, not populated objects.
+  const idOf = (ref) => ref?._id ?? ref;
+  const [{ category: sub }, { category: top }] = await Promise.all([
+    load(request, getCategory(idOf(raw.subcategory))).then((r) => r.data),
+    load(request, getCategory(idOf(raw.category))).then((r) => r.data),
+  ]);
+  const product = {
+    ...raw,
+    category: { _id: top._id, name: top.name },
+    subcategory: { _id: sub._id, name: sub.name },
+  };
+  return { product, variants, definition: sub, scope: scopeOf(request) };
 };
 
 export const action = async ({ params, request }) => {
