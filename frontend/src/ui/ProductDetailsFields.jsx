@@ -39,9 +39,23 @@ export const ProductDetailsFields = ({ product = {}, definition, usedValues = {}
         <fieldset className="flex flex-col gap-4">
           <legend className="font-display text-title pb-1">Options that buyers select</legend>
           <p className="text-label text-muted">Each combination of options is a variant. Each variant has its own price and stock. You can add a maximum of 3 options.</p>
-          {definition.options.map((o) => (
-            <OptionInput key={o.name} option={o} chosen={chosen(o.name)} locked={usedValues[o.name] ?? []} />
-          ))}
+          {definition.options.map((o) =>
+            o.photos ? (
+              // The photo option (usually colour) is filled from the photos, not ticked here.
+              // Its current values ride along unchanged, so saving the details keeps them.
+              <div key={o.name} className="flex flex-col gap-1">
+                <span className="font-bold">{o.name}</span>
+                <p className="text-label text-muted">
+                  {chosen(o.name).length
+                    ? `${chosen(o.name).join(", ")}. These come from your photos: add a photo to add a ${o.name.toLowerCase()}.`
+                    : `This comes from your photos. Add a photo of each ${o.name.toLowerCase()} that you sell, and we name it for you.`}
+                </p>
+                {chosen(o.name).map((v) => <input key={v} type="hidden" name={`option.${o.name}`} value={v} />)}
+              </div>
+            ) : (
+              <OptionInput key={o.name} option={o} chosen={chosen(o.name)} locked={usedValues[o.name] ?? []} />
+            )
+          )}
         </fieldset>
       )}
     </div>

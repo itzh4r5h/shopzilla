@@ -15,11 +15,11 @@ import { ProductDetailsFields, SpecInput } from "../../ui/ProductDetailsFields";
 import { isVariantSpec, productBodyFrom, specsFrom } from "../../lib/forms";
 import { apiFor, scopeOf } from "./scope";
 import { Select } from "../../ui/Select";
+import { COLOUR_NAMES, detectColour } from "../../lib/colour";
 
 export const loader = async ({ params, request }) => {
   const { product: raw, variants } = (await load(request, apiFor(request).get(params.id))).data;
   // The product endpoints send category and subcategory as plain ids, not populated objects.
-  const idOf = (ref) => ref?._id ?? ref;
   const [{ category: sub }, { category: top }] = await Promise.all([
     load(request, getCategory(idOf(raw.subcategory))).then((r) => r.data),
     load(request, getCategory(idOf(raw.category))).then((r) => r.data),
@@ -60,10 +60,13 @@ export const action = async ({ params, request }) => {
         const problem = imageProblem(f);
         if (problem) return invalid(`${f.name}: ${problem}`);
       }
-      return attempt(request, () => api.uploadImages(id, files, body.optionValue || undefined));
+      return uploadByColour(request, api, id, files, [].concat(body.colour ?? []));
     }
-    case "delete-image":
-      return attempt(request, () => api.deleteImage(id, body.fileId));
+    case "delete-image": {
+      const result = await attempt(request, () => api.deleteImage(id, body.fileId));
+      if (result.ok) await dropUnusedColours(request, api, id);
+      return result;
+    }
     case "add-variant":
     case "edit-variant": {
       const optionValues = Object.entries(body)
@@ -90,6 +93,67 @@ export const action = async ({ params, request }) => {
     default:
       return unknownIntent(body.intent);
   }
+};
+
+const idOf = (ref) => ref?._id ?? ref;
+const sameText = (a, b) => a.toLowerCase() === b.toLowerCase();
+const plainOptions = (options) => options.map((o) => ({ name: o.name, values: o.values }));
+
+/**
+ * Colours come from the photos, not from a list the seller ticks: each photo arrives with
+ * the colour named from it (src/lib/colour.js), which the seller could correct. New colours
+ * are added to the product's photo option first, as uploads must use its values (api-guide §9);
+ * then each colour's photos go into its group. An empty colour means a general photo.
+ */
+const uploadByColour = async (request, api, id, files, colours) => {
+  const { product } = (await load(request, api.get(id))).data;
+  const { category } = (await load(request, getCategory(idOf(product.subcategory)))).data;
+  const photoName = category.options?.find((o) => o.photos)?.name;
+  const current = product.options.find((o) => photoName && o.name === photoName);
+  const values = [...(current?.values ?? [])];
+
+  // Each photo's group, spelt as the product already spells it.
+  const groups = new Map();
+  files.forEach((file, i) => {
+    const raw = photoName ? String(colours[i] ?? "").trim() : "";
+    let value = raw ? values.find((v) => sameText(v, raw)) : "";
+    if (raw && !value) values.push((value = raw));
+    groups.set(value, [...(groups.get(value) ?? []), file]);
+  });
+
+  if (photoName && values.length > (current?.values.length ?? 0)) {
+    const options = current
+      ? product.options.map((o) => (o === current ? { ...o, values } : o))
+      : [...product.options, { name: photoName, values }];
+    const saved = await attempt(request, () => api.update(id, { options: plainOptions(options) }));
+    if (!saved.ok) return saved;
+  }
+
+  let added = 0;
+  for (const [value, group] of groups) {
+    const result = await attempt(request, () => api.uploadImages(id, group, value || undefined));
+    if (!result.ok) return added ? { ...result, message: `We added ${added} photos. Then this failed: ${result.message}` } : result;
+    added += group.length;
+  }
+  const named = [...groups.keys()].filter(Boolean);
+  return {
+    ok: true,
+    message: `We added ${added === 1 ? "1 photo" : `${added} photos`}${named.length ? ` in ${named.join(", ")}` : ""}.`,
+  };
+};
+
+/** After a photo is deleted: a colour with no photos left and no variant using it leaves the product. */
+const dropUnusedColours = async (request, api, id) => {
+  const { product, variants } = (await load(request, api.get(id))).data;
+  const photo = product.options.find((o) => o.name === product.photoOption);
+  if (!photo) return;
+  const used = (value) =>
+    product.media.some((m) => m.optionValue === value && m.images.length) ||
+    variants.some((v) => v.optionValues.some((ov) => ov.name === photo.name && ov.value === value));
+  const values = photo.values.filter(used);
+  if (values.length === photo.values.length) return;
+  const options = values.length ? product.options.map((o) => (o === photo ? { ...o, values } : o)) : product.options.filter((o) => o !== photo);
+  await attempt(request, () => api.update(id, { options: plainOptions(options) }));
 };
 
 export const Component = () => {
@@ -135,9 +199,9 @@ export const Component = () => {
 
       <div className="grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-8 items-start">
         <Details product={product} definition={definition} usedValues={usedValues} />
-        <Images product={product} />
+        <Images product={product} definition={definition} />
       </div>
-      <Variants product={product} variants={variants} specs={(definition.specs ?? []).filter(isVariantSpec)} />
+      <Variants product={product} variants={variants} specs={(definition.specs ?? []).filter(isVariantSpec)} photoName={definition.options?.find((o) => o.photos)?.name ?? null} />
     </div>
   );
 };
@@ -160,19 +224,60 @@ const Details = ({ product, definition, usedValues }) => {
   );
 };
 
-const Images = ({ product }) => {
+const Images = ({ product, definition }) => {
   const { guard } = useConfirm();
   const upload = useFetcher();
   const remove = useFetcher();
   useActionToast(upload);
   useActionToast(remove);
   // Photos are grouped by the subcategory's photo option (api-guide §9), e.g. one set per colour.
-  const photoOption = product.options.find((o) => o.name === product.photoOption) ?? null;
+  // Its values come from the photos themselves: each new photo's colour is read and named here.
+  const photoName = definition.options?.find((o) => o.photos)?.name ?? null;
+  const photoOption = product.options.find((o) => o.name === photoName) ?? null;
   const count = product.media.reduce((s, g) => s + g.images.length, 0);
   const groups = [{ optionValue: null, label: "General" }, ...(photoOption?.values ?? []).map((v) => ({ optionValue: v, label: v }))];
-  const [formKey, setFormKey] = useState(0);
+
+  const [pending, setPending] = useState([]); // [{ key, file, url, name, hex }]
+  const [reading, setReading] = useState(false);
+  const room = Math.max(0, 10 - count - pending.length);
+  const names = [...new Set([...(photoOption?.values ?? []), ...COLOUR_NAMES.map((c) => c.name)])];
+
+  const choose = async (e) => {
+    const files = [...e.target.files].slice(0, room);
+    e.target.value = "";
+    if (!files.length) return;
+    setReading(true);
+    const read = await Promise.all(
+      files.map(async (file) => {
+        const colour = photoName ? await detectColour(file).catch(() => null) : null;
+        return { key: crypto.randomUUID(), file, url: URL.createObjectURL(file), name: colour?.name ?? "", hex: colour?.hex ?? null };
+      })
+    );
+    setPending((list) => [...list, ...read]);
+    setReading(false);
+  };
+  const drop = (key) =>
+    setPending((list) => {
+      const gone = list.find((p) => p.key === key);
+      if (gone) URL.revokeObjectURL(gone.url);
+      return list.filter((p) => p.key !== key);
+    });
+  const send = () => {
+    const form = new FormData();
+    form.append("intent", "upload");
+    form.append("room", String(Math.max(0, 10 - count)));
+    for (const p of pending) {
+      form.append("images", p.file);
+      form.append("colour", p.name);
+    }
+    upload.submit(form, { method: "post", encType: "multipart/form-data" });
+  };
   useEffect(() => {
-    if (upload.state === "idle" && upload.data?.ok) setFormKey((k) => k + 1);
+    if (upload.state !== "idle" || !upload.data?.ok) return;
+    setPending((list) => {
+      for (const p of list) URL.revokeObjectURL(p.url);
+      return [];
+    });
   }, [upload.state, upload.data]);
 
   return (
@@ -207,30 +312,61 @@ const Images = ({ product }) => {
           </div>
         );
       })}
-      <upload.Form key={formKey} method="post" encType="multipart/form-data" className="flex flex-col gap-3 pt-2 border-t-2 border-dashed border-ink/25">
-        {photoOption && (
-          <Select
-            field
-            label={`${photoOption.name} for these photos`}
-            name="optionValue"
-            defaultValue=""
-            options={[{ value: "", label: `General (all values of ${photoOption.name.toLowerCase()})` }, ...photoOption.values]}
-          />
+
+      <div className="flex flex-col gap-3 pt-4 border-t-2 border-dashed border-ink/25">
+        {photoName && (
+          <p className="text-label">
+            Add a photo of each {photoName.toLowerCase()} that you sell. We name the {photoName.toLowerCase()} from the photo, and you can change the name before you add it.
+          </p>
         )}
-        {!photoOption && product.options.length > 0 && (
-          <p className="text-label text-muted">Photos in this subcategory are not grouped by an option, so every photo shows for every choice.</p>
+        <Field
+          label="Photos"
+          type="file"
+          multiple
+          accept="image/png,image/jpeg,image/webp"
+          disabled={room === 0 || reading}
+          onChange={choose}
+          hint={room === 0 ? "A product can have a maximum of 10 photos." : "PNG, JPEG or WebP. The maximum size is 1 MB for each photo."}
+          className="[&_input]:pt-2"
+        />
+        {reading && <p className="text-label" role="status">Reading the colours…</p>}
+        {pending.length > 0 && (
+          <ul className="flex flex-col gap-2" aria-label="Photos to add">
+            {pending.map((p) => (
+              <li key={p.key} className="card card--flat p-2 grid grid-cols-[3.5rem_minmax(0,1fr)_auto] gap-3 items-center">
+                <img src={p.url} alt="" className="size-14 rounded-inner object-cover bg-surface" />
+                {photoName ? (
+                  <div className="flex items-end gap-2 min-w-0">
+                    <span className="swatch-dot mb-3" style={{ backgroundColor: p.hex ?? "transparent" }} aria-hidden="true" />
+                    <Select
+                      field
+                      label={photoName}
+                      value={p.name}
+                      options={[{ value: "", label: "General (every colour)" }, ...names]}
+                      onChange={(name) => setPending((list) => list.map((x) => (x.key === p.key ? { ...x, name } : x)))}
+                      className="flex-1 min-w-0"
+                    />
+                  </div>
+                ) : (
+                  <span className="text-label truncate">{p.file.name}</span>
+                )}
+                <button type="button" className="icon-btn size-9" aria-label={`Remove ${p.file.name}`} onClick={() => drop(p.key)}><Icon as={X} size={16} /></button>
+              </li>
+            ))}
+          </ul>
         )}
-        <input type="hidden" name="room" value={Math.max(0, 10 - count)} />
-        <Field label="Photos" name="images" type="file" multiple accept="image/png,image/jpeg,image/webp" required disabled={count >= 10} hint="PNG, JPEG or WebP. The maximum size is 1 MB for each photo." className="[&_input]:pt-2" />
-        <button name="intent" value="upload" className="btn btn--dark w-fit" disabled={count >= 10} aria-busy={upload.state !== "idle"}>
-          <Icon as={ImagePlus} size={18} />Add photos
+        <button type="button" className="btn btn--dark w-fit" disabled={!pending.length || reading} aria-busy={upload.state !== "idle"} onClick={send}>
+          <Icon as={ImagePlus} size={18} />
+          {pending.length > 1 ? `Add ${pending.length} photos` : "Add photo"}
         </button>
-      </upload.Form>
+      </div>
     </section>
   );
 };
 
-const Variants = ({ product, variants, specs }) => {
+const Variants = ({ product, variants, specs, photoName }) => {
+  // Colours come from photos, and a product can gain the colour option only before it has variants.
+  const needsPhotosFirst = photoName && !variants.length && !product.options.some((o) => o.name === photoName);
   const [editing, setEditing] = useState(null); // null · "new" · variant
   const save = useFetcher();
   useActionToast(save);
@@ -246,6 +382,9 @@ const Variants = ({ product, variants, specs }) => {
           <Icon as={Plus} size={16} />Add variant
         </button>
       </div>
+      {needsPhotosFirst && (
+        <p className="card card--highlight font-bold">Add the photos first. Each {photoName.toLowerCase()} comes from its photos, and each variant needs its {photoName.toLowerCase()}.</p>
+      )}
       {variants.length ? (
         <div className="card card--flat p-0 overflow-x-auto">
           <table className="table min-w-[44rem]">

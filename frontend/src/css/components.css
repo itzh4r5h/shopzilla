@@ -206,6 +206,14 @@
     box-shadow: inset 0 0 0 3px var(--sz-color-selected);
   }
   .swatch[data-sold-out] img { opacity: 0.45; filter: grayscale(1); }
+  /* The colour read from a photo, beside its name while the seller reviews it. */
+  .swatch-dot {
+    flex-shrink: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: var(--sz-radius-pill);
+    box-shadow: var(--chip-ring);
+  }
   @media (hover: hover) and (pointer: fine) {
     .swatch:hover { transform: translateY(-2px); }
   }

@@ -47,7 +47,8 @@ export const action = async ({ params, request }) => {
 
   if (body.isSub) {
     // `photos` is sent on every option: on PATCH a missing flag means false (api-guide §10).
-    const options = body.options.map((o) => ({ name: o.name.trim(), values: splitValues(o.values), photos: Boolean(o.photos) }));
+    // The photo option has no fixed values: sellers' photos name them (src/lib/colour.js).
+    const options = body.options.map((o) => ({ name: o.name.trim(), values: o.photos ? [] : splitValues(o.values), photos: Boolean(o.photos) }));
     if (options.length > 3) return invalid("A subcategory can have a maximum of 3 options.");
     if (options.some((o) => !o.name)) return invalid("Give each option a name.");
     if (options.filter((o) => o.photos).length > 1) return invalid("Only one option can have photos.");
@@ -177,7 +178,14 @@ const Editor = ({ category, isSub }) => {
             {options.map((o) => (
               <div key={o.key} className="card card--flat grid sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] gap-4 items-start">
                 <Field label="Option" value={o.name} onChange={(e) => edit(setOptions, o.key, { name: e.target.value })} placeholder="Size" required autoFocus={o.key === fresh} />
-                <Field label="Values" value={o.values} onChange={(e) => edit(setOptions, o.key, { values: e.target.value })} placeholder="S, M, L" hint="Use commas between values. Sellers can add more values." />
+                {o.photos ? (
+                  <div className="field">
+                    <span className="field__label">Values</span>
+                    <p className="text-label text-muted sm:pt-2">Named from each seller's photos, for example Navy or Olive.</p>
+                  </div>
+                ) : (
+                  <Field label="Values" value={o.values} onChange={(e) => edit(setOptions, o.key, { values: e.target.value })} placeholder="S, M, L" hint="Use commas between values. Sellers can add more values." />
+                )}
                 <button type="button" className="icon-btn size-10 sm:mt-7" aria-label={`Remove option ${o.name || ""}`} onClick={() => drop(setOptions, o.key)}><Icon as={X} size={18} /></button>
                 <div className="sm:col-span-3">
                   {/* One photo option at most: turning it on here turns it off on the others. */}
