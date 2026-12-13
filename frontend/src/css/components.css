@@ -236,6 +236,34 @@
   }
   .icon-btn.edit-badge:hover { background: var(--sz-color-primary-soft); }
 
+  /* ---------- Photo crop (the round frame a profile photo is fitted into) ---------- */
+  /* Dims everything outside the circle; the ring marks the edge of the saved avatar. */
+  .crop-stage__mask {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--sz-radius-pill);
+    box-shadow:
+      inset 0 0 0 var(--primitive-border-rule) var(--sz-color-on-inverse),
+      0 0 0 100vmax color-mix(in oklab, var(--sz-color-inverse) 55%, transparent);
+    pointer-events: none;
+  }
+  .crop-stage:focus-visible {
+    outline: 3px solid var(--sz-color-focus);
+    outline-offset: var(--primitive-border-rule);
+  }
+  /* Zoom slider: the selected colour on a rule-coloured track. */
+  .range {
+    accent-color: var(--sz-color-selected);
+    height: 1.5rem;
+    cursor: pointer;
+  }
+  .range:disabled { opacity: 0.45; cursor: not-allowed; }
+  .range:focus-visible {
+    outline: 3px solid var(--sz-color-focus);
+    outline-offset: var(--primitive-border-rule);
+    border-radius: var(--sz-radius-pill);
+  }
+
   /* ---------- Swatch (an option value picked by its photo, e.g. a colour) ---------- */
   .swatch {
     position: relative;

@@ -14,6 +14,13 @@ export const passwordProblem = (pw = "") => {
 };
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
+/** For a photo the user will crop first: only the type matters, the cropped copy is small. */
+export const imageTypeProblem = (file) => {
+  if (!file || !file.size) return "select a photo.";
+  if (!IMAGE_TYPES.includes(file.type)) return "use a PNG, JPEG or WebP file.";
+  return null;
+};
+
 export const imageProblem = (file) => {
   if (!file || !file.size) return "select a photo.";
   if (!IMAGE_TYPES.includes(file.type)) return "use a PNG, JPEG or WebP file.";

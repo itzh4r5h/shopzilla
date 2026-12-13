@@ -1,11 +1,12 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Await, useFetcher, useLoaderData, useSearchParams } from "react-router";
 import { Camera, KeyRound, Mail, MapPin, PencilLine, Plus, Star, Trash2, UserRound } from "lucide-react";
+import { toast } from "react-toastify";
 import { getSession, setSession } from "../../router/session";
 import { addAddress, deleteAddress, listAddresses, setDefaultAddress, updateAddress } from "../../api/addresses";
 import { cancelEmailChange, changePassword, confirmEmailChange, createPassword, requestEmailChange, updateName, updateProfilePic } from "../../api/profile";
 import { attempt, readBody, stream, unknownIntent } from "../../lib/actions";
-import { imageProblem, invalid, passwordProblem } from "../../lib/validate";
+import { imageProblem, imageTypeProblem, invalid, passwordProblem } from "../../lib/validate";
 import { useActionToast } from "../../hooks/useActionToast";
 import { useSyncedCountdown } from "../../hooks/useSyncedCountdown";
 import { Icon } from "../../ui/Icon";
@@ -14,6 +15,7 @@ import { PageHeader } from "../../ui/PageHeader";
 import { Field } from "../../ui/Field";
 import { PasswordField } from "../../ui/PasswordField";
 import { AddressDialog } from "../../ui/AddressDialog";
+import { PhotoCropDialog } from "../../ui/PhotoCropDialog";
 import { addressFrom } from "../../lib/forms";
 import { Avatar } from "../../ui/layout/ProfileMenu";
 import { SkeletonBlock } from "../../ui/Skeleton";
@@ -110,7 +112,30 @@ const Section = ({ icon, title, children, className = "" }) => (
 const PictureCard = ({ user }) => {
   const fetcher = useFetcher();
   useActionToast(fetcher);
-  const input = useRef(null);
+  const [picked, setPicked] = useState(null);
+  const uploading = fetcher.state !== "idle";
+
+  // The upload finished: close the crop dialog. On an error it stays open to try again.
+  useEffect(() => {
+    if (fetcher.state === "idle" && fetcher.data?.ok) setPicked(null);
+  }, [fetcher.state, fetcher.data]);
+
+  const onPick = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // the same file can be picked again
+    if (!file) return;
+    const problem = imageTypeProblem(file);
+    if (problem) return toast.error(`Photo: ${problem}`);
+    setPicked(file);
+  };
+
+  const onSave = (cropped) => {
+    const form = new FormData();
+    form.append("intent", "picture");
+    form.append("image", cropped);
+    fetcher.submit(form, { method: "post", encType: "multipart/form-data" });
+  };
+
   return (
     <section className="card card--highlight p-6 md:px-8 flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-6">
       <Avatar user={user} className="avatar--lg shrink-0" />
@@ -118,15 +143,15 @@ const PictureCard = ({ user }) => {
         <p className="font-display text-heading leading-none line-clamp-2">{user.name}</p>
         <p className="font-semibold capitalize">{user.role === "user" ? "Buyer" : user.role}</p>
       </div>
-      <fetcher.Form method="post" encType="multipart/form-data" onChange={(e) => fetcher.submit(e.currentTarget)} className="flex flex-col gap-2 sm:items-end sm:text-right sm:max-w-64">
-        <input type="hidden" name="intent" value="picture" />
-        <input ref={input} type="file" name="image" accept="image/png,image/jpeg,image/webp" className="sr-only" id="picture-input" />
-        <label htmlFor="picture-input" className="btn btn--sm bg-surface text-ink cursor-pointer w-fit" aria-busy={fetcher.state !== "idle"}>
+      <div className="flex flex-col gap-2 sm:items-end sm:text-right sm:max-w-64">
+        <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" id="picture-input" onChange={onPick} />
+        <label htmlFor="picture-input" className="btn btn--sm bg-surface text-ink cursor-pointer w-fit" aria-busy={uploading}>
           <Icon as={Camera} size={16} />
           {user.profilePic?.url ? "Change photo" : "Add a photo"}
         </label>
-        <p className="text-caption">Use a PNG, JPEG or WebP file. The maximum size is 1 MB.</p>
-      </fetcher.Form>
+        <p className="text-caption">Use a PNG, JPEG or WebP file. You choose the part that shows next.</p>
+      </div>
+      <PhotoCropDialog file={picked} uploading={uploading} onCancel={() => setPicked(null)} onSave={onSave} />
     </section>
   );
 };
