@@ -10,6 +10,7 @@ import { StatusChips } from "../../ui/StatusChips";
 import { Pagination } from "../../ui/Pagination";
 import { EmptyState } from "../../ui/EmptyState";
 import { apiFor, scopeOf } from "./scope";
+import { useUser } from "../../router/useUser";
 
 export const loader = async ({ request }) => {
   const p = Object.fromEntries(new URL(request.url).searchParams);
@@ -39,11 +40,14 @@ export const Component = () => {
   const [params] = useSearchParams();
   const { pathname } = useLocation();
   const s = stats.products;
+  // Only sellers create products; an admin in the seller hub or /admin sees none of these links.
+  const user = useUser();
+  const canCreate = scope === "seller" && user?.role === "seller";
   return (
     <div className="wrap flex flex-col gap-6 pt-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="h-section">{scope === "admin" ? "All products." : "Your products."}</h1>
-        {scope === "seller" && (
+        {canCreate && (
           <Link to="/seller/products/new" className="btn btn--primary">
             <Icon as={Plus} size={18} />
             New product
@@ -78,7 +82,7 @@ export const Component = () => {
           ))}
         </ul>
       ) : (
-        <EmptyState icon={Package} title="There are no products." action={scope === "seller" ? <Link to="/seller/products/new" className="btn btn--primary">Add your first product</Link> : null} />
+        <EmptyState icon={Package} title="There are no products." action={canCreate ? <Link to="/seller/products/new" className="btn btn--primary">Add your first product</Link> : null} />
       )}
       <Pagination totalPages={pagination?.totalPages} page={pagination?.page} />
     </div>

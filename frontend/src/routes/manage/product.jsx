@@ -41,6 +41,11 @@ export const action = async ({ params, request }) => {
     case "upload": {
       const files = [].concat(body.images ?? []).filter((f) => f?.size);
       if (!files.length) return invalid("Select one or more photos.");
+      // A product holds at most 10 photos in total (api-guide §9); the form sends how many are left.
+      const room = Number(body.room);
+      if (Number.isFinite(room) && files.length > room) {
+        return invalid(`A product can have a maximum of 10 photos. You can add ${room} more.`);
+      }
       for (const f of files) {
         const problem = imageProblem(f);
         if (problem) return invalid(`${f.name}: ${problem}`);
@@ -197,6 +202,7 @@ const Images = ({ product }) => {
             options={[{ value: "", label: `General (all values of ${first.name.toLowerCase()})` }, ...first.values]}
           />
         )}
+        <input type="hidden" name="room" value={Math.max(0, 10 - count)} />
         <Field label="Photos" name="images" type="file" multiple accept="image/png,image/jpeg,image/webp" required disabled={count >= 10} hint="PNG, JPEG or WebP. The maximum size is 1 MB for each photo." className="[&_input]:pt-2" />
         <button name="intent" value="upload" className="btn btn--dark w-fit" disabled={count >= 10} aria-busy={upload.state !== "idle"}>
           <Icon as={ImagePlus} size={18} />Add photos

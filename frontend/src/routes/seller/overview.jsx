@@ -5,6 +5,7 @@ import { productsApi, sellerEarnings, sellerOrderStats } from "../../api/seller"
 import { load, stream } from "../../lib/actions";
 import { formatINR, ORDER_STATUSES } from "../../lib/format";
 import { userContext } from "../../router/context";
+import { useUser } from "../../router/useUser";
 import { Icon } from "../../ui/Icon";
 import { Stat } from "../../ui/Stat";
 import { EarningsChart } from "../../ui/EarningsChart";
@@ -27,14 +28,17 @@ export const loader = async ({ request, context }) => {
 export const Component = () => {
   const { products, orders, earnings } = useLoaderData();
   const waiting = (orders.byStatus.confirmed ?? 0) + (orders.byStatus.processing ?? 0);
+  const isSeller = useUser()?.role === "seller"; // only sellers create products
   return (
     <div className="wrap flex flex-col gap-10 pt-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="h-section">Shop overview.</h1>
-        <Link to="/seller/products/new" className="btn btn--primary">
-          <Icon as={Plus} size={18} />
-          New product
-        </Link>
+        {isSeller && (
+          <Link to="/seller/products/new" className="btn btn--primary">
+            <Icon as={Plus} size={18} />
+            New product
+          </Link>
+        )}
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
         <Stat index={0} label="Orders to send" value={waiting} hint="confirmed or processing" />

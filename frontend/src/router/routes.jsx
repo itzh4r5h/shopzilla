@@ -61,7 +61,7 @@ export const routes = [
               children: [
                 { index: true, ...page(() => import("../routes/seller/overview")) },
                 { path: "products", ...page(() => import("../routes/manage/products")), handle: { scope: "seller" } },
-                { path: "products/new", ...page(() => import("../routes/seller/product-new")) },
+                { path: "products/new", middleware: [requireRole("seller")], ...page(() => import("../routes/seller/product-new")) }, // admins can't create products (api-guide §9)
                 { path: "products/:id", ...page(() => import("../routes/manage/product")), handle: { scope: "seller" } },
                 { path: "out-of-stock", ...page(() => import("../routes/manage/out-of-stock")), handle: { scope: "seller" } },
                 { path: "orders", ...page(() => import("../routes/seller/orders")) },
