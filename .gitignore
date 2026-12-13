@@ -1,0 +1,30 @@
+# Repo-wide ignores. frontend/.gitignore and backend/.gitignore cover each app's
+# own build output, node_modules and logs.
+
+# Secrets: every env file except the committed examples
+.env
+.env.*
+!.env.example
+!.env.exmaple
+*.pem
+*.key
+*.p12
+*.crt
+
+# Design and agent tool workspaces (local screenshots, logs, caches)
+.hallmark/
+.impeccable/
+.taste-skill/
+.claude/settings.local.json
+.claude/worktrees/
+
+# Build, test and tool caches
+coverage/
+.cache/
+.vite/
+*.tsbuildinfo
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.swp
