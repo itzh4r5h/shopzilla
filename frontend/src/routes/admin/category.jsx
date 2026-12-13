@@ -48,7 +48,8 @@ export const action = async ({ params, request }) => {
       name: s.name.trim(),
       type: s.type,
       values: s.type === "select" ? splitValues(s.values) : [],
-      unit: s.unit.trim() || null,
+      // The API takes a unit only on number specs (api-guide §10); other types send none.
+      ...(s.type === "number" ? { unit: s.unit.trim() || null } : {}),
       required: Boolean(s.required),
       filterable: Boolean(s.filterable),
     }));
@@ -188,17 +189,18 @@ const Editor = ({ category, isSub }) => {
               <p className="text-label text-muted">Specs are facts that sellers give, for example material or battery life. Buyers can filter by the filterable specs.</p>
             </div>
             {specs.map((s) => (
-              <div key={s.key} className="card card--flat grid sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_9rem_minmax(0,1.4fr)_7rem_auto] gap-4 items-end">
+              <div key={s.key} className="card card--flat grid sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_9rem_minmax(0,1.4fr)_auto] gap-4 items-end">
                 <Field label="Spec" value={s.name} onChange={(e) => edit(setSpecs, s.key, { name: e.target.value })} placeholder="Material" required autoFocus={s.key === fresh} />
-                <Select field label="Type" value={s.type} options={SPEC_TYPES} onChange={(type) => edit(setSpecs, s.key, { type })} />
+                <Select field label="Type" value={s.type} options={SPEC_TYPES} onChange={(type) => edit(setSpecs, s.key, type === "number" ? { type } : { type, unit: "" })} />
                 {s.type === "select" ? (
                   <Field label="Values" value={s.values} onChange={(e) => edit(setSpecs, s.key, { values: e.target.value })} placeholder="Cotton, Wool" required />
+                ) : s.type === "number" ? (
+                  <Field label="Unit" value={s.unit} onChange={(e) => edit(setSpecs, s.key, { unit: e.target.value })} placeholder="GB or mAh" className="lg:max-w-48" />
                 ) : (
                   <div className="hidden lg:block" />
                 )}
-                <Field label="Unit" value={s.unit} onChange={(e) => edit(setSpecs, s.key, { unit: e.target.value })} placeholder={s.type === "number" ? "GB" : ""} disabled={s.type !== "number"} />
                 <button type="button" className="icon-btn size-10 mb-1" aria-label={`Remove spec ${s.name || ""}`} onClick={() => drop(setSpecs, s.key)}><Icon as={X} size={18} /></button>
-                <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-5">
+                <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
                   <label className="chip cursor-pointer">
                     <input type="checkbox" className="sr-only" checked={s.required} onChange={(e) => edit(setSpecs, s.key, { required: e.target.checked })} />
                     Required

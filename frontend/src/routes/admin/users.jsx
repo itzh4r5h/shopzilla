@@ -30,11 +30,11 @@ export const action = async ({ request }) => {
 };
 
 export const Component = () => {
-  const { users, page, totalPages, total } = useLoaderData();
+  const { users, pagination } = useLoaderData();
   const [params] = useSearchParams();
   return (
     <div className="wrap flex flex-col gap-6 pt-6">
-      <h1 className="h-section">Users. <span className="text-muted">{total}</span></h1>
+      <h1 className="h-section">Users. <span className="text-muted">{pagination?.total}</span></h1>
       <div className="flex flex-wrap items-center gap-3">
         <StatusChips param="role" label="Filter by role" options={[{ value: "user", label: "Buyers" }, { value: "seller", label: "Sellers" }, { value: "admin", label: "Admins" }]} />
         <Form role="search" className="relative ml-auto min-w-[14rem]">
@@ -54,7 +54,7 @@ export const Component = () => {
       ) : (
         <EmptyState icon={Users} title="No users match your search." />
       )}
-      <Pagination totalPages={totalPages} page={page} />
+      <Pagination totalPages={pagination?.totalPages} page={pagination?.page} />
     </div>
   );
 };

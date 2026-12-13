@@ -48,7 +48,7 @@ export const Component = () => {
         <div className="flex flex-col gap-2 min-w-0">
           <h1 className="text-section md:text-display">{q ? `“${q}”` : "All products."}</h1>
           <p className="text-label font-bold text-muted" aria-live="polite">
-            {result.total} {result.total === 1 ? "product" : "products"}
+            {result.pagination?.total} {result.pagination?.total === 1 ? "product" : "products"}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -100,7 +100,7 @@ export const Component = () => {
               Remove some filters or use a different word.
             </EmptyState>
           )}
-          <Pagination totalPages={result.totalPages} page={result.page} />
+          <Pagination totalPages={result.pagination?.totalPages} page={result.pagination?.page} />
         </section>
       </div>
     </div>

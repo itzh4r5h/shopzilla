@@ -35,7 +35,7 @@ export const action = async ({ request }) => {
 };
 
 export const Component = () => {
-  const { products, page, totalPages, stats, scope } = useLoaderData();
+  const { products, pagination, stats, scope } = useLoaderData();
   const [params] = useSearchParams();
   const { pathname } = useLocation();
   const s = stats.products;
@@ -80,7 +80,7 @@ export const Component = () => {
       ) : (
         <EmptyState icon={Package} title="There are no products." action={scope === "seller" ? <Link to="/seller/products/new" className="btn btn--primary">Add your first product</Link> : null} />
       )}
-      <Pagination totalPages={totalPages} page={page} />
+      <Pagination totalPages={pagination?.totalPages} page={pagination?.page} />
     </div>
   );
 };
