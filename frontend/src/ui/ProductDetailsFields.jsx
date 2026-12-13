@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Field } from "./Field";
+import { Select } from "./Select";
 
 /**
  * Name, brand, description, plus the inputs the subcategory defines
@@ -39,24 +40,27 @@ export const ProductDetailsFields = ({ product = {}, definition, usedValues = {}
   );
 };
 
+// An optional spec can be set back to empty.
+const NONE = { value: "", label: "None" };
+
 const SpecInput = ({ spec, value }) => {
   const label = `${spec.name}${spec.unit ? ` (${spec.unit})` : ""}${spec.required ? "" : " (optional)"}`;
   const name = `spec.${spec.name}`;
   if (spec.type === "boolean") {
     return (
-      <Field label={label} as="select" name={name} required={spec.required} defaultValue={value === undefined ? "" : String(value)}>
-        <option value="">Choose</option>
-        <option value="true">Yes</option>
-        <option value="false">No</option>
-      </Field>
+      <Select
+        field
+        label={label}
+        name={name}
+        required={spec.required}
+        defaultValue={value === undefined ? "" : String(value)}
+        options={[...(spec.required ? [] : [NONE]), { value: "true", label: "Yes" }, { value: "false", label: "No" }]}
+      />
     );
   }
   if (spec.type === "select") {
     return (
-      <Field label={label} as="select" name={name} required={spec.required} defaultValue={value ?? ""}>
-        <option value="">Choose</option>
-        {spec.values.map((v) => <option key={v}>{v}</option>)}
-      </Field>
+      <Select field label={label} name={name} required={spec.required} defaultValue={value ?? ""} options={[...(spec.required ? [] : [NONE]), ...spec.values]} />
     );
   }
   return <Field label={label} name={name} type={spec.type === "number" ? "number" : "text"} step="any" required={spec.required} defaultValue={value ?? ""} />;

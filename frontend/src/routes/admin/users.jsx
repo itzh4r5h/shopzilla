@@ -9,6 +9,12 @@ import { StatusChips } from "../../ui/StatusChips";
 import { Pagination } from "../../ui/Pagination";
 import { EmptyState } from "../../ui/EmptyState";
 import { Avatar } from "../../ui/layout/ProfileMenu";
+import { Select } from "../../ui/Select";
+
+const ROLES = [
+  { value: "user", label: "Buyer" },
+  { value: "seller", label: "Seller" },
+];
 
 export const loader = async ({ request }) => {
   const p = Object.fromEntries(new URL(request.url).searchParams);
@@ -72,15 +78,13 @@ const UserRow = ({ u }) => {
         {isAdmin ? (
           <span className="tag">Admin</span>
         ) : (
-          <select
-            aria-label={`Role of ${u.name}`}
-            className="input h-9 w-auto font-bold"
+          <Select
+            label={`Role of ${u.name}`}
+            size="sm"
             value={u.role}
-            onChange={(e) => fetcher.submit({ intent: "role", id: u._id, role: e.target.value }, { method: "post" })}
-          >
-            <option value="user">Buyer</option>
-            <option value="seller">Seller</option>
-          </select>
+            options={ROLES}
+            onChange={(role) => fetcher.submit({ intent: "role", id: u._id, role }, { method: "post" })}
+          />
         )}
       </td>
       <td className="text-right">

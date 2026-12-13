@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import { City, Country, State } from "country-state-city";
 import { Field } from "./Field";
+import { Select } from "./Select";
 
 const COUNTRIES = Country.getAllCountries();
+const COUNTRY_NAMES = COUNTRIES.map((c) => c.name);
 const byName = (list, name) => list.find((x) => x.name.toLowerCase() === String(name ?? "").toLowerCase());
 
 /**
@@ -27,18 +29,30 @@ export const AddressFields = ({ value = {}, prefix = "", withPhone = true }) => 
   return (
     <div className="grid sm:grid-cols-2 gap-4">
       <Field label="Street address" name={n("address")} required maxLength={255} defaultValue={value.address} autoComplete="street-address" className="sm:col-span-2" />
-      <Field label="Country" as="select" name={n("country")} required value={country} onChange={(e) => { setCountry(e.target.value); setState(""); }}>
-        {COUNTRIES.map((c) => <option key={c.isoCode} value={c.name}>{c.name}</option>)}
-      </Field>
-      <Field label="State" as="select" name={n("state")} required value={state} onChange={(e) => setState(e.target.value)}>
-        <option value="">Select a state</option>
-        {states.map((s) => <option key={s.isoCode} value={s.name}>{s.name}</option>)}
-      </Field>
-      <Field label="City" as="select" name={n("city")} required defaultValue={value.state === state ? value.city ?? "" : ""} key={`${country}-${state}`}>
-        <option value="">{state ? "Select a city" : "Select a state first"}</option>
-        {keepCity && <option value={value.city}>{value.city}</option>}
-        {cities.map((c, i) => <option key={`${c.name}-${i}`} value={c.name}>{c.name}</option>)}
-      </Field>
+      <Select
+        field
+        label="Country"
+        name={n("country")}
+        required
+        value={country}
+        options={COUNTRY_NAMES}
+        onChange={(v) => {
+          setCountry(v);
+          setState("");
+        }}
+      />
+      <Select field label="State" name={n("state")} required value={state} placeholder="Select a state" options={states.map((s) => s.name)} onChange={setState} />
+      <Select
+        key={`${country}-${state}`}
+        field
+        label="City"
+        name={n("city")}
+        required
+        disabled={!state}
+        defaultValue={value.state === state ? value.city ?? "" : ""}
+        placeholder={state ? "Select a city" : "Select a state first"}
+        options={[...new Set([...(keepCity ? [value.city] : []), ...cities.map((c) => c.name)])]}
+      />
       <Field label="PIN code" name={n("pinCode")} required inputMode="numeric" pattern="\d{6}" maxLength={6} defaultValue={value.pinCode} autoComplete="postal-code" hint="6 digits" />
       {withPhone && (
         <Field label="Mobile number" name={n("mobileNumber")} required inputMode="numeric" pattern="\d{10}" maxLength={10} defaultValue={value.mobileNumber} autoComplete="tel-national" hint="10 digits" />

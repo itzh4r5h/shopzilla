@@ -9,6 +9,7 @@ import { Icon } from "../../ui/Icon";
 import { IconPicker } from "../../ui/IconPicker";
 import { PageHeader } from "../../ui/PageHeader";
 import { Field } from "../../ui/Field";
+import { Select } from "../../ui/Select";
 
 /** `:id` may be a top category or a subcategory; both live in the admin tree. */
 export const loader = async ({ params, request }) => {
@@ -152,9 +153,7 @@ const Editor = ({ category, isSub }) => {
             {specs.map((s) => (
               <div key={s.key} className="card card--flat grid sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_9rem_minmax(0,1.4fr)_7rem_auto] gap-4 items-end">
                 <Field label="Spec" value={s.name} onChange={(e) => edit(setSpecs, s.key, { name: e.target.value })} placeholder="Material" required />
-                <Field label="Type" as="select" value={s.type} onChange={(e) => edit(setSpecs, s.key, { type: e.target.value })}>
-                  {SPEC_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-                </Field>
+                <Select field label="Type" value={s.type} options={SPEC_TYPES} onChange={(type) => edit(setSpecs, s.key, { type })} />
                 {s.type === "select" ? (
                   <Field label="Values" value={s.values} onChange={(e) => edit(setSpecs, s.key, { values: e.target.value })} placeholder="Cotton, Wool" required />
                 ) : (

@@ -13,6 +13,7 @@ import { Dialog } from "../../ui/Dialog";
 import { ProductDetailsFields } from "../../ui/ProductDetailsFields";
 import { productBodyFrom } from "../../lib/forms";
 import { apiFor, scopeOf } from "./scope";
+import { Select } from "../../ui/Select";
 
 export const loader = async ({ params, request }) => {
   const { product, variants } = (await load(request, apiFor(request).get(params.id))).data;
@@ -185,10 +186,13 @@ const Images = ({ product }) => {
       })}
       <upload.Form key={formKey} method="post" encType="multipart/form-data" className="flex flex-col gap-3 pt-2 border-t-2 border-dashed border-ink/25">
         {first && (
-          <Field label={`${first.name} for these photos`} as="select" name="optionValue" defaultValue="">
-            <option value="">General (all values of {first.name.toLowerCase()})</option>
-            {first.values.map((v) => <option key={v} value={v}>{v}</option>)}
-          </Field>
+          <Select
+            field
+            label={`${first.name} for these photos`}
+            name="optionValue"
+            defaultValue=""
+            options={[{ value: "", label: `General (all values of ${first.name.toLowerCase()})` }, ...first.values]}
+          />
         )}
         <Field label="Photos" name="images" type="file" multiple accept="image/png,image/jpeg,image/webp" required disabled={count >= 10} hint="PNG, JPEG or WebP. The maximum size is 1 MB for each photo." className="[&_input]:pt-2" />
         <button name="intent" value="upload" className="btn btn--dark w-fit" disabled={count >= 10} aria-busy={upload.state !== "idle"}>
@@ -233,10 +237,7 @@ const Variants = ({ product, variants }) => {
           <save.Form method="post" className="flex flex-col gap-4">
             {editing === "new" ? (
               product.options.map((o) => (
-                <Field key={o.name} label={o.name} as="select" name={`opt.${o.name}`} required defaultValue="">
-                  <option value="">Choose</option>
-                  {o.values.map((val) => <option key={val}>{val}</option>)}
-                </Field>
+                <Select key={o.name} field label={o.name} name={`opt.${o.name}`} required options={o.values} />
               ))
             ) : (
               <>
@@ -250,10 +251,16 @@ const Variants = ({ product, variants }) => {
               {editing === "new" && <Field label="Stock" name="stock" type="number" min="0" step="1" defaultValue={0} />}
               <Field label="SKU (optional)" name="sku" maxLength={40} defaultValue={editing.sku ?? ""} hint={editing === "new" ? "Made for you if left empty" : undefined} />
             </div>
-            <Field label="Sold" as="select" name="isActive" defaultValue={String(editing.isActive ?? true)}>
-              <option value="true">Yes, buyers can select it</option>
-              <option value="false">No, hide it</option>
-            </Field>
+            <Select
+              field
+              label="Sold"
+              name="isActive"
+              defaultValue={String(editing.isActive ?? true)}
+              options={[
+                { value: "true", label: "Yes, buyers can select it" },
+                { value: "false", label: "No, hide it" },
+              ]}
+            />
             <button name="intent" value={editing === "new" ? "add-variant" : "edit-variant"} className="btn btn--primary w-fit" aria-busy={save.state !== "idle"}>
               <Icon as={Save} size={18} />Save variant
             </button>

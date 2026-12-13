@@ -2,6 +2,7 @@ import { useSearchParams } from "react-router";
 import { formatINR, MONTHS } from "../lib/format";
 import { EarningsChart } from "./EarningsChart";
 import { Stat } from "./Stat";
+import { Select } from "./Select";
 
 const BY = [
   { value: "year", label: "By year" },
@@ -30,14 +31,10 @@ export const EarningsView = ({ earnings, title, earnedLabel = "Seller earnings",
             <button key={b.value} type="button" className="chip" aria-pressed={key === b.value} onClick={() => set("by", b.value)}>{b.label}</button>
           ))}
           {key !== "year" && (
-            <select aria-label="Year" className="input w-auto h-9 font-bold" value={earnings.year ?? thisYear} onChange={(e) => set("year", e.target.value)}>
-              {[thisYear, thisYear - 1, thisYear - 2].map((y) => <option key={y}>{y}</option>)}
-            </select>
+            <Select label="Year" size="sm" value={earnings.year ?? thisYear} options={[thisYear, thisYear - 1, thisYear - 2]} onChange={(y) => set("year", y)} />
           )}
           {key === "day" && (
-            <select aria-label="Month" className="input w-auto h-9 font-bold" value={earnings.month} onChange={(e) => set("month", e.target.value)}>
-              {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
-            </select>
+            <Select label="Month" size="sm" value={earnings.month} options={MONTHS.map((m, i) => ({ value: i + 1, label: m }))} onChange={(m) => set("month", m)} />
           )}
         </div>
       </div>

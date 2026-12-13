@@ -116,7 +116,20 @@ Pill with a 2px cocoa inset ring; hover fills soft yellow. Selected (`aria-press
 
 ### Select (`ui/Select.jsx`, `.select`)
 
-A pill trigger (chip ring, 44px, pointer cursor, soft-yellow hover and open state, chevron turns over when open) and a list that opens as an outlined card under its right edge. Options: soft yellow when highlighted, cobalt with a check when selected. Keyboard works like a native select (Enter, Space, arrows, Home, End, a letter, Escape, Tab); a click outside closes it. Motion: the list grows from the trigger's corner (`scale 0.96` + fade, `--select-enter` 160ms on the `--primitive-easing-snap` curve) and leaves faster (`--select-exit` 120ms); opened from the keyboard it appears at once; reduced motion keeps only the fade. Use it for storefront choices such as the product sort. Dashboard filters may keep a native `select.input`.
+The app's only select. Never use a native `<select>` or an MUI Select. Three shapes:
+- **Pill** (default): chip ring, 44px; the product sort.
+- **Small pill** (`size="sm"`, 36px): dense table rows and dashboard filters (user role, earnings year and month).
+- **Field** (`field`): a labelled form field with the `.input` shape, full width, with `hint` and `error`; every form select (addresses, product editor, category specs).
+
+Behaviour:
+- Pointer cursor; soft-yellow hover and open state; the chevron turns over when open.
+- The list is an outlined card, fixed-positioned so tables and dialogs never cut it off. It opens upward when there is no room below, is at most 18rem tall and scrolls.
+- Options are soft yellow when highlighted, cobalt with a check when selected.
+- Keyboard works like a native select: Enter, Space, arrows, Page Up/Down, Home, End, typing a name ("ka" jumps to Karnataka), Escape and Tab. A click outside closes it.
+- Forms: give it a `name` (and `required`); a hidden input carries the value, so `FormData` and the browser's required check work. An empty required select shows the danger outline and "Select an option."
+- Controlled (`value` + `onChange(value)`) or uncontrolled (`defaultValue`). `placeholder` shows while the value is "". An optional choice offers an explicit "None" option.
+
+Motion: the list grows from the trigger (`scale 0.96` + fade, `--select-enter` 160ms on the `--primitive-easing-snap` curve) and leaves faster (`--select-exit` 120ms). Opened from the keyboard it appears at once. Reduced motion keeps only the fade.
 
 ### Input (`.field` > `.field__label` + `.input` + `.field__error`)
 

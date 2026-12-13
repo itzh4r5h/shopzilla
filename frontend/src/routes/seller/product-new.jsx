@@ -10,6 +10,7 @@ import { PageHeader } from "../../ui/PageHeader";
 import { Field } from "../../ui/Field";
 import { ProductDetailsFields } from "../../ui/ProductDetailsFields";
 import { productBodyFrom } from "../../lib/forms";
+import { Select } from "../../ui/Select";
 
 export const loader = async ({ request }) => (await load(request, listCategories())).data.categories;
 
@@ -43,14 +44,30 @@ export const Component = () => {
       <PageHeader title="New product." back="/seller/products" backLabel="All products" lead="The product starts as a draft. Add variants and one or more photos. Then publish the product." />
       <Form method="post" className="card p-6 md:p-8 flex flex-col gap-6 max-w-3xl">
         <div className="grid sm:grid-cols-2 gap-4">
-          <Field label="Category" as="select" name="category" required value={topId} onChange={(e) => { setTopId(e.target.value); setSubId(""); }}>
-            <option value="">Select a category</option>
-            {categories.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
-          </Field>
-          <Field label="Subcategory" as="select" name="subcategory" required value={subId} onChange={(e) => setSubId(e.target.value)} disabled={!top}>
-            <option value="">{top ? "Select a subcategory" : "Select a category first"}</option>
-            {top?.subcategories.map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}
-          </Field>
+          <Select
+            field
+            label="Category"
+            name="category"
+            required
+            value={topId}
+            placeholder="Select a category"
+            options={categories.map((c) => ({ value: c._id, label: c.name }))}
+            onChange={(v) => {
+              setTopId(v);
+              setSubId("");
+            }}
+          />
+          <Select
+            field
+            label="Subcategory"
+            name="subcategory"
+            required
+            value={subId}
+            disabled={!top}
+            placeholder={top ? "Select a subcategory" : "Select a category first"}
+            options={(top?.subcategories ?? []).map((s) => ({ value: s._id, label: s.name }))}
+            onChange={setSubId}
+          />
         </div>
         {sub && <ProductDetailsFields key={sub._id} definition={sub} />}
         <button className="btn btn--primary btn--lg w-fit" disabled={!sub} aria-busy={state === "submitting"}>
