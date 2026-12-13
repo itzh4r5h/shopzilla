@@ -12,4 +12,4 @@ const TABS = [
   { to: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
-export const Component = () => <AreaLayout title="Admin." tabs={TABS} band="band--ink" />;
+export const Component = () => <AreaLayout title="Admin." tabs={TABS} tone="card--inverse" />;

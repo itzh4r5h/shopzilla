@@ -4,16 +4,16 @@ import { Icon } from "../Icon";
 import { CartButton } from "./CartButton";
 import { ProfileMenu } from "./ProfileMenu";
 
-/** Ink top bar: wordmark, search, cart icon and the avatar menu. */
+/** Sticky cream bar: wordmark, search, cart icon and the avatar menu. */
 export const TopBar = ({ user, cart }) => {
   const [params] = useSearchParams();
   const { pathname } = useLocation();
   const q = pathname === "/products" ? params.get("q") ?? "" : "";
 
   return (
-    <header className="on-color sticky top-0 z-40 bg-inverse text-on-inverse">
-      <div className="wrap flex items-center gap-3 md:gap-6 h-16">
-        <Link to="/" className="font-display text-title md:text-heading leading-none text-on-inverse no-underline shrink-0">
+    <header className="sticky top-0 z-40 bg-paper text-ink border-b-2 border-line">
+      <div className="wrap flex items-center gap-3 md:gap-6 h-16 md:h-[4.5rem]">
+        <Link to="/" className="font-display text-title md:text-heading leading-none text-ink no-underline shrink-0">
           ShopZilla
         </Link>
 
@@ -27,7 +27,7 @@ export const TopBar = ({ user, cart }) => {
             name="q"
             defaultValue={q}
             placeholder="Search for hoodies, rice, headphones"
-            className="input input--pill pl-11 min-w-0 border-0"
+            className="input input--pill pl-11 min-w-0"
           />
         </Form>
 

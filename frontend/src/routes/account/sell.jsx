@@ -91,7 +91,7 @@ const ApplyForm = ({ shop }) => {
           Send application
         </button>
       </fetcher.Form>
-      <aside className="card card--highlight rotate-1 p-6 flex flex-col gap-3">
+      <aside className="card card--highlight p-6 flex flex-col gap-3">
         <h2 className="h-heading">How to sell.</h2>
         <ol className="list-decimal pl-5 flex flex-col gap-2 font-semibold">
           <li>Send this form.</li>

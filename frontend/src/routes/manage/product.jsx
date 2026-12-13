@@ -7,12 +7,14 @@ import { formatINR, optionText, statusTag, sentence } from "../../lib/format";
 import { imageProblem, invalid } from "../../lib/validate";
 import { useActionToast } from "../../hooks/useActionToast";
 import { Icon } from "../../ui/Icon";
+import { useConfirm } from "../../hooks/useConfirm";
 import { PageHeader } from "../../ui/PageHeader";
 import { Field } from "../../ui/Field";
 import { Dialog } from "../../ui/Dialog";
 import { ProductDetailsFields } from "../../ui/ProductDetailsFields";
 import { productBodyFrom } from "../../lib/forms";
 import { apiFor, scopeOf } from "./scope";
+import { Select } from "../../ui/Select";
 
 export const loader = async ({ params, request }) => {
   const { product, variants } = (await load(request, apiFor(request).get(params.id))).data;
@@ -72,6 +74,7 @@ export const action = async ({ params, request }) => {
 };
 
 export const Component = () => {
+  const { guard } = useConfirm();
   const { product, variants, definition, scope } = useLoaderData();
   const [params] = useSearchParams();
   const status = useFetcher();
@@ -102,8 +105,8 @@ export const Component = () => {
         {product.status !== "archived" && (
           <button type="button" className="btn btn--ghost btn--sm" onClick={() => setStatus("archived")}><Icon as={Archive} size={16} />Archive</button>
         )}
-        <status.Form method="post" onSubmit={(e) => { if (!confirm("Delete this product? This also deletes its variants, reviews and photos.")) e.preventDefault(); }}>
-          <button name="intent" value="delete" className="icon-btn size-9" aria-label="Delete product"><Icon as={Trash2} size={16} /></button>
+        <status.Form method="post">
+          <button name="intent" value="delete" className="icon-btn size-9" aria-label="Delete product" onClick={guard({ title: "Delete this product?", body: "This also deletes its variants, reviews and photos." })}><Icon as={Trash2} size={16} /></button>
         </status.Form>
       </PageHeader>
 
@@ -139,6 +142,7 @@ const Details = ({ product, definition, usedValues }) => {
 };
 
 const Images = ({ product }) => {
+  const { guard } = useConfirm();
   const upload = useFetcher();
   const remove = useFetcher();
   useActionToast(upload);
@@ -170,7 +174,7 @@ const Images = ({ product }) => {
                     <img src={im.url} alt="" className="w-full h-full object-cover" />
                     <remove.Form method="post" className="absolute top-1 right-1">
                       <input type="hidden" name="fileId" value={im.fileId} />
-                      <button name="intent" value="delete-image" className="icon-btn size-7 bg-surface" aria-label={`Delete ${g.label} photo`}>
+                      <button name="intent" value="delete-image" className="icon-btn size-7 bg-surface" aria-label={`Delete ${g.label} photo`} onClick={guard({ title: "Delete this photo?" })}>
                         <Icon as={X} size={16} />
                       </button>
                     </remove.Form>
@@ -185,10 +189,13 @@ const Images = ({ product }) => {
       })}
       <upload.Form key={formKey} method="post" encType="multipart/form-data" className="flex flex-col gap-3 pt-2 border-t-2 border-dashed border-ink/25">
         {first && (
-          <Field label={`${first.name} for these photos`} as="select" name="optionValue" defaultValue="">
-            <option value="">General (all values of {first.name.toLowerCase()})</option>
-            {first.values.map((v) => <option key={v} value={v}>{v}</option>)}
-          </Field>
+          <Select
+            field
+            label={`${first.name} for these photos`}
+            name="optionValue"
+            defaultValue=""
+            options={[{ value: "", label: `General (all values of ${first.name.toLowerCase()})` }, ...first.values]}
+          />
         )}
         <Field label="Photos" name="images" type="file" multiple accept="image/png,image/jpeg,image/webp" required disabled={count >= 10} hint="PNG, JPEG or WebP. The maximum size is 1 MB for each photo." className="[&_input]:pt-2" />
         <button name="intent" value="upload" className="btn btn--dark w-fit" disabled={count >= 10} aria-busy={upload.state !== "idle"}>
@@ -233,10 +240,7 @@ const Variants = ({ product, variants }) => {
           <save.Form method="post" className="flex flex-col gap-4">
             {editing === "new" ? (
               product.options.map((o) => (
-                <Field key={o.name} label={o.name} as="select" name={`opt.${o.name}`} required defaultValue="">
-                  <option value="">Choose</option>
-                  {o.values.map((val) => <option key={val}>{val}</option>)}
-                </Field>
+                <Select key={o.name} field label={o.name} name={`opt.${o.name}`} required options={o.values} />
               ))
             ) : (
               <>
@@ -250,10 +254,16 @@ const Variants = ({ product, variants }) => {
               {editing === "new" && <Field label="Stock" name="stock" type="number" min="0" step="1" defaultValue={0} />}
               <Field label="SKU (optional)" name="sku" maxLength={40} defaultValue={editing.sku ?? ""} hint={editing === "new" ? "Made for you if left empty" : undefined} />
             </div>
-            <Field label="Sold" as="select" name="isActive" defaultValue={String(editing.isActive ?? true)}>
-              <option value="true">Yes, buyers can select it</option>
-              <option value="false">No, hide it</option>
-            </Field>
+            <Select
+              field
+              label="Sold"
+              name="isActive"
+              defaultValue={String(editing.isActive ?? true)}
+              options={[
+                { value: "true", label: "Yes, buyers can select it" },
+                { value: "false", label: "No, hide it" },
+              ]}
+            />
             <button name="intent" value={editing === "new" ? "add-variant" : "edit-variant"} className="btn btn--primary w-fit" aria-busy={save.state !== "idle"}>
               <Icon as={Save} size={18} />Save variant
             </button>
@@ -265,6 +275,7 @@ const Variants = ({ product, variants }) => {
 };
 
 const VariantRow = ({ v, onEdit }) => {
+  const { guard } = useConfirm();
   const fetcher = useFetcher();
   useActionToast(fetcher);
   return (
@@ -285,7 +296,7 @@ const VariantRow = ({ v, onEdit }) => {
         <fetcher.Form method="post" className="flex gap-2 justify-end">
           <input type="hidden" name="variantId" value={v._id} />
           <button type="button" className="icon-btn size-9" aria-label="Edit variant" onClick={onEdit}><Icon as={PencilLine} size={16} /></button>
-          <button name="intent" value="delete-variant" className="icon-btn size-9" aria-label="Delete variant" onClick={(e) => { if (!confirm("Delete this variant?")) e.preventDefault(); }}>
+          <button name="intent" value="delete-variant" className="icon-btn size-9" aria-label="Delete variant" onClick={guard({ title: "Delete this variant?" })}>
             <Icon as={Trash2} size={16} />
           </button>
         </fetcher.Form>

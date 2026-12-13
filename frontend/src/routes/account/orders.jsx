@@ -23,9 +23,9 @@ export const Component = () => {
       <StatusChips options={[...ORDER_STATUSES, "cancelled"]} />
       {orders.length ? (
         <ul className="flex flex-col gap-5 pt-8">
-          {orders.map((o, i) => (
+          {orders.map((o) => (
             <li key={o._id}>
-              <Link to={`/orders/${o._id}`} className={`card lift flex flex-wrap items-center gap-x-6 gap-y-3 no-underline text-ink ${i % 2 ? "tilt-r" : "tilt-l"}`}>
+              <Link to={`/orders/${o._id}`} className={`card lift flex flex-wrap items-center gap-x-6 gap-y-3 no-underline text-ink`}>
                 <span className="flex-1 min-w-[12rem]">
                   <span className="block font-display text-title">{o.shopName}</span>
                   <span className="block text-label text-muted">{formatDate(o.createdAt)}, order {o._id.slice(-6)}</span>

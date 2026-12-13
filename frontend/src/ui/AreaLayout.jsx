@@ -2,18 +2,18 @@ import { NavLink, Outlet } from "react-router";
 import { Icon } from "./Icon";
 
 /**
- * Seller hub and admin: a title band, then lime tabs for the area's pages.
- * No tilt below this line: dashboards stay square (DESIGN.md, Storefront vs
- * dashboard).
+ * Seller hub and admin: a title card inside the page width, then the area's
+ * tabs in the same card. No tilt: dashboards stay square (DESIGN.md,
+ * Storefront vs dashboard).
  */
-export const AreaLayout = ({ title, tabs, band = "band--pink" }) => (
+export const AreaLayout = ({ title, tabs, tone = "card--highlight" }) => (
   <>
-    <div className={`band ${band} pb-0`}>
-      <div className="wrap flex flex-col gap-6">
+    <div className="wrap pt-8">
+      <header className={`card ${tone} p-6 md:p-8 flex flex-col gap-5`}>
         <p className="font-display text-section md:text-display leading-none">{title}</p>
-        {/* overflow-x clips vertically too: pad the list so the lime tab's white ring shows, and cancel it with margin */}
-        <nav aria-label={`${title} sections`} className="-mb-5 -mt-1 -mx-1 overflow-x-auto">
-          <ul className="flex gap-2 pt-1 px-1 pb-6">
+        {/* phones scroll the tabs, wider screens wrap them. overflow-x clips vertically too: pad the list so the selected tab's ring shows, and cancel it with margin */}
+        <nav aria-label={`${title} sections`} className="-m-1 overflow-x-auto md:overflow-visible">
+          <ul className="flex md:flex-wrap gap-2 p-1">
             {tabs.map(({ to, label, icon, end }) => (
               <li key={to}>
                 <NavLink to={to} end={end} className="tab">
@@ -24,7 +24,7 @@ export const AreaLayout = ({ title, tabs, band = "band--pink" }) => (
             ))}
           </ul>
         </nav>
-      </div>
+      </header>
     </div>
     <div className="pt-4">
       <Outlet />

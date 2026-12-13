@@ -9,6 +9,7 @@ import { imageProblem, invalid, passwordProblem } from "../../lib/validate";
 import { useActionToast } from "../../hooks/useActionToast";
 import { useSyncedCountdown } from "../../hooks/useSyncedCountdown";
 import { Icon } from "../../ui/Icon";
+import { useConfirm } from "../../hooks/useConfirm";
 import { PageHeader } from "../../ui/PageHeader";
 import { Field } from "../../ui/Field";
 import { PasswordField } from "../../ui/PasswordField";
@@ -78,14 +79,16 @@ export const Component = () => {
   return (
     <div className="wrap pt-10">
       <PageHeader title="Your profile." lead={params.get("google_user") ? "You signed in with Google. Welcome to ShopZilla." : undefined} />
-      <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-8 items-start">
-        <div className="flex flex-col gap-8">
-          <PictureCard user={user} />
-          <NameCard user={user} />
-          <EmailCard user={user} />
+      <div className="flex flex-col gap-8">
+        <PictureCard user={user} />
+        <div className="grid lg:grid-cols-2 gap-8 items-start">
+          <div className="flex flex-col gap-8">
+            <NameCard user={user} />
+            <EmailCard user={user} />
+          </div>
           <PasswordCard hasPassword={isPasswordExists} />
         </div>
-        <Suspense fallback={<SkeletonBlock className="h-96" />}>
+        <Suspense fallback={<SkeletonBlock className="h-64" />}>
           <Await resolve={addresses} errorElement={<p>The addresses did not load.</p>}>
             {(list) => <Addresses list={list} />}
           </Await>
@@ -110,21 +113,21 @@ const PictureCard = ({ user }) => {
   useActionToast(fetcher);
   const input = useRef(null);
   return (
-    <section className="card card--primary -rotate-1 p-6 flex items-center gap-5">
-      <Avatar user={user} className="avatar--lg" />
-      <div className="flex flex-col gap-2 min-w-0">
+    <section className="card card--highlight p-6 md:px-8 flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-6">
+      <Avatar user={user} className="avatar--lg shrink-0" />
+      <div className="flex flex-col gap-1 min-w-0 flex-1">
         <p className="font-display text-heading leading-none line-clamp-2">{user.name}</p>
         <p className="font-semibold capitalize">{user.role === "user" ? "Buyer" : user.role}</p>
-        <fetcher.Form method="post" encType="multipart/form-data" onChange={(e) => fetcher.submit(e.currentTarget)}>
-          <input type="hidden" name="intent" value="picture" />
-          <input ref={input} type="file" name="image" accept="image/png,image/jpeg,image/webp" className="sr-only" id="picture-input" />
-          <label htmlFor="picture-input" className="btn btn--sm bg-surface text-ink cursor-pointer" aria-busy={fetcher.state !== "idle"}>
-            <Icon as={Camera} size={16} />
-            {user.profilePic?.url ? "Change photo" : "Add a photo"}
-          </label>
-        </fetcher.Form>
-        <p className="text-caption">Use a PNG, JPEG or WebP file. The maximum size is 1 MB.</p>
       </div>
+      <fetcher.Form method="post" encType="multipart/form-data" onChange={(e) => fetcher.submit(e.currentTarget)} className="flex flex-col gap-2 sm:items-end sm:text-right sm:max-w-64">
+        <input type="hidden" name="intent" value="picture" />
+        <input ref={input} type="file" name="image" accept="image/png,image/jpeg,image/webp" className="sr-only" id="picture-input" />
+        <label htmlFor="picture-input" className="btn btn--sm bg-surface text-ink cursor-pointer w-fit" aria-busy={fetcher.state !== "idle"}>
+          <Icon as={Camera} size={16} />
+          {user.profilePic?.url ? "Change photo" : "Add a photo"}
+        </label>
+        <p className="text-caption">Use a PNG, JPEG or WebP file. The maximum size is 1 MB.</p>
+      </fetcher.Form>
     </section>
   );
 };
@@ -219,7 +222,7 @@ const Addresses = ({ list }) => {
   }, [save.state, save.data]);
 
   return (
-    <section id="addresses" className="band band--lime rounded-card px-5 md:px-8 scroll-mt-24">
+    <section id="addresses" className="band band--primary rounded-card px-5 md:px-8 scroll-mt-24">
       <div className="flex flex-wrap items-end justify-between gap-4 pb-6">
         <h2 className="text-section flex items-center gap-2">
           <Icon as={MapPin} size={32} />
@@ -231,10 +234,10 @@ const Addresses = ({ list }) => {
         </button>
       </div>
       {list.length ? (
-        <ul className="grid sm:grid-cols-2 gap-5">
-          {list.map((a, i) => (
+        <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {list.map((a) => (
             <li key={a._id}>
-              <AddressCard address={a} index={i} onEdit={() => setEditing(a)} />
+              <AddressCard address={a} onEdit={() => setEditing(a)} />
             </li>
           ))}
         </ul>
@@ -256,11 +259,12 @@ const Addresses = ({ list }) => {
   );
 };
 
-const AddressCard = ({ address: a, index, onEdit }) => {
+const AddressCard = ({ address: a, onEdit }) => {
+  const { guard } = useConfirm();
   const fetcher = useFetcher();
   useActionToast(fetcher);
   return (
-    <article className={`card h-full flex flex-col gap-2 ${index % 2 ? "rotate-1" : "-rotate-1"} ${fetcher.state !== "idle" ? "opacity-60" : ""}`}>
+    <article className={`card h-full flex flex-col gap-2 ${fetcher.state !== "idle" ? "opacity-60" : ""}`}>
       <p className="flex items-center gap-2 font-bold text-ink">
         {a.city}
         {a.isDefault && <span className="tag ml-auto">Default</span>}
@@ -279,7 +283,7 @@ const AddressCard = ({ address: a, index, onEdit }) => {
             Set as default
           </button>
         )}
-        <button name="intent" value="address-delete" className="icon-btn size-9 ml-auto" aria-label={`Delete the ${a.city} address`}>
+        <button name="intent" value="address-delete" className="icon-btn size-9 ml-auto" aria-label={`Delete the ${a.city} address`} onClick={guard({ title: `Delete the ${a.city} address?` })}>
           <Icon as={Trash2} size={16} />
         </button>
       </fetcher.Form>

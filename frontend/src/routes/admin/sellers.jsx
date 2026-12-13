@@ -13,7 +13,7 @@ export const loader = async ({ request }) => {
 };
 
 export const Component = () => {
-  const { sellers, page, totalPages } = useLoaderData();
+  const { sellers, pagination } = useLoaderData();
   const [params] = useSearchParams();
   return (
     <div className="wrap flex flex-col gap-6 pt-6">
@@ -49,7 +49,7 @@ export const Component = () => {
       ) : (
         <EmptyState icon={Store} title="There are no sellers." />
       )}
-      <Pagination totalPages={totalPages} page={page} />
+      <Pagination totalPages={pagination?.totalPages} page={pagination?.page} />
     </div>
   );
 };

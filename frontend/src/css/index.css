@@ -1,7 +1,7 @@
-/* Hallmark · shape: app screens (mobile storefront + dashboard), kept · genre: playful · theme: Sticker (deal 1/3, seed shopzilla-ecommerce-marketplace-shop-fc35·eedb285d·2026-12-13·r0) · job: buy
- * hero: kept · nav: ink top bar (wordmark, search, cart icon, avatar menu) + phone tab bar · footer: ink wordmark footer · imagery: sellers' product photographs · signature: prices on pink die-cut tags · sticker: sheet
- * axes: light/display-heavy/chromatic-magenta · posture: full-palette · contrast: pass · fold: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, a die-cut card fits any shop; tied it to ShopZilla by putting the price tag and the lime basket badge on every product surface */
+/* Hallmark · redesign: restyle (site) + full (/) · genre: playful · theme: custom "Candy Counter" (by request: after the Pillow Snacks and ecommerce-home references) · job: buy
+ * hero: Promo stage (banner 8 cols + two stacked tiles) · nav: cream bar (wordmark, search, cart, avatar) · footer: slim cocoa bar (wordmark, maker, social links) · imagery: sellers' product photographs · signature: the newest real product photo set big in the yellow banner
+ * type: Chubbo 700 display / General Sans body (Fontshare) · palette: cream paper, cocoa ink, yellow acts, pink highlights, cobalt selects · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: H, a promo banner is the category default; it earns its place by showing a real seller's newest product, not a stock photo */
 
 /*
  * ShopZilla design system entry. Source of truth: design-system/tokens.json
@@ -21,6 +21,13 @@
     overflow-x: clip;
   }
 
+  /* Always keep the scrollbar track. MUI dialogs then lock <html> (not <body>,
+     which is height: 100% and would clip the page and jump it to the top), and
+     the page does not shift sideways when a dialog opens or a page gets short. */
+  html {
+    overflow-y: scroll;
+  }
+
   html,
   body,
   #root {
@@ -36,15 +43,20 @@
     line-height: var(--primitive-line-height-body);
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
+    font-synthesis: none;
+  }
+
+  .font-display {
+    font-weight: var(--primitive-font-weight-display);
   }
 
   h1,
   h2,
   h3 {
     font-family: var(--sz-font-display);
-    font-weight: var(--primitive-font-weight-regular);
+    font-weight: var(--primitive-font-weight-display);
     line-height: var(--primitive-line-height-display);
-    letter-spacing: 0.005em;
+    letter-spacing: -0.01em;
     overflow-wrap: break-word;
     text-wrap: balance;
     min-width: 0;
@@ -54,8 +66,8 @@
   h3 {
     color: var(--sz-color-fg);
   }
-  .on-color h3, .band--lime h3, .band--pink h3, .band--ink h3,
-  .card--primary h3, .card--highlight h3, .card--inverse h3 {
+  .on-color h3, .band--primary h3, .band--highlight h3, .band--accent h3, .band--ink h3,
+  .card--primary h3, .card--highlight h3, .card--inverse h3, .card--accent h3 {
     color: inherit;
   }
 

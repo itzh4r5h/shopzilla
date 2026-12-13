@@ -1,8 +1,8 @@
 import { useId } from "react";
 
 /**
- * Labelled input (DESIGN.md, Input). `as` may be "input", "textarea" or
- * "select" (pass the <option>s as children). Native constraint attributes do
+ * Labelled input (DESIGN.md, Input). `as` may be "input" or "textarea";
+ * for a choice use `<Select field>` from ./Select. Native constraint attributes do
  * the client-side checks; the API's message covers the rest.
  */
 export const Field = ({ label, hint, error, as: Control = "input", className = "", children, ...props }) => {

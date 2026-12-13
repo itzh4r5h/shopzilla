@@ -6,6 +6,7 @@ import { getProductFilters, listCategories, listProducts } from "../api/catalog"
 import { load, stream } from "../lib/actions";
 import { formatINR } from "../lib/format";
 import { Icon } from "../ui/Icon";
+import { Select } from "../ui/Select";
 import { CategoryIcon } from "../ui/CategoryIcon";
 import { ProductCard } from "../ui/ProductCard";
 import { Pagination } from "../ui/Pagination";
@@ -47,7 +48,7 @@ export const Component = () => {
         <div className="flex flex-col gap-2 min-w-0">
           <h1 className="text-section md:text-display">{q ? `“${q}”` : "All products."}</h1>
           <p className="text-label font-bold text-muted" aria-live="polite">
-            {result.total} {result.total === 1 ? "product" : "products"}
+            {result.pagination?.total} {result.pagination?.total === 1 ? "product" : "products"}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -64,7 +65,13 @@ export const Component = () => {
       </Suspense>
 
       <div className="grid lg:grid-cols-[16rem_minmax(0,1fr)] gap-10 pt-8">
-        <aside className="hidden lg:block" aria-label="Filters">{panel}</aside>
+        {/* Stays in view while the products scroll; a long filter list scrolls inside itself. */}
+        <aside
+          className="hidden lg:block sticky top-24 self-start max-h-[calc(100dvh-7.5rem)] overflow-y-auto overscroll-contain p-1 -m-1"
+          aria-label="Filters"
+        >
+          {panel}
+        </aside>
         <Drawer anchor="left" open={open} onClose={() => setOpen(false)} slotProps={{ paper: { sx: { width: "min(22rem, 88vw)", p: 3 } } }}>
           <div className="flex items-center justify-between pb-4">
             <h2 className="h-heading">Filters</h2>
@@ -93,7 +100,7 @@ export const Component = () => {
               Remove some filters or use a different word.
             </EmptyState>
           )}
-          <Pagination totalPages={result.totalPages} page={result.page} />
+          <Pagination totalPages={result.pagination?.totalPages} page={result.pagination?.page} />
         </section>
       </div>
     </div>
@@ -117,20 +124,7 @@ const useParamSetter = () => {
 const SortSelect = () => {
   const [params] = useSearchParams();
   const set = useParamSetter();
-  return (
-    <label className="flex items-center gap-2">
-      <span className="sr-only">Sort by</span>
-      <select
-        className="input input--pill btn--sm h-9 pr-8 font-bold text-label w-auto"
-        value={params.get("sort") ?? "newest"}
-        onChange={(e) => set({ sort: e.target.value })}
-      >
-        {SORTS.map((s) => (
-          <option key={s.value} value={s.value}>{s.label}</option>
-        ))}
-      </select>
-    </label>
-  );
+  return <Select label="Sort by" value={params.get("sort") ?? "newest"} options={SORTS} onChange={(sort) => set({ sort })} />;
 };
 
 const CategoryChips = ({ categories }) => {

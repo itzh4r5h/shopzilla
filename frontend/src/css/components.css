@@ -8,9 +8,9 @@
   .h-section,
   .h-heading {
     font-family: var(--sz-font-display);
-    font-weight: var(--primitive-font-weight-regular);
+    font-weight: var(--primitive-font-weight-display);
     line-height: var(--primitive-line-height-display);
-    letter-spacing: 0.005em;
+    letter-spacing: -0.01em;
     overflow-wrap: break-word;
     min-width: 0;
     color: var(--sz-color-heading);
@@ -19,6 +19,7 @@
   .h-heading { font-size: var(--sz-text-heading); }
   .figure {
     font-family: var(--sz-font-display);
+    font-weight: var(--primitive-font-weight-display);
     font-variant-numeric: tabular-nums;
   }
 
@@ -69,6 +70,19 @@
   .btn--dark:hover { background: var(--button-dark-bg-hover); }
 
   .btn--danger { background: var(--button-danger-bg); color: var(--button-danger-fg); box-shadow: none; }
+  .btn--danger:hover { background: color-mix(in oklab, var(--button-danger-bg) 86%, var(--sz-color-fg)); }
+
+  /* ---------- Confirm dialog (src/ui/ConfirmDialog.jsx) ---------- */
+  .confirm__mark {
+    display: inline-grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--sz-radius-pill);
+    background: var(--sz-color-danger-soft);
+    color: var(--sz-color-danger);
+    box-shadow: var(--chip-ring);
+  }
 
   .btn:active:not(.btn--primary) { translate: 0 var(--primitive-border-hair); }
 
@@ -100,6 +114,7 @@
   .card--primary { background: var(--sz-color-primary); color: var(--sz-color-on-primary); }
   .card--highlight { background: var(--sz-color-highlight); color: var(--sz-color-on-highlight); }
   .card--inverse { background: var(--sz-color-inverse); color: var(--sz-color-on-inverse); }
+  .card--accent { background: var(--sz-color-accent); color: var(--sz-color-on-accent); }
   .card__photo {
     border-radius: var(--card-photo-radius);
     background: var(--card-photo-bg);
@@ -107,16 +122,16 @@
   }
   .card__photo > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-  /* Storefront only: alternate tilt, lift on hover. */
-  .tilt-l { rotate: calc(var(--sz-motion-tilt) * -1); }
-  .tilt-r { rotate: var(--sz-motion-tilt); }
+  /* Linked cards lift 2px and their photo zooms a little inside its frame. */
   .lift {
     transition:
       translate var(--sz-motion-micro) var(--sz-motion-ease),
-      rotate var(--sz-motion-micro) var(--sz-motion-ease);
+      box-shadow var(--sz-motion-micro) var(--sz-motion-ease);
   }
+  .lift .card__photo > img { transition: scale var(--primitive-duration-base) var(--sz-motion-ease); }
   @media (hover: hover) {
-    .lift:hover { translate: 0 var(--sz-motion-lift); rotate: var(--sz-motion-tilt); }
+    .lift:hover { translate: 0 var(--sz-motion-lift); box-shadow: 0 calc(var(--primitive-offset-y) + 2px) 0 var(--sz-color-shadow); }
+    .lift:hover .card__photo > img { scale: 1.03; }
   }
 
   /* ---------- Price ---------- */
@@ -128,6 +143,7 @@
     background: var(--price-tag-bg);
     color: var(--price-tag-fg);
     font-family: var(--price-tag-font);
+    font-weight: var(--primitive-font-weight-display);
     font-variant-numeric: tabular-nums;
     line-height: var(--primitive-line-height-snug);
   }
@@ -150,8 +166,10 @@
     white-space: nowrap;
     cursor: pointer;
   }
+  .chip:hover { background: var(--sz-color-primary-soft); }
   .chip[aria-pressed="true"],
   .chip[aria-selected="true"],
+  .chip[aria-current="true"],
   .chip:has(> input:checked) {
     background: var(--chip-selected-bg);
     color: var(--chip-selected-fg);
@@ -225,8 +243,8 @@
 
 
   /* ---------- Colour surfaces ----------
-     A coloured surface resets the heading colour, so titles on pink, lime or
-     ink switch to that surface's own text colour. */
+     A coloured surface resets the heading colour, so titles on yellow, pink,
+     cobalt or cocoa switch to that surface's own text colour. */
   /* Page container: capped and centred; gutters grow, the measure doesn't. */
   .wrap {
     width: 100%;
@@ -238,18 +256,147 @@
     .wrap { padding-inline: var(--primitive-space-8); }
   }
   .band { padding-block: var(--band-padding-y); }
-  .band--lime { background: var(--band-lime); color: var(--sz-color-on-highlight); }
-  .band--pink { background: var(--band-pink); color: var(--sz-color-on-primary); }
+  .band--primary { background: var(--band-primary); color: var(--sz-color-on-primary); }
+  .band--highlight { background: var(--band-highlight); color: var(--sz-color-on-highlight); }
+  .band--accent { background: var(--band-accent); color: var(--sz-color-on-accent); }
   .band--paper { background: var(--band-paper); }
   .band--ink { background: var(--band-ink); color: var(--sz-color-on-inverse); }
-  .band--lime, .band--pink, .band--ink,
-  .card--primary, .card--highlight, .card--inverse,
+  .band--primary, .band--highlight, .band--accent, .band--ink,
+  .card--primary, .card--highlight, .card--inverse, .card--accent,
   .on-color {
     --sz-color-heading: currentColor;
     --sz-color-body: currentColor;
     --sz-color-link: currentColor;
     --link-fg: currentColor; /* resolved at :root, so reset it here too */
   }
+
+  /* ---------- Select (ui/Select.jsx): trigger + a card list ---------- */
+  .select { position: relative; display: inline-block; min-width: 0; }
+  .select--field { display: flex; }
+  .select__control { position: relative; display: flex; min-width: 0; }
+  .select__trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--primitive-space-2);
+    min-width: 0;
+    height: var(--select-height);
+    padding-inline: var(--primitive-space-4) var(--primitive-space-3);
+    border: 0;
+    border-radius: var(--sz-radius-pill);
+    background: var(--sz-color-surface);
+    color: var(--sz-color-fg);
+    box-shadow: var(--chip-ring);
+    font: inherit;
+    font-size: var(--sz-text-label);
+    font-weight: var(--primitive-font-weight-bold);
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      transform var(--select-enter) var(--select-ease),
+      background-color var(--select-enter) ease;
+  }
+  .select__trigger--sm { height: var(--primitive-size-control-sm); padding-inline: var(--primitive-space-3) var(--primitive-space-2); }
+  /* As a form field it takes the input's shape: full width, square-ish, body text. */
+  .select--field .select__trigger {
+    width: 100%;
+    min-height: var(--input-height);
+    height: auto;
+    padding-inline: var(--input-padding-x) var(--primitive-space-3);
+    border: var(--input-border);
+    border-radius: var(--input-radius);
+    background: var(--input-bg);
+    box-shadow: none;
+    font-size: var(--sz-text-body);
+    font-weight: var(--primitive-font-weight-regular);
+  }
+  .select__trigger[aria-invalid="true"] { border-color: var(--input-border-invalid); box-shadow: inset 0 0 0 var(--primitive-border-rule) var(--input-border-invalid); }
+  .select--field .select__trigger[aria-invalid="true"] { box-shadow: none; }
+  .select__trigger:disabled { background: var(--sz-color-disabled); color: var(--sz-color-on-disabled); cursor: not-allowed; }
+  .select__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .select__value--empty { color: var(--input-placeholder); }
+  @media (hover: hover) and (pointer: fine) {
+    .select__trigger:not(:disabled):hover { background: var(--select-option-hover-bg); }
+  }
+  .select__trigger:not(:disabled):active { transform: scale(0.97); }
+  .select--field .select__trigger:not(:disabled):active { transform: scale(0.99); }
+  .select[data-open] .select__trigger { background: var(--select-option-hover-bg); }
+  .select__chevron { flex: none; transition: transform 200ms var(--select-ease); }
+  .select[data-open] .select__chevron { transform: rotate(180deg); }
+  /* Carries the value for forms; it sits under the trigger so the browser's required bubble points at it. */
+  .select__native { position: absolute; inset: 0; width: 100%; opacity: 0; pointer-events: none; }
+
+  /* Fixed-positioned by Select.jsx (top/bottom, left/right, width, max-height).
+     Closed: a little smaller, faded and inert; it grows from the trigger. */
+  .select__list {
+    position: fixed;
+    z-index: 1400; /* over MUI dialogs (1300) */
+    width: max-content;
+    max-width: calc(100vw - 2 * var(--primitive-space-4));
+    margin: 0;
+    padding: var(--select-list-padding);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+    background: var(--card-bg);
+    border: var(--card-border);
+    border-radius: var(--select-list-radius);
+    box-shadow: var(--card-shadow);
+    transform-origin: top right;
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+    visibility: hidden;
+    transition:
+      opacity var(--select-exit) var(--select-ease),
+      transform var(--select-exit) var(--select-ease),
+      visibility 0s linear var(--select-exit);
+  }
+  .select--field .select__list { transform-origin: top center; }
+  .select__list[data-up] { transform-origin: bottom right; transform: translateY(4px) scale(0.96); }
+  .select--field .select__list[data-up] { transform-origin: bottom center; }
+  .select[data-open] .select__list {
+    opacity: 1;
+    transform: none;
+    visibility: visible;
+    transition:
+      opacity var(--select-enter) var(--select-ease),
+      transform var(--select-enter) var(--select-ease),
+      visibility 0s;
+  }
+  /* Opened from the keyboard: no animation, it is there at once. */
+  .select__list[data-instant] { transition-duration: 0s; }
+  .select__list:focus { outline: none; }
+
+  .select__option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--primitive-space-6);
+    min-height: var(--select-option-height);
+    padding-inline: var(--primitive-space-3);
+    border-radius: var(--select-option-radius);
+    color: var(--sz-color-fg);
+    font-size: var(--sz-text-label);
+    font-weight: var(--primitive-font-weight-semibold);
+    cursor: pointer;
+    user-select: none;
+  }
+  .select__empty { padding: var(--primitive-space-2) var(--primitive-space-3); color: var(--sz-color-fg-muted); font-size: var(--sz-text-label); }
+  .select__option[data-active] { background: var(--select-option-hover-bg); }
+  .select__option[aria-selected="true"] {
+    background: var(--select-option-selected-bg);
+    color: var(--select-option-selected-fg);
+  }
+  /* Keyboard focus on the picked option still shows where the cursor is. */
+  .select__list:focus-visible .select__option[aria-selected="true"][data-active] {
+    box-shadow: 0 0 0 var(--primitive-border-rule) var(--sz-color-line);
+  }
+  .select__check { flex: none; opacity: 0; }
+  .select__option[aria-selected="true"] .select__check { opacity: 1; }
+
+  /* A native select (dashboards) still shows it can be clicked. */
+  select.input { cursor: pointer; }
 
   /* ---------- Links ---------- */
   .link {
@@ -323,13 +470,89 @@
   .avatar > img { width: 100%; height: 100%; object-fit: cover; }
   .avatar--lg { width: 6rem; height: 6rem; }
 
+  /* ---------- Icon picker (category icons) ---------- */
+  .icon-grid {
+    position: relative; /* offsetTop of a tile, for scrolling the chosen one into view */
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    align-content: start;
+    gap: var(--primitive-space-2);
+    /* A fixed height, so the dialog does not jump while searching; in a dialog
+       short of room it shrinks (down to two rows) to keep the action in view. */
+    flex: 0 1 20rem;
+    min-height: 11.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--primitive-space-1);
+  }
+  .icon-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--primitive-space-2);
+    min-height: 5.5rem;
+    padding: var(--primitive-space-3) var(--primitive-space-2);
+    border-radius: var(--sz-radius-inner);
+    background: var(--sz-color-surface);
+    box-shadow: var(--chip-ring);
+    color: var(--sz-color-fg);
+    cursor: pointer;
+    transition: background-color var(--sz-motion-micro) var(--sz-motion-ease);
+  }
+  .icon-tile[hidden] { display: none; }
+  .icon-tile__name {
+    font-size: var(--sz-text-caption);
+    line-height: 1.2;
+    text-align: center;
+    text-transform: capitalize;
+    overflow-wrap: anywhere;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .icon-tile:hover { background: var(--sz-color-highlight-soft); }
+  }
+  .icon-tile:has(> input:checked) {
+    background: var(--sz-color-selected);
+    color: var(--sz-color-on-selected);
+    box-shadow: var(--sz-shadow-selected);
+  }
+  .icon-tile:has(> input:focus-visible) {
+    outline: 3px solid var(--sz-color-focus);
+    outline-offset: var(--primitive-border-rule);
+  }
+
+  /* ---------- Add row (append to an editable list) ---------- */
+  .add-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--primitive-space-2);
+    min-height: var(--input-height);
+    padding: var(--primitive-space-3) var(--primitive-space-4);
+    border: var(--primitive-border-rule) dashed var(--sz-color-line);
+    border-radius: var(--sz-radius-card);
+    background: transparent;
+    color: var(--sz-color-fg);
+    font-weight: var(--primitive-font-weight-bold);
+    cursor: pointer;
+    scroll-margin-bottom: 7rem; /* clear of the sticky save bar */
+    transition: background-color var(--sz-motion-micro) var(--sz-motion-ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .add-row:hover { background: var(--sz-color-highlight-soft); }
+  }
+  .add-row:focus-visible {
+    outline: 3px solid var(--sz-color-focus);
+    outline-offset: var(--primitive-border-rule);
+  }
+
   /* ---------- Tabs (area sub-nav) ---------- */
   .tab {
     display: inline-flex;
     align-items: center;
     gap: var(--primitive-space-2);
     height: var(--primitive-size-control-sm);
-    padding-inline: var(--primitive-space-4);
+    padding-inline: var(--primitive-space-3);
     border-radius: var(--sz-radius-pill);
     background: var(--sz-color-surface);
     color: var(--sz-color-fg);
@@ -350,7 +573,7 @@
   /* ---------- Stat (dashboard figure) ---------- */
   .stat { display: flex; flex-direction: column; gap: var(--primitive-space-1); padding: var(--stat-padding); container-type: inline-size; min-width: 0; }
   /* Shrinks with the card so a long figure (₹2,94,160) never spills out. */
-  .stat__value { font-family: var(--sz-font-display); font-size: min(var(--stat-value-size), 15cqi); overflow-wrap: anywhere; line-height: 1; font-variant-numeric: tabular-nums; }
+  .stat__value { font-family: var(--sz-font-display); font-weight: var(--primitive-font-weight-display); font-size: min(var(--stat-value-size), 15cqi); overflow-wrap: anywhere; line-height: 1; font-variant-numeric: tabular-nums; }
   .stat__label { font-size: var(--sz-text-label); font-weight: var(--primitive-font-weight-bold); opacity: 0.8; }
 
   /* ---------- Skeleton (streamed sections) ---------- */
@@ -367,7 +590,7 @@
     inset: 0 0 auto 0;
     height: 4px;
     z-index: 60;
-    background: var(--sz-color-highlight);
+    background: var(--sz-color-accent);
     transform-origin: left;
     animation: sz-progress 1.2s var(--sz-motion-ease) infinite;
   }
@@ -382,15 +605,19 @@
   .icon-btn:focus-visible,
   .icon-btn:has(> input:focus-visible),
   .tab:focus-visible,
+  .select__trigger:focus-visible,
   .link:focus-visible {
     outline: 3px solid var(--sz-color-focus);
     outline-offset: var(--primitive-border-rule);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .btn, .lift, .icon-btn { transition: none; }
+    .btn, .lift, .icon-btn, .icon-tile, .add-row { transition: none; }
+    .select__list, .select__list[data-up], .select[data-open] .select__list { transform: none; transition-property: opacity, visibility; }
+    .select__trigger:active { transform: none; }
     .skeleton, .nav-progress { animation: none; }
-    .lift:hover { translate: none; rotate: none; }
+    .lift:hover { translate: none; }
+    .lift:hover .card__photo > img { scale: none; }
     .btn--primary:active { translate: none; }
   }
 }

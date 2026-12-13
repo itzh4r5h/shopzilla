@@ -30,7 +30,7 @@ export const Component = () => {
   useActionToast(fetcher);
   return (
     <div className="wrap pt-6 flex flex-col gap-10">
-      <PageHeader title={shop?.shopName ?? "Seller."} back="/admin/sellers" backLabel="All sellers" lead={shop ? `${shop.user.name}, ${shop.user.email}. ${shop.description}` : undefined}>
+      <PageHeader title={shop?.shopName ?? "Seller."} back="/admin/sellers" backLabel="All sellers" lead={shop ? `${shop.user.name}, ${shop.user.email}.` : undefined}>
         <Link to={`/admin/products?seller=${id}`} className="btn btn--ghost btn--sm"><Icon as={Package} size={16} />Show products</Link>
       </PageHeader>
       {shop && (

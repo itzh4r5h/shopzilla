@@ -20,7 +20,7 @@ export const action = async ({ request }) => {
 };
 
 export const Component = () => {
-  const { variants, page, totalPages, scope } = useLoaderData();
+  const { variants, pagination, scope } = useLoaderData();
   const base = scope === "admin" ? "/admin/products" : "/seller/products";
   return (
     <div className="wrap flex flex-col gap-6 pt-6">
@@ -37,7 +37,7 @@ export const Component = () => {
       ) : (
         <EmptyState icon={PackageCheck} title="All variants are in stock." />
       )}
-      <Pagination totalPages={totalPages} page={page} />
+      <Pagination totalPages={pagination?.totalPages} page={pagination?.page} />
     </div>
   );
 };

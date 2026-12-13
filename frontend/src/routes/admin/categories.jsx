@@ -6,6 +6,7 @@ import { attempt, load, readBody, unknownIntent } from "../../lib/actions";
 import { invalid } from "../../lib/validate";
 import { useActionToast } from "../../hooks/useActionToast";
 import { Icon } from "../../ui/Icon";
+import { useConfirm } from "../../hooks/useConfirm";
 import { CategoryIcon } from "../../ui/CategoryIcon";
 import { IconPicker } from "../../ui/IconPicker";
 import { Dialog } from "../../ui/Dialog";
@@ -28,7 +29,7 @@ export const action = async ({ request }) => {
       const problem = nameProblem(body.name);
       if (problem) return invalid(problem, "name");
       const result = await attempt(request, () => createSubcategory(body.parent, { name: body.name.trim(), icon: body.icon }));
-      const made = result.ok && result.data.category.subcategories.find((s) => s.name === body.name.trim());
+      const made = result.ok && result.data.category;
       // Straight to its editor: a subcategory is only useful once it has options and specs.
       return made ? redirect(`/admin/categories/${made._id}?created=1`) : result;
     }
@@ -62,9 +63,10 @@ export const Component = () => {
   );
 };
 
-const TINTS = ["bg-slot text-primary", "bg-highlight-soft text-ink", "bg-band text-primary-hover"];
+const TINTS = ["bg-slot text-ink", "bg-primary-soft text-ink", "bg-info-soft text-accent", "bg-band text-ink"];
 
 const TopCategory = ({ category: c, index, onAdd }) => {
+  const { confirm } = useConfirm();
   const fetcher = useFetcher();
   useActionToast(fetcher);
   const busy = fetcher.state !== "idle";
@@ -84,7 +86,7 @@ const TopCategory = ({ category: c, index, onAdd }) => {
           type="button"
           className="icon-btn size-10"
           aria-label={`Delete ${c.name}`}
-          onClick={() => confirm(`Delete ${c.name}? You can delete a category only if it is empty.`) && fetcher.submit({ intent: "delete", id: c._id }, { method: "post" })}
+          onClick={async () => (await confirm({ title: `Delete ${c.name}?`, body: "You can delete a category only if it is empty." })) && fetcher.submit({ intent: "delete", id: c._id }, { method: "post" })}
         >
           <Icon as={Trash2} size={18} />
           </button>
@@ -133,7 +135,7 @@ const NewCategory = ({ target, onClose }) => {
   return (
     <Dialog open={Boolean(target)} onClose={onClose} title={isSub ? `New in ${target.name}.` : "New category."} wide>
       {target && (
-        <fetcher.Form method="post" className="flex flex-col gap-5" key={isSub ? target._id : "top"}>
+        <fetcher.Form method="post" className="flex flex-col gap-5 min-h-0" key={isSub ? target._id : "top"}>
           <input type="hidden" name="intent" value={isSub ? "create-sub" : "create"} />
           {isSub && <input type="hidden" name="parent" value={target._id} />}
           <Field label="Name" name="name" required minLength={2} maxLength={50} autoFocus error={result?.field === "name" ? result.message : undefined} />

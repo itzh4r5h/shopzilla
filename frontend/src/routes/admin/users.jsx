@@ -5,10 +5,17 @@ import { attempt, load, readBody, unknownIntent } from "../../lib/actions";
 import { formatDate } from "../../lib/format";
 import { useActionToast } from "../../hooks/useActionToast";
 import { Icon } from "../../ui/Icon";
+import { useConfirm } from "../../hooks/useConfirm";
 import { StatusChips } from "../../ui/StatusChips";
 import { Pagination } from "../../ui/Pagination";
 import { EmptyState } from "../../ui/EmptyState";
 import { Avatar } from "../../ui/layout/ProfileMenu";
+import { Select } from "../../ui/Select";
+
+const ROLES = [
+  { value: "user", label: "Buyer" },
+  { value: "seller", label: "Seller" },
+];
 
 export const loader = async ({ request }) => {
   const p = Object.fromEntries(new URL(request.url).searchParams);
@@ -23,11 +30,11 @@ export const action = async ({ request }) => {
 };
 
 export const Component = () => {
-  const { users, page, totalPages, total } = useLoaderData();
+  const { users, pagination } = useLoaderData();
   const [params] = useSearchParams();
   return (
     <div className="wrap flex flex-col gap-6 pt-6">
-      <h1 className="h-section">Users. <span className="text-muted">{total}</span></h1>
+      <h1 className="h-section">Users. <span className="text-muted">{pagination?.total}</span></h1>
       <div className="flex flex-wrap items-center gap-3">
         <StatusChips param="role" label="Filter by role" options={[{ value: "user", label: "Buyers" }, { value: "seller", label: "Sellers" }, { value: "admin", label: "Admins" }]} />
         <Form role="search" className="relative ml-auto min-w-[14rem]">
@@ -47,12 +54,13 @@ export const Component = () => {
       ) : (
         <EmptyState icon={Users} title="No users match your search." />
       )}
-      <Pagination totalPages={totalPages} page={page} />
+      <Pagination totalPages={pagination?.totalPages} page={pagination?.page} />
     </div>
   );
 };
 
 const UserRow = ({ u }) => {
+  const { confirm } = useConfirm();
   const fetcher = useFetcher();
   useActionToast(fetcher);
   const isAdmin = u.role === "admin";
@@ -72,15 +80,13 @@ const UserRow = ({ u }) => {
         {isAdmin ? (
           <span className="tag">Admin</span>
         ) : (
-          <select
-            aria-label={`Role of ${u.name}`}
-            className="input h-9 w-auto font-bold"
+          <Select
+            label={`Role of ${u.name}`}
+            size="sm"
             value={u.role}
-            onChange={(e) => fetcher.submit({ intent: "role", id: u._id, role: e.target.value }, { method: "post" })}
-          >
-            <option value="user">Buyer</option>
-            <option value="seller">Seller</option>
-          </select>
+            options={ROLES}
+            onChange={(role) => fetcher.submit({ intent: "role", id: u._id, role }, { method: "post" })}
+          />
         )}
       </td>
       <td className="text-right">
@@ -89,7 +95,7 @@ const UserRow = ({ u }) => {
             type="button"
             className="icon-btn size-9"
             aria-label={`Delete ${u.name}`}
-            onClick={() => confirm(`Delete ${u.name}? This also deletes the cart, shop, products and reviews of this user. Past orders stay.`) && fetcher.submit({ intent: "delete", id: u._id }, { method: "post" })}
+            onClick={async () => (await confirm({ title: `Delete ${u.name}?`, body: "This also deletes the cart, shop, products and reviews of this user. Past orders stay." })) && fetcher.submit({ intent: "delete", id: u._id }, { method: "post" })}
           >
             <Icon as={Trash2} size={16} />
           </button>

@@ -3,6 +3,7 @@
  * from design-system/tokens.json) to utilities. `inline` makes each utility
  * read the live var, so changing a token restyles every page.
  *
+ *   bg-accent text-on-accent bg-primary-soft
  *   text-link text-body bg-selected text-on-selected shadow-selected
  *   bg-paper bg-band bg-surface bg-inverse bg-primary bg-highlight bg-slot
  *   text-ink text-ink-soft text-muted text-on-primary text-on-inverse
@@ -22,6 +23,9 @@
   --color-line: var(--sz-color-line);
   --color-primary: var(--sz-color-primary);
   --color-primary-hover: var(--sz-color-primary-hover);
+  --color-primary-soft: var(--sz-color-primary-soft);
+  --color-accent: var(--sz-color-accent);
+  --color-on-accent: var(--sz-color-on-accent);
   --color-on-primary: var(--sz-color-on-primary);
   --color-highlight: var(--sz-color-highlight);
   --color-highlight-soft: var(--sz-color-highlight-soft);

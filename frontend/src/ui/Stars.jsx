@@ -12,6 +12,6 @@ export const Stars = ({ value = 0, size = 16, name, onChange, readOnly = !onChan
     onChange={(_, v) => onChange?.(v)}
     icon={<Icon as={Star} size={size} fill="currentColor" />}
     emptyIcon={<Icon as={Star} size={size} className="text-rule" />}
-    sx={{ gap: "2px", color: "var(--sz-color-primary)" }}
+    sx={{ gap: "2px", color: "var(--sz-color-primary)", "& .lucide": { stroke: "var(--sz-color-line)", strokeWidth: 1.75 } }}
   />
 );

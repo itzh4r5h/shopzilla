@@ -16,7 +16,7 @@ export const OrderTimeline = ({ order }) => {
           <li key={s} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-3">
             <span className="flex flex-col items-center">
               <span
-                className={`grid place-items-center size-9 rounded-pill ${cancelled ? "bg-danger text-on-primary" : done ? "bg-highlight text-on-highlight shadow-selected" : "bg-surface text-muted border-2 border-dashed border-rule"}`}
+                className={`grid place-items-center size-9 rounded-pill ${cancelled ? "bg-danger text-on-accent" : done ? "bg-highlight text-on-highlight shadow-selected" : "bg-surface text-muted border-2 border-dashed border-rule"}`}
               >
                 {cancelled ? <Icon as={X} size={16} /> : done ? <Icon as={Check} size={16} /> : <span className="text-label font-bold">{i + 1}</span>}
               </span>
