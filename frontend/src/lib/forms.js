@@ -35,3 +35,6 @@ export const productBodyFrom = (body, definition) => {
     options,
   };
 };
+
+/** Explains options, beside the option inputs on the new-product page and the product editor. */
+export const OPTIONS_NOTE = "Each combination of options is a variant. Each variant has its own price and stock. You can add a maximum of 3 options.";

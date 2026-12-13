@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Field } from "./Field";
 import { Select } from "./Select";
-import { isVariantSpec } from "../lib/forms";
+import { isVariantSpec, OPTIONS_NOTE } from "../lib/forms";
 
 /**
  * Name, brand, description, plus the inputs the subcategory defines
@@ -9,56 +9,78 @@ import { isVariantSpec } from "../lib/forms";
  * when the definition has no values). Values a variant already uses are locked:
  * once variants exist, options can only gain values.
  */
-export const ProductDetailsFields = ({ product = {}, definition, usedValues = {} }) => {
+export const ProductDetailsFields = ({ product = {}, definition, usedValues = {} }) => (
+  <div className="flex flex-col gap-5">
+    <BasicFields product={product} />
+    <SpecFields product={product} definition={definition} />
+    <OptionFields product={product} definition={definition} usedValues={usedValues} />
+  </div>
+);
+
+const LEGEND = "font-display text-title";
+
+/** Name, brand and description: the same for every subcategory. */
+export const BasicFields = ({ product = {} }) => (
+  // Description spans both columns when a page sets these in a two-column grid.
+  <>
+    <Field label="Product name" name="name" required minLength={2} maxLength={150} defaultValue={product.name} />
+    <Field label="Brand" name="brand" maxLength={50} defaultValue={product.brand} />
+    <Field label="Description" as="textarea" name="description" required minLength={10} maxLength={10000} defaultValue={product.description} className="sm:col-span-2 [&_textarea]:min-h-36" />
+  </>
+);
+
+/** The product-scope specs, and a note naming the specs given on each variant. Renders nothing when the subcategory has no specs. */
+export const SpecFields = ({ product = {}, definition, labelledBy }) => {
   const specValue = (name) => product.specs?.find((s) => s.name === name)?.value;
-  const chosen = (name) => product.options?.find((o) => o.name === name)?.values ?? [];
   const productSpecs = (definition?.specs ?? []).filter((s) => !isVariantSpec(s));
   const variantSpecs = (definition?.specs ?? []).filter(isVariantSpec);
-
+  if (!productSpecs.length && !variantSpecs.length) return null;
   return (
-    <div className="flex flex-col gap-5">
-      <Field label="Product name" name="name" required minLength={2} maxLength={150} defaultValue={product.name} />
-      <Field label="Brand" name="brand" maxLength={50} defaultValue={product.brand} />
-      <Field label="Description" as="textarea" name="description" required minLength={10} maxLength={10000} defaultValue={product.description} className="[&_textarea]:min-h-36" />
+    <fieldset className="grid sm:grid-cols-2 gap-4" aria-labelledby={labelledBy}>
+      {/* With labelledBy the page shows the heading itself, beside the fields. */}
+      {!labelledBy && <legend className={`${LEGEND} pb-3`}>Specs that buyers filter by</legend>}
+      {productSpecs.map((s) => (
+        <SpecInput key={s.name} spec={s} value={specValue(s.name)} />
+      ))}
+      {variantSpecs.length > 0 && (
+        <p className="text-label text-muted sm:col-span-2">
+          You give {listText(variantSpecs.map((s) => s.name))} on each variant.
+        </p>
+      )}
+    </fieldset>
+  );
+};
 
-      {(productSpecs.length > 0 || variantSpecs.length > 0) && (
-        <fieldset className="grid sm:grid-cols-2 gap-4">
-          <legend className="font-display text-title pb-3">Specs that buyers filter by</legend>
-          {productSpecs.map((s) => (
-            <SpecInput key={s.name} spec={s} value={specValue(s.name)} />
-          ))}
-          {variantSpecs.length > 0 && (
-            <p className="text-label text-muted sm:col-span-2">
-              You give {listText(variantSpecs.map((s) => s.name))} on each variant.
+/** The subcategory's options. Renders nothing when it has none. */
+export const OptionFields = ({ product = {}, definition, usedValues = {}, labelledBy }) => {
+  const chosen = (name) => product.options?.find((o) => o.name === name)?.values ?? [];
+  if (!definition?.options?.length) return null;
+  return (
+    <fieldset className="flex flex-col gap-4" aria-labelledby={labelledBy}>
+      {!labelledBy && (
+        <>
+          <legend className={`${LEGEND} pb-1`}>Options that buyers select</legend>
+          <p className="text-label text-muted">{OPTIONS_NOTE}</p>
+        </>
+      )}
+      {definition.options.map((o) =>
+        o.photos ? (
+          // The photo option (usually colour) is filled from the photos, not ticked here.
+          // Its current values ride along unchanged, so saving the details keeps them.
+          <div key={o.name} className="flex flex-col gap-1">
+            <span className="font-bold">{o.name}</span>
+            <p className="text-label text-muted">
+              {chosen(o.name).length
+                ? `${chosen(o.name).join(", ")}. These come from your photos: add a photo to add a ${o.name.toLowerCase()}.`
+                : `This comes from your photos. Add a photo of each ${o.name.toLowerCase()} that you sell, and we name it for you.`}
             </p>
-          )}
-        </fieldset>
+            {chosen(o.name).map((v) => <input key={v} type="hidden" name={`option.${o.name}`} value={v} />)}
+          </div>
+        ) : (
+          <OptionInput key={o.name} option={o} chosen={chosen(o.name)} locked={usedValues[o.name] ?? []} />
+        )
       )}
-
-      {definition?.options?.length > 0 && (
-        <fieldset className="flex flex-col gap-4">
-          <legend className="font-display text-title pb-1">Options that buyers select</legend>
-          <p className="text-label text-muted">Each combination of options is a variant. Each variant has its own price and stock. You can add a maximum of 3 options.</p>
-          {definition.options.map((o) =>
-            o.photos ? (
-              // The photo option (usually colour) is filled from the photos, not ticked here.
-              // Its current values ride along unchanged, so saving the details keeps them.
-              <div key={o.name} className="flex flex-col gap-1">
-                <span className="font-bold">{o.name}</span>
-                <p className="text-label text-muted">
-                  {chosen(o.name).length
-                    ? `${chosen(o.name).join(", ")}. These come from your photos: add a photo to add a ${o.name.toLowerCase()}.`
-                    : `This comes from your photos. Add a photo of each ${o.name.toLowerCase()} that you sell, and we name it for you.`}
-                </p>
-                {chosen(o.name).map((v) => <input key={v} type="hidden" name={`option.${o.name}`} value={v} />)}
-              </div>
-            ) : (
-              <OptionInput key={o.name} option={o} chosen={chosen(o.name)} locked={usedValues[o.name] ?? []} />
-            )
-          )}
-        </fieldset>
-      )}
-    </div>
+    </fieldset>
   );
 };
 
