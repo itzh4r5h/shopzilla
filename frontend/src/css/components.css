@@ -184,6 +184,11 @@
     scrollbar-color: var(--sz-color-line) transparent;
     scrollbar-gutter: stable;
   }
+  .filter-rail:focus-visible {
+    outline: 3px solid var(--sz-color-focus);
+    outline-offset: var(--primitive-border-rule);
+    border-radius: var(--sz-radius-inner);
+  }
 
   /* ---------- Pick row (one choice in a vertical list, e.g. a category in the filters) ---------- */
   .pick {
