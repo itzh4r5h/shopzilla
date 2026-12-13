@@ -4,7 +4,7 @@ Every screen follows this file. It is a locked system: new pages reuse these tok
 
 The look is a sweet shop's counter. Warm cream paper, cocoa-brown ink (never pure black), Chubbo display over General Sans. Candy fills: yellow for the action, pink for highlights, cobalt for what is selected. Every raised surface has a 2px cocoa outline on a hard shadow that drops straight down. Depth is printed (a hard offset, never a blur), and colours are solid fills.
 
-References: the Pillow Snacks candy shop (palette, outlines, the scalloped announcement bar) and an ecommerce home and category page (the home layout: promo banner with two tiles, service strip, category tiles, tabbed shelf).
+References: the Pillow Snacks candy shop (palette, outlines) and an ecommerce home and category page (the home layout: promo banner with two tiles, service strip, category tiles, tabbed shelf).
 
 ## Files
 
@@ -46,7 +46,7 @@ Components read component tokens. Pages read semantic tokens through Tailwind ut
 | Muted text | `--sz-color-fg-muted` | `text-muted` | labels, captions, brands, struck MRP |
 | Divider | `--sz-color-rule` | `border-rule` | the dashed rule between rows |
 | **Primary (yellow)** | `--sz-color-primary`, `-soft` | `bg-primary`, `bg-primary-soft` | the one action per screen (cocoa text), the home banner. Soft: chip and menu hover |
-| **Highlight (pink)** | `--sz-color-highlight`, `-soft` | `bg-highlight` | the announcement bar, count badges, summary cards, the seller hub band |
+| **Highlight (pink)** | `--sz-color-highlight`, `-soft` | `bg-highlight` | count badges, summary cards, the seller hub band |
 | **Selected (cobalt)** | `--sz-color-selected` / `--sz-shadow-selected` | `bg-selected`, `shadow-selected` | every active or selected state: tab, chip, pagination, nav item, picked icon. White text, cocoa outline, small hard shadow |
 | Accent (cobalt fill) | `--sz-color-accent`, `--sz-color-on-accent` | `bg-accent`, `text-on-accent` | one promo tile, one icon tint per rotation. Never a state |
 | Inverse (cocoa) | `--sz-color-inverse` | `bg-inverse` | the footer, the phone bottom bar, the admin title band, the dark button |
@@ -89,10 +89,10 @@ Both faces come from Fontshare (free for commercial use), loaded in `index.html`
 | Quiet card (dashboard lists) | `.card .card--flat` | 2px rule border, no shadow |
 | Photo | `.card__photo` | inner radius 14px, slot tint behind |
 | Edge only | `.diecut` | outline, radius and shadow on any element |
-| Announcement | `.announce` | pink strip, cocoa text, bottom edge cut into 6px scallops (mask) |
 | Dialog | MUI `Dialog` via `ui/Dialog.jsx` | outlined, padding `space-5` |
 | Divider | `border-t-2 border-dashed border-rule` | 2px dashed rule |
 | Table | `.table` | square, dashed row rules, muted heads, no outline |
+| Sticky side panel | `sticky top-24 self-start max-h-[calc(100dvh-7.5rem)] overflow-y-auto` | the product filters on lg: they stay in view while the grid scrolls |
 
 Never put a card inside a card. Never use a blurred shadow or a gradient. Nothing is rotated.
 
@@ -134,13 +134,12 @@ Chubbo, cocoa, tabular, no fill. Struck MRP beside it in muted. On a photo or a 
 
 ### Navigation
 
-- **Announcement bar:** the scalloped pink `.announce` above the top bar. It states one real rule (free shipping over ₹500 per shop order) and scrolls away.
 - **Top bar:** cream, sticky, a 2px cocoa rule below. The Chubbo "ShopZilla" wordmark, a pill search field, then (md and up) the cart and the avatar.
 - **Cart:** an icon only (`.icon-btn`, `aria-label="Cart, N items"`) with a pink `.count-badge`.
 - **Avatar menu (`.avatar` button + MUI Menu):** the profile picture, or Lucide `CircleUserRound` on yellow. It holds Home, Orders, Profile, Sell on ShopZilla / Seller hub, Admin and Sign out. The current page's item is cobalt.
 - **Bottom bar (below md only):** an outlined cocoa pill with the cart and the avatar.
 - **Area tabs (`.tab` links in `ui/AreaLayout.jsx`):** under the seller (pink band) and admin (cocoa band) titles. Surface pills; the current one is cobalt.
-- **Footer:** cocoa, the big Chubbo wordmark and three links.
+- **Footer:** a slim cocoa bar in three columns (one centred stack below md): the Chubbo wordmark on the left, "Made by Harsh" in the centre, and GitHub, X and LinkedIn icon links on the right. Brand marks are inline SVGs (Simple Icons paths) because Lucide has no brand logos; each link has an `aria-label`.
 
 ### Home page (`routes/home.jsx`)
 

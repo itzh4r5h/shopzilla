@@ -257,20 +257,6 @@
     --link-fg: currentColor; /* resolved at :root, so reset it here too */
   }
 
-  /* ---------- Announcement bar: pink strip with a scalloped bottom edge ---------- */
-  .announce {
-    --scallop: 6px;
-    background: var(--sz-color-highlight);
-    color: var(--sz-color-on-highlight);
-    font-size: var(--sz-text-label);
-    font-weight: var(--primitive-font-weight-semibold);
-    padding-bottom: var(--scallop);
-    /* The bottom edge is cut into half circles, so the paper shows between them. */
-    mask:
-      linear-gradient(var(--sz-color-line) 0 0) top / 100% calc(100% - var(--scallop)) no-repeat,
-      radial-gradient(circle at 50% 0, var(--sz-color-line) calc(var(--scallop) - 0.5px), transparent var(--scallop)) bottom / calc(var(--scallop) * 2) var(--scallop) repeat-x;
-  }
-
   /* ---------- Links ---------- */
   .link {
     color: var(--link-fg);

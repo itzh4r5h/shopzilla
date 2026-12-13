@@ -64,7 +64,13 @@ export const Component = () => {
       </Suspense>
 
       <div className="grid lg:grid-cols-[16rem_minmax(0,1fr)] gap-10 pt-8">
-        <aside className="hidden lg:block" aria-label="Filters">{panel}</aside>
+        {/* Stays in view while the products scroll; a long filter list scrolls inside itself. */}
+        <aside
+          className="hidden lg:block sticky top-24 self-start max-h-[calc(100dvh-7.5rem)] overflow-y-auto overscroll-contain p-1 -m-1"
+          aria-label="Filters"
+        >
+          {panel}
+        </aside>
         <Drawer anchor="left" open={open} onClose={() => setOpen(false)} slotProps={{ paper: { sx: { width: "min(22rem, 88vw)", p: 3 } } }}>
           <div className="flex items-center justify-between pb-4">
             <h2 className="h-heading">Filters</h2>

@@ -38,7 +38,7 @@ const Shell = ({ children, user, cart }) => (
     <NavProgress />
     <TopBar user={user} cart={cart} />
     <main id="main" className="flex-1 min-w-0">{children}</main>
-    <Footer user={user} />
+    <Footer />
     <BottomBar user={user} cart={cart} />
     <ToastContainer
       position="top-center"
