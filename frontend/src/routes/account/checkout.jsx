@@ -161,7 +161,7 @@ export const Component = () => {
           </ul>
         </section>
 
-        <aside className="card card--highlight rotate-1 p-6 md:p-8 flex flex-col gap-5 lg:sticky lg:top-24" aria-label="Payment">
+        <aside className="card card--highlight p-6 md:p-8 flex flex-col gap-5 lg:sticky lg:top-24" aria-label="Payment">
           <p className="flex items-end justify-between gap-4">
             <span className="font-bold">Items</span>
             <span className="font-display text-display leading-none">{formatINR(subtotal)}</span>

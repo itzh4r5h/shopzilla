@@ -1,8 +1,8 @@
 import { Link } from "react-router";
 
-/** Ink footer with the big wordmark, as in the approved preview. */
+/** Cocoa footer with the big wordmark. */
 export const Footer = ({ user }) => (
-  <footer className="on-color bg-inverse text-on-inverse mt-16">
+  <footer className="on-color bg-inverse text-on-inverse mt-20">
     <div className="wrap py-12 md:py-16 flex flex-wrap items-end justify-between gap-8">
       <p className="font-display text-display md:text-hero leading-none">ShopZilla</p>
       <ul className="flex flex-wrap gap-x-6 gap-y-2 font-semibold">

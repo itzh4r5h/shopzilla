@@ -1,7 +1,7 @@
 import { Package } from "lucide-react";
 import { Icon } from "./Icon";
 
-const TINTS = ["bg-slot text-primary", "bg-highlight-soft text-ink", "bg-band text-primary-hover"];
+const TINTS = ["bg-slot text-ink", "bg-primary-soft text-ink", "bg-info-soft text-accent", "bg-band text-ink"];
 
 /**
  * A product picture, or, when the seller hasn't uploaded one, a tinted tile

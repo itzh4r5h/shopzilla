@@ -8,9 +8,9 @@
   .h-section,
   .h-heading {
     font-family: var(--sz-font-display);
-    font-weight: var(--primitive-font-weight-regular);
+    font-weight: var(--primitive-font-weight-display);
     line-height: var(--primitive-line-height-display);
-    letter-spacing: 0.005em;
+    letter-spacing: -0.01em;
     overflow-wrap: break-word;
     min-width: 0;
     color: var(--sz-color-heading);
@@ -19,6 +19,7 @@
   .h-heading { font-size: var(--sz-text-heading); }
   .figure {
     font-family: var(--sz-font-display);
+    font-weight: var(--primitive-font-weight-display);
     font-variant-numeric: tabular-nums;
   }
 
@@ -100,6 +101,7 @@
   .card--primary { background: var(--sz-color-primary); color: var(--sz-color-on-primary); }
   .card--highlight { background: var(--sz-color-highlight); color: var(--sz-color-on-highlight); }
   .card--inverse { background: var(--sz-color-inverse); color: var(--sz-color-on-inverse); }
+  .card--accent { background: var(--sz-color-accent); color: var(--sz-color-on-accent); }
   .card__photo {
     border-radius: var(--card-photo-radius);
     background: var(--card-photo-bg);
@@ -107,16 +109,16 @@
   }
   .card__photo > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-  /* Storefront only: alternate tilt, lift on hover. */
-  .tilt-l { rotate: calc(var(--sz-motion-tilt) * -1); }
-  .tilt-r { rotate: var(--sz-motion-tilt); }
+  /* Linked cards lift 2px and their photo zooms a little inside its frame. */
   .lift {
     transition:
       translate var(--sz-motion-micro) var(--sz-motion-ease),
-      rotate var(--sz-motion-micro) var(--sz-motion-ease);
+      box-shadow var(--sz-motion-micro) var(--sz-motion-ease);
   }
+  .lift .card__photo > img { transition: scale var(--primitive-duration-base) var(--sz-motion-ease); }
   @media (hover: hover) {
-    .lift:hover { translate: 0 var(--sz-motion-lift); rotate: var(--sz-motion-tilt); }
+    .lift:hover { translate: 0 var(--sz-motion-lift); box-shadow: 0 calc(var(--primitive-offset-y) + 2px) 0 var(--sz-color-shadow); }
+    .lift:hover .card__photo > img { scale: 1.03; }
   }
 
   /* ---------- Price ---------- */
@@ -128,6 +130,7 @@
     background: var(--price-tag-bg);
     color: var(--price-tag-fg);
     font-family: var(--price-tag-font);
+    font-weight: var(--primitive-font-weight-display);
     font-variant-numeric: tabular-nums;
     line-height: var(--primitive-line-height-snug);
   }
@@ -150,8 +153,10 @@
     white-space: nowrap;
     cursor: pointer;
   }
+  .chip:hover { background: var(--sz-color-primary-soft); }
   .chip[aria-pressed="true"],
   .chip[aria-selected="true"],
+  .chip[aria-current="true"],
   .chip:has(> input:checked) {
     background: var(--chip-selected-bg);
     color: var(--chip-selected-fg);
@@ -225,8 +230,8 @@
 
 
   /* ---------- Colour surfaces ----------
-     A coloured surface resets the heading colour, so titles on pink, lime or
-     ink switch to that surface's own text colour. */
+     A coloured surface resets the heading colour, so titles on yellow, pink,
+     cobalt or cocoa switch to that surface's own text colour. */
   /* Page container: capped and centred; gutters grow, the measure doesn't. */
   .wrap {
     width: 100%;
@@ -238,17 +243,32 @@
     .wrap { padding-inline: var(--primitive-space-8); }
   }
   .band { padding-block: var(--band-padding-y); }
-  .band--lime { background: var(--band-lime); color: var(--sz-color-on-highlight); }
-  .band--pink { background: var(--band-pink); color: var(--sz-color-on-primary); }
+  .band--primary { background: var(--band-primary); color: var(--sz-color-on-primary); }
+  .band--highlight { background: var(--band-highlight); color: var(--sz-color-on-highlight); }
+  .band--accent { background: var(--band-accent); color: var(--sz-color-on-accent); }
   .band--paper { background: var(--band-paper); }
   .band--ink { background: var(--band-ink); color: var(--sz-color-on-inverse); }
-  .band--lime, .band--pink, .band--ink,
-  .card--primary, .card--highlight, .card--inverse,
+  .band--primary, .band--highlight, .band--accent, .band--ink,
+  .card--primary, .card--highlight, .card--inverse, .card--accent,
   .on-color {
     --sz-color-heading: currentColor;
     --sz-color-body: currentColor;
     --sz-color-link: currentColor;
     --link-fg: currentColor; /* resolved at :root, so reset it here too */
+  }
+
+  /* ---------- Announcement bar: pink strip with a scalloped bottom edge ---------- */
+  .announce {
+    --scallop: 6px;
+    background: var(--sz-color-highlight);
+    color: var(--sz-color-on-highlight);
+    font-size: var(--sz-text-label);
+    font-weight: var(--primitive-font-weight-semibold);
+    padding-bottom: var(--scallop);
+    /* The bottom edge is cut into half circles, so the paper shows between them. */
+    mask:
+      linear-gradient(var(--sz-color-line) 0 0) top / 100% calc(100% - var(--scallop)) no-repeat,
+      radial-gradient(circle at 50% 0, var(--sz-color-line) calc(var(--scallop) - 0.5px), transparent var(--scallop)) bottom / calc(var(--scallop) * 2) var(--scallop) repeat-x;
   }
 
   /* ---------- Links ---------- */
@@ -350,7 +370,7 @@
   /* ---------- Stat (dashboard figure) ---------- */
   .stat { display: flex; flex-direction: column; gap: var(--primitive-space-1); padding: var(--stat-padding); container-type: inline-size; min-width: 0; }
   /* Shrinks with the card so a long figure (₹2,94,160) never spills out. */
-  .stat__value { font-family: var(--sz-font-display); font-size: min(var(--stat-value-size), 15cqi); overflow-wrap: anywhere; line-height: 1; font-variant-numeric: tabular-nums; }
+  .stat__value { font-family: var(--sz-font-display); font-weight: var(--primitive-font-weight-display); font-size: min(var(--stat-value-size), 15cqi); overflow-wrap: anywhere; line-height: 1; font-variant-numeric: tabular-nums; }
   .stat__label { font-size: var(--sz-text-label); font-weight: var(--primitive-font-weight-bold); opacity: 0.8; }
 
   /* ---------- Skeleton (streamed sections) ---------- */
@@ -367,7 +387,7 @@
     inset: 0 0 auto 0;
     height: 4px;
     z-index: 60;
-    background: var(--sz-color-highlight);
+    background: var(--sz-color-accent);
     transform-origin: left;
     animation: sz-progress 1.2s var(--sz-motion-ease) infinite;
   }
@@ -390,7 +410,8 @@
   @media (prefers-reduced-motion: reduce) {
     .btn, .lift, .icon-btn { transition: none; }
     .skeleton, .nav-progress { animation: none; }
-    .lift:hover { translate: none; rotate: none; }
+    .lift:hover { translate: none; }
+    .lift:hover .card__photo > img { scale: none; }
     .btn--primary:active { translate: none; }
   }
 }

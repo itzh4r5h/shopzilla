@@ -62,7 +62,7 @@ export const Component = () => {
   );
 };
 
-const TINTS = ["bg-slot text-primary", "bg-highlight-soft text-ink", "bg-band text-primary-hover"];
+const TINTS = ["bg-slot text-ink", "bg-primary-soft text-ink", "bg-info-soft text-accent", "bg-band text-ink"];
 
 const TopCategory = ({ category: c, index, onAdd }) => {
   const fetcher = useFetcher();

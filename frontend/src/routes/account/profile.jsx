@@ -110,7 +110,7 @@ const PictureCard = ({ user }) => {
   useActionToast(fetcher);
   const input = useRef(null);
   return (
-    <section className="card card--primary -rotate-1 p-6 flex items-center gap-5">
+    <section className="card card--primary p-6 flex items-center gap-5">
       <Avatar user={user} className="avatar--lg" />
       <div className="flex flex-col gap-2 min-w-0">
         <p className="font-display text-heading leading-none line-clamp-2">{user.name}</p>
@@ -219,7 +219,7 @@ const Addresses = ({ list }) => {
   }, [save.state, save.data]);
 
   return (
-    <section id="addresses" className="band band--lime rounded-card px-5 md:px-8 scroll-mt-24">
+    <section id="addresses" className="band band--primary rounded-card px-5 md:px-8 scroll-mt-24">
       <div className="flex flex-wrap items-end justify-between gap-4 pb-6">
         <h2 className="text-section flex items-center gap-2">
           <Icon as={MapPin} size={32} />
@@ -232,9 +232,9 @@ const Addresses = ({ list }) => {
       </div>
       {list.length ? (
         <ul className="grid sm:grid-cols-2 gap-5">
-          {list.map((a, i) => (
+          {list.map((a) => (
             <li key={a._id}>
-              <AddressCard address={a} index={i} onEdit={() => setEditing(a)} />
+              <AddressCard address={a} onEdit={() => setEditing(a)} />
             </li>
           ))}
         </ul>
@@ -256,11 +256,11 @@ const Addresses = ({ list }) => {
   );
 };
 
-const AddressCard = ({ address: a, index, onEdit }) => {
+const AddressCard = ({ address: a, onEdit }) => {
   const fetcher = useFetcher();
   useActionToast(fetcher);
   return (
-    <article className={`card h-full flex flex-col gap-2 ${index % 2 ? "rotate-1" : "-rotate-1"} ${fetcher.state !== "idle" ? "opacity-60" : ""}`}>
+    <article className={`card h-full flex flex-col gap-2 ${fetcher.state !== "idle" ? "opacity-60" : ""}`}>
       <p className="flex items-center gap-2 font-bold text-ink">
         {a.city}
         {a.isDefault && <span className="tag ml-auto">Default</span>}

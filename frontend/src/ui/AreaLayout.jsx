@@ -6,7 +6,7 @@ import { Icon } from "./Icon";
  * No tilt below this line: dashboards stay square (DESIGN.md, Storefront vs
  * dashboard).
  */
-export const AreaLayout = ({ title, tabs, band = "band--pink" }) => (
+export const AreaLayout = ({ title, tabs, band = "band--highlight" }) => (
   <>
     <div className={`band ${band} pb-0`}>
       <div className="wrap flex flex-col gap-6">

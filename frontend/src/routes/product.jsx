@@ -111,7 +111,7 @@ export const Component = () => {
       </nav>
 
       {/* Pictures */}
-      <div className="lg:sticky lg:top-24 -rotate-1">
+      <div className="lg:sticky lg:top-24">
         <div className="diecut rounded-photo overflow-hidden bg-slot aspect-square">
           {images.length ? (
             <Swiper modules={[SwiperPagination]} pagination={{ clickable: true }} className="h-full" key={chosen[firstOption]}>
@@ -155,7 +155,7 @@ export const Component = () => {
         {product.options.map((o) => (
           <fieldset key={o.name} className="flex flex-col gap-2">
             <legend className="font-bold pb-2">
-              {o.name}: <span className="text-primary-hover">{chosen[o.name]}</span>
+              {o.name}: <span className="text-link">{chosen[o.name]}</span>
             </legend>
             <div className="flex flex-wrap gap-2">
               {o.values.map((v) => (
@@ -219,7 +219,7 @@ export const Component = () => {
 
         {/* Shop (absent for products an admin listed without a shop) */}
         {shop && (
-        <aside className="card card--highlight flex items-center gap-4 rotate-1">
+        <aside className="card card--highlight flex items-center gap-4">
           <span className="avatar bg-surface"><Icon as={Store} /></span>
           <div className="min-w-0">
             <p className="font-bold">Sold by {shop.shopName}</p>
@@ -364,7 +364,7 @@ const MyReview = ({ productId, review }) => {
   }, [fetcher.state, fetcher.data]);
 
   return (
-    <div className="card card--primary flex flex-wrap items-center justify-between gap-4 mb-8 -rotate-1">
+    <div className="card card--primary flex flex-wrap items-center justify-between gap-4 mb-8">
       <p className="font-bold">{review ? "You wrote a review for this product." : "You bought this. How was it?"}</p>
       <div className="flex gap-3">
         <button type="button" className="btn btn--sm bg-surface text-ink" onClick={() => setOpen(true)}>

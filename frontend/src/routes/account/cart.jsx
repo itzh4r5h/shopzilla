@@ -60,7 +60,7 @@ export const Component = () => {
           ))}
         </ul>
 
-        <aside className="card card--highlight rotate-1 p-6 md:p-8 flex flex-col gap-5 lg:sticky lg:top-24" aria-label="Summary">
+        <aside className="card card--highlight p-6 md:p-8 flex flex-col gap-5 lg:sticky lg:top-24" aria-label="Summary">
           <h2 className="h-heading">Summary.</h2>
           <dl className="flex flex-col gap-2 font-semibold">
             <Row label={`Items (${summary.totalQuantity})`} value={formatINR(summary.mrpTotal)} />

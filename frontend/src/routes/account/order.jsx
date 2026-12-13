@@ -63,7 +63,7 @@ export const Component = () => {
             ))}
           </ul>
 
-          <dl className="card card--highlight -rotate-1 grid grid-cols-[1fr_auto] gap-y-2 gap-x-6 font-semibold">
+          <dl className="card card--highlight grid grid-cols-[1fr_auto] gap-y-2 gap-x-6 font-semibold">
             <dt>Items</dt><dd className="text-right">{formatINR(order.itemsPrice)}</dd>
             <dt>Delivery</dt><dd className="text-right">{order.shippingPrice ? formatINR(order.shippingPrice) : "Free"}</dd>
             <dt className="font-bold pt-2">Total</dt><dd className="text-right font-display text-heading pt-2">{formatINR(order.totalPrice)}</dd>
