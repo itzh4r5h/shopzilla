@@ -1,4 +1,4 @@
-import { ClipboardList, LayoutDashboard, Package, PackageX, Settings, Store, Tags, Users } from "lucide-react";
+import { ClipboardList, LayoutDashboard, Package, PackageX, Store, Tags, Users } from "lucide-react";
 import { useLoaderData } from "react-router";
 import { productsApi } from "../../api/seller";
 import { AreaLayout } from "../../ui/AreaLayout";
@@ -11,7 +11,6 @@ const TABS = [
   { to: "/admin/products", label: "Products", icon: Package },
   { to: "/admin/out-of-stock", label: "Out of stock", icon: PackageX },
   { to: "/admin/categories", label: "Categories", icon: Tags },
-  { to: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
 /** Products on the platform, so "Out of stock" shows only when there are any. If the count fails, the tab stays. */

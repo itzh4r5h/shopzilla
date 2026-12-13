@@ -1,20 +1,77 @@
-import { Form, Link, useLoaderData, useSearchParams } from "react-router";
-import { ChevronRight, Search, Store } from "lucide-react";
-import { listSellers } from "../../api/admin";
-import { load } from "../../lib/actions";
+import { useEffect, useState } from "react";
+import { Form, Link, useFetcher, useLoaderData, useLocation, useSearchParams } from "react-router";
+import { ChevronRight, RotateCcw, Save, Search, Store, X } from "lucide-react";
+import { getSettings, listSellers, setProductLimit, updateSettings } from "../../api/admin";
+import { attempt, load, readBody, unknownIntent } from "../../lib/actions";
+import { invalid } from "../../lib/validate";
 import { formatINR } from "../../lib/format";
+import { useActionToast } from "../../hooks/useActionToast";
 import { Icon } from "../../ui/Icon";
+import { Field } from "../../ui/Field";
 import { Pagination } from "../../ui/Pagination";
 import { EmptyState } from "../../ui/EmptyState";
 
 export const loader = async ({ request }) => {
   const p = Object.fromEntries(new URL(request.url).searchParams);
-  return (await load(request, listSellers({ search: p.search, page: p.page, limit: 12 }))).data;
+  const [list, settings] = await Promise.all([
+    load(request, listSellers({ search: p.search, page: p.page, limit: 12 })).then((r) => r.data),
+    load(request, getSettings()).then((r) => r.data.settings),
+  ]);
+  return { ...list, platformLimit: settings.maxProductsPerSeller };
+};
+
+/** A whole number from 0 up, or null when the text is not one. */
+const wholeNumber = (text) => (/^\d+$/.test(String(text ?? "").trim()) ? Number(text) : null);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+export const action = async ({ request }) => {
+  const body = await readBody(request);
+  switch (body.intent) {
+    case "platform": {
+      const limit = wholeNumber(body.limit);
+      if (limit === null) return invalid("Give the limit as a whole number, 0 or more.", "platform");
+      return attempt(request, () => updateSettings({ maxProductsPerSeller: limit }));
+    }
+    // The API changes one seller per request (api-guide §10), so a selection is one request each.
+    case "selected":
+    case "selected-reset": {
+      const ids = [].concat(body.id ?? []);
+      if (!ids.length) return invalid("Select one or more sellers.");
+      const reset = body.intent === "selected-reset";
+      const limit = reset ? null : wholeNumber(body.limit);
+      if (!reset && limit === null) return invalid("Give the limit as a whole number, 0 or more.", "selected");
+      const results = await Promise.all(ids.map((id) => attempt(request, () => setProductLimit(id, limit))));
+      const failed = results.filter((r) => !r.ok);
+      const done = ids.length - failed.length;
+      const what = (n) => (reset ? `now ${n === 1 ? "uses" : "use"} the platform limit` : `now ${n === 1 ? "has" : "have"} a limit of ${limit}`);
+      if (!failed.length) return { ok: true, message: `${plural(done, "seller", "sellers")} ${what(done)}.` };
+      return {
+        ok: false,
+        message: `${done ? `${plural(done, "seller", "sellers")} ${what(done)}. ` : ""}${plural(failed.length, "change", "changes")} failed: ${failed[0].message}`,
+      };
+    }
+    default:
+      return unknownIntent(body.intent);
+  }
 };
 
 export const Component = () => {
-  const { sellers, pagination } = useLoaderData();
+  const { sellers, pagination, platformLimit } = useLoaderData();
   const [params] = useSearchParams();
+  const { search } = useLocation();
+  const [picked, setPicked] = useState(() => new Set());
+  // A new page or search shows other sellers: start the selection again.
+  useEffect(() => setPicked(new Set()), [search]);
+
+  const toggle = (id) =>
+    setPicked((set) => {
+      const next = new Set(set);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const allPicked = sellers.length > 0 && sellers.every((s) => picked.has(s.user._id));
+
   return (
     <div className="wrap flex flex-col gap-6 pt-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -25,31 +82,139 @@ export const Component = () => {
           <input id="seller-q" name="search" type="search" defaultValue={params.get("search") ?? ""} placeholder="Shop name" className="input input--pill h-9 pl-9" />
         </Form>
       </div>
+
+      <PlatformLimit limit={platformLimit} />
+
       {sellers.length ? (
-        <ul className="grid md:grid-cols-2 gap-5">
-          {sellers.map((s, i) => (
-            <li key={s._id}>
-              <Link to={`/admin/sellers/${s.user._id}`} className={`card h-full flex flex-col gap-3 no-underline ${["card--primary", "card--highlight", "", "card--inverse"][i % 4]}`}>
-                <span className="flex items-start justify-between gap-3">
-                  <span className="min-w-0">
-                    <span className="block font-display text-title leading-tight">{s.shopName}</span>
-                    <span className="block text-label font-semibold">{s.user.name}, {s.address.city}</span>
-                  </span>
-                  <Icon as={ChevronRight} />
-                </span>
-                <span className="grid grid-cols-3 gap-3 text-label font-bold">
-                  <span><span className="block font-display text-title">{formatINR(s.earnings.sales)}</span>sales</span>
-                  <span><span className="block font-display text-title">{formatINR(s.earnings.commission)}</span>commission</span>
-                  <span><span className="block font-display text-title">{s.products}/{s.productLimit}</span>products</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="chip">
+              <input
+                type="checkbox"
+                className="sr-only"
+                checked={allPicked}
+                onChange={() => setPicked(allPicked ? new Set() : new Set(sellers.map((s) => s.user._id)))}
+              />
+              Select all on this page
+            </label>
+            <p className="text-label text-muted">Select sellers to give them their own limit.</p>
+          </div>
+          <ul className="grid md:grid-cols-2 gap-5">
+            {sellers.map((s, i) => (
+              <SellerCard key={s._id} shop={s} tone={["card--primary", "card--highlight", "", "card--inverse"][i % 4]} picked={picked.has(s.user._id)} onToggle={() => toggle(s.user._id)} />
+            ))}
+          </ul>
+        </>
       ) : (
         <EmptyState icon={Store} title="There are no sellers." />
       )}
       <Pagination totalPages={pagination?.totalPages} page={pagination?.page} />
+
+      {picked.size > 0 && <SelectionBar ids={[...picked]} platformLimit={platformLimit} onDone={() => setPicked(new Set())} />}
+    </div>
+  );
+};
+
+/** The limit every seller gets, unless an admin gave them their own. */
+const PlatformLimit = ({ limit }) => {
+  const fetcher = useFetcher();
+  const result = useActionToast(fetcher);
+  return (
+    <fetcher.Form method="post" className="card card--primary flex flex-wrap items-end gap-x-6 gap-y-4" key={limit}>
+      <div className="flex-1 min-w-64 flex flex-col gap-1">
+        <h2 className="h-heading">Product limit for all sellers.</h2>
+        <p className="text-label">Each seller can have {plural(limit, "product", "products")}, including drafts and archived products. A seller with their own limit keeps it.</p>
+      </div>
+      <Field
+        label="Products per seller"
+        name="limit"
+        type="number"
+        min="0"
+        step="1"
+        required
+        defaultValue={limit}
+        className="w-44"
+        error={result?.field === "platform" ? result.message : undefined}
+      />
+      <button name="intent" value="platform" className="btn btn--dark" aria-busy={fetcher.state !== "idle"}>
+        <Icon as={Save} size={18} />
+        Save
+      </button>
+    </fetcher.Form>
+  );
+};
+
+const SellerCard = ({ shop: s, tone, picked, onToggle }) => {
+  const own = s.maxProducts !== null && s.maxProducts !== undefined;
+  return (
+    // The checkbox sits beside the link, not inside it: a control inside a link is invalid HTML.
+    <li className="relative">
+      <Link to={`/admin/sellers/${s.user._id}`} className={`card h-full flex flex-col gap-3 no-underline ${tone}`} data-selected={picked || undefined}>
+        <span className="flex items-start gap-3 pr-28">
+          <span className="min-w-0">
+            <span className="flex items-center gap-1 font-display text-title leading-tight">
+              {s.shopName}
+              <Icon as={ChevronRight} />
+            </span>
+            <span className="block text-label font-semibold">{s.user.name}, {s.address.city}</span>
+          </span>
+        </span>
+        <span className="grid grid-cols-3 gap-3 text-label font-bold">
+          <span><span className="block font-display text-title">{formatINR(s.earnings.sales)}</span>sales</span>
+          <span><span className="block font-display text-title">{formatINR(s.earnings.commission)}</span>commission</span>
+          <span>
+            <span className="block font-display text-title">{s.products}/{s.productLimit}</span>
+            products{own && <span className="tag ml-2">Own limit</span>}
+          </span>
+        </span>
+      </Link>
+      {/* Cream while unticked so it reads on every card colour; cobalt once ticked, like every chip. */}
+      <label className={`chip absolute top-4 right-4 ${picked ? "" : "bg-surface text-ink"}`}>
+        <input type="checkbox" className="sr-only" checked={picked} onChange={onToggle} aria-label={`Select ${s.shopName}`} />
+        {picked ? "Selected" : "Select"}
+      </label>
+    </li>
+  );
+};
+
+/** Pinned while sellers are selected: give them one limit, or put them back on the platform limit. */
+const SelectionBar = ({ ids, platformLimit, onDone }) => {
+  const fetcher = useFetcher();
+  const result = useActionToast(fetcher);
+  useEffect(() => {
+    if (fetcher.state === "idle" && fetcher.data?.ok) onDone();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fetcher.state, fetcher.data]);
+  const busy = fetcher.state !== "idle";
+  return (
+    <div className="sticky bottom-24 md:bottom-4 z-30" role="region" aria-label="Selected sellers">
+      <fetcher.Form method="post" className="card flex flex-wrap items-end gap-x-4 gap-y-3 py-4">
+        {ids.map((id) => (
+          <input key={id} type="hidden" name="id" value={id} />
+        ))}
+        <p className="font-bold self-center mr-auto" aria-live="polite">{plural(ids.length, "seller", "sellers")} selected</p>
+        <Field
+          label="Their product limit"
+          name="limit"
+          type="number"
+          min="0"
+          step="1"
+          placeholder={String(platformLimit)}
+          className="w-44"
+          error={result?.field === "selected" ? result.message : undefined}
+        />
+        <button name="intent" value="selected" className="btn btn--primary" aria-busy={busy}>
+          <Icon as={Save} size={18} />
+          Set limit
+        </button>
+        <button name="intent" value="selected-reset" formNoValidate className="btn btn--ghost" aria-busy={busy}>
+          <Icon as={RotateCcw} size={18} />
+          Use the platform limit
+        </button>
+        <button type="button" className="icon-btn" aria-label="Clear the selection" onClick={onDone}>
+          <Icon as={X} size={20} />
+        </button>
+      </fetcher.Form>
     </div>
   );
 };

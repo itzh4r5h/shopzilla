@@ -88,7 +88,6 @@ export const routes = [
                 { path: "out-of-stock", ...page(() => import("../routes/manage/out-of-stock")), handle: { scope: "admin" } },
                 { path: "categories", ...page(() => import("../routes/admin/categories")) },
                 { path: "categories/:id", ...page(() => import("../routes/admin/category")) },
-                { path: "settings", ...page(() => import("../routes/admin/settings")) },
               ],
             },
           ]),

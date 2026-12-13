@@ -110,6 +110,8 @@
     box-shadow: var(--card-shadow);
     padding: var(--card-padding);
   }
+  /* A card the user picked (e.g. sellers selected for a bulk change). */
+  .card[data-selected] { box-shadow: var(--sz-shadow-selected); }
   .card--flat { box-shadow: none; border-color: var(--sz-color-rule); border-width: var(--primitive-border-rule); }
   .card--primary { background: var(--sz-color-primary); color: var(--sz-color-on-primary); }
   .card--highlight { background: var(--sz-color-highlight); color: var(--sz-color-on-highlight); }
