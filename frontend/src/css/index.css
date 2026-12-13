@@ -28,6 +28,31 @@
     overflow-y: scroll;
   }
 
+  /* Anything that acts on a click shows the hand. Tailwind v4 resets buttons to
+     the arrow, so this puts it back app-wide; component rules (.btn, .chip,
+     .icon-btn, ...) still win, e.g. not-allowed when disabled, progress when busy. */
+  :where(
+      button,
+      a[href],
+      summary,
+      select,
+      label:has(> input:is([type="checkbox"], [type="radio"], [type="file"])),
+      input:is([type="checkbox"], [type="radio"], [type="file"], [type="submit"], [type="button"], [type="reset"]),
+      [role="button"],
+      [role="link"],
+      [role="tab"],
+      [role="option"],
+      [role="menuitem"],
+      [role="switch"]
+    ) {
+    cursor: pointer;
+  }
+  :where(button, input, select, textarea, [role="button"]):disabled,
+  :where([aria-disabled="true"]),
+  :where(label:has(> input:disabled)) {
+    cursor: not-allowed;
+  }
+
   html,
   body,
   #root {

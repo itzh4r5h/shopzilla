@@ -210,6 +210,7 @@ react-toastify, themed in `src/css/toastifyCustom.css`: outlined with a small ha
 - Every control shows a 3px cobalt focus outline at once (`:focus-visible`).
 - Touch targets are at least 44px (the button default). `--sm` controls are for dense dashboard rows only.
 - Real `<button>`, `<a href>` and `<label>` elements; icon-only buttons get `aria-label`.
+- Everything that acts on a click shows the hand cursor (a base rule in `src/css/index.css` covers buttons, links, tabs, options, menu items and labels around a checkbox, radio or file input). Disabled controls show not-allowed, busy buttons show progress. Plain field labels and text inputs keep their normal cursor.
 - Never an emoji as an icon; use Lucide through `src/ui/Icon.jsx`.
 
 ## Do not
