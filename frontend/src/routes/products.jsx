@@ -6,6 +6,7 @@ import { getProductFilters, listCategories, listProducts } from "../api/catalog"
 import { load, stream } from "../lib/actions";
 import { formatINR } from "../lib/format";
 import { Icon } from "../ui/Icon";
+import { Select } from "../ui/Select";
 import { CategoryIcon } from "../ui/CategoryIcon";
 import { ProductCard } from "../ui/ProductCard";
 import { Pagination } from "../ui/Pagination";
@@ -123,20 +124,7 @@ const useParamSetter = () => {
 const SortSelect = () => {
   const [params] = useSearchParams();
   const set = useParamSetter();
-  return (
-    <label className="flex items-center gap-2">
-      <span className="sr-only">Sort by</span>
-      <select
-        className="input input--pill btn--sm h-9 pr-8 font-bold text-label w-auto"
-        value={params.get("sort") ?? "newest"}
-        onChange={(e) => set({ sort: e.target.value })}
-      >
-        {SORTS.map((s) => (
-          <option key={s.value} value={s.value}>{s.label}</option>
-        ))}
-      </select>
-    </label>
-  );
+  return <Select label="Sort by" value={params.get("sort") ?? "newest"} options={SORTS} onChange={(sort) => set({ sort })} />;
 };
 
 const CategoryChips = ({ categories }) => {

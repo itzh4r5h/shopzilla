@@ -114,6 +114,10 @@ Sizes: `--sm` 36px, default 44px, `--lg` 52px tall. Every button is a pill. `.bt
 
 Pill with a 2px cocoa inset ring; hover fills soft yellow. Selected (`aria-pressed`, `aria-selected` or `aria-current="true"`, or wrapping a checked `<input>`): cobalt fill, white text, cocoa ring plus hard shadow. Use for filters, variant options, on/off switches, segmented choices and the home shelf tabs (links with `aria-current`). Chip and tag text is capitalised in JS (`sentence()` in `lib/format.js`).
 
+### Select (`ui/Select.jsx`, `.select`)
+
+A pill trigger (chip ring, 44px, pointer cursor, soft-yellow hover and open state, chevron turns over when open) and a list that opens as an outlined card under its right edge. Options: soft yellow when highlighted, cobalt with a check when selected. Keyboard works like a native select (Enter, Space, arrows, Home, End, a letter, Escape, Tab); a click outside closes it. Motion: the list grows from the trigger's corner (`scale 0.96` + fade, `--select-enter` 160ms on the `--primitive-easing-snap` curve) and leaves faster (`--select-exit` 120ms); opened from the keyboard it appears at once; reduced motion keeps only the fade. Use it for storefront choices such as the product sort. Dashboard filters may keep a native `select.input`.
+
 ### Input (`.field` > `.field__label` + `.input` + `.field__error`)
 
 Surface bg, 2px cocoa border, 14px radius, 44px min height. Invalid: `aria-invalid="true"` turns the border danger, and the error text sits below in `.field__error`. `.input--pill` is for search only. Labels sit above the input, never only as placeholder.
