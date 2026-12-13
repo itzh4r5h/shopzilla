@@ -5,7 +5,6 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:mock": "vite --mode mock",
     "tokens": "node design-system/generate-tokens.cjs --config design-system/tokens.json -o src/css/tokens.css",
     "build": "vite build",
     "lint": "eslint .",

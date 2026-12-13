@@ -28,7 +28,7 @@ export const action = async ({ request }) => {
       const problem = nameProblem(body.name);
       if (problem) return invalid(problem, "name");
       const result = await attempt(request, () => createSubcategory(body.parent, { name: body.name.trim(), icon: body.icon }));
-      const made = result.ok && result.data.category.subcategories.find((s) => s.name === body.name.trim());
+      const made = result.ok && result.data.category;
       // Straight to its editor: a subcategory is only useful once it has options and specs.
       return made ? redirect(`/admin/categories/${made._id}?created=1`) : result;
     }

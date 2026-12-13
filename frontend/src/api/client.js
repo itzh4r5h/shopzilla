@@ -1,5 +1,4 @@
 import axios from "axios";
-import { isMockMode, mockAdapter } from "../mocks/mock-adapter";
 
 /**
  * One axios instance for the whole app (backend/docs/api-guide.md).
@@ -9,7 +8,6 @@ import { isMockMode, mockAdapter } from "../mocks/mock-adapter";
  * - Every response is `{ data, message, isError }`; callers get `{ data, message }`.
  * - Every failure becomes an `ApiError` with the server's message, the status
  *   and, on 429, the seconds to wait.
- * - Mock mode (`npm run dev:mock`) answers from src/mocks, never the network.
  */
 export class ApiError extends Error {
   constructor(message, status = 0, retryAfter = null) {
@@ -23,7 +21,6 @@ export class ApiError extends Error {
 const http = axios.create({
   baseURL: "/api/v1/",
   withCredentials: true,
-  ...(isMockMode ? { adapter: mockAdapter } : {}),
 });
 
 http.interceptors.response.use(
