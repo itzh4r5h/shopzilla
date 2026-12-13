@@ -132,35 +132,47 @@ export const Component = () => {
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] gap-10 items-start">
         <div className="flex flex-col gap-8 min-w-0">
           <section className="card p-6 md:p-8 flex flex-col gap-5" aria-labelledby="ship-to">
-            <h2 id="ship-to" className="h-heading flex items-center gap-3">
-              <Icon as={MapPin} size={24} />
-              Delivery address.
-            </h2>
-            <fieldset className="grid sm:grid-cols-2 gap-4">
-              <legend className="sr-only">Delivery address</legend>
-              {addresses.map((a) => (
-                <div key={a._id} className="relative">
-                  <label className="choice h-full">
-                    <span className="flex items-center gap-2 font-bold">
-                      <input type="radio" name="address" value={a._id} checked={addressId === a._id} onChange={() => setAddressId(a._id)} className="size-5" />
-                      {a.city}
-                      {a.isDefault && <span className="tag tag--neutral ml-auto mr-4">Default</span>}
-                    </span>
-                    <span>{a.address}, {a.state} {a.pinCode}</span>
-                    <span className="text-label">Phone {a.mobileNumber}</span>
-                  </label>
-                  <button type="button" className="icon-btn edit-badge absolute -top-3 -right-3" aria-label={`Edit the ${a.city} address`} onClick={() => setEditing(a)}>
-                    <Icon as={PencilLine} size={16} />
-                  </button>
-                </div>
-              ))}
-              {addresses.length < 5 && (
-                <button type="button" className="add-row rounded-inner sm:min-h-32" onClick={() => setEditing("new")}>
-                  <Icon as={Plus} size={18} />
-                  Add an address
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+              <h2 id="ship-to" className="h-heading flex items-center gap-3">
+                <Icon as={MapPin} size={24} />
+                Delivery address.
+              </h2>
+              {addresses.length > 0 && addresses.length < 5 && (
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEditing("new")}>
+                  <Icon as={Plus} size={16} />
+                  Add address
                 </button>
               )}
-            </fieldset>
+            </div>
+            {addresses.length ? (
+              <fieldset className={`grid gap-4 ${addresses.length > 1 ? "sm:grid-cols-2" : ""}`}>
+                <legend className="sr-only">Delivery address</legend>
+                {addresses.map((a) => (
+                  <div key={a._id} className="relative">
+                    <label className="choice h-full">
+                      <span className="flex items-center gap-2 font-bold">
+                        <input type="radio" name="address" value={a._id} checked={addressId === a._id} onChange={() => setAddressId(a._id)} className="size-5" />
+                        {a.city}
+                        {a.isDefault && <span className="tag tag--neutral ml-auto mr-4">Default</span>}
+                      </span>
+                      <span className="pl-7">{a.address}, {a.state} {a.pinCode}</span>
+                      <span className="pl-7 text-label">Phone {a.mobileNumber}</span>
+                    </label>
+                    <button type="button" className="icon-btn edit-badge absolute -top-3 -right-3" aria-label={`Edit the ${a.city} address`} onClick={() => setEditing(a)}>
+                      <Icon as={PencilLine} size={16} />
+                    </button>
+                  </div>
+                ))}
+              </fieldset>
+            ) : (
+              <div className="flex flex-col items-center gap-4 rounded-inner border-2 border-dashed border-line p-8 text-center">
+                <p className="font-bold">Add an address to deliver your order to.</p>
+                <button type="button" className="btn btn--primary" onClick={() => setEditing("new")}>
+                  <Icon as={Plus} size={18} />
+                  Add address
+                </button>
+              </div>
+            )}
             <AddressDialog editing={editing} onClose={() => setEditing(null)} />
           </section>
 
