@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, redirect, useFetcher, useLoaderData } from "react-router";
 import { ChevronRight, FolderPlus, Plus, Trash2 } from "lucide-react";
 import { createCategory, createSubcategory, deleteCategory, listAdminCategories, updateCategory } from "../../api/admin";
@@ -52,13 +52,44 @@ export const Component = () => {
         <button type="button" className="btn btn--primary" onClick={() => setAdding("top")}><Icon as={Plus} size={18} />New category</button>
       </div>
       {categories.length ? (
-        <ul className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          {categories.map((c, i) => <TopCategory key={c._id} category={c} index={i} onAdd={() => setAdding(c)} />)}
-        </ul>
+        <Masonry categories={categories} onAdd={setAdding} />
       ) : (
         <EmptyState icon={FolderPlus} title="No categories yet." action={<button type="button" className="btn btn--primary" onClick={() => setAdding("top")}>Add a category</button>} />
       )}
       <NewCategory target={adding} onClose={() => setAdding(null)} />
+    </div>
+  );
+};
+
+// Two columns from the lg breakpoint (64rem), where a card is wide enough for its rows.
+const WIDE = "(min-width: 64rem)";
+const subscribe = (onChange) => {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+};
+const useColumnCount = () => useSyncExternalStore(subscribe, () => (window.matchMedia(WIDE).matches ? 2 : 1), () => 1);
+
+/**
+ * Masonry, as on Unsplash: each card goes into the column that is shortest so far,
+ * so cards of different heights pack without gaps and still read left to right.
+ * Height is estimated from the rows a card holds (title, add button, one per subcategory).
+ */
+const Masonry = ({ categories, onAdd }) => {
+  const columnCount = useColumnCount();
+  const columns = Array.from({ length: columnCount }, () => ({ height: 0, items: [] }));
+  categories.forEach((c, index) => {
+    const shortest = columns.reduce((a, b) => (b.height < a.height ? b : a));
+    shortest.items.push({ c, index });
+    shortest.height += 3 + c.subcategories.length;
+  });
+  return (
+    <div className="flex gap-6 items-start">
+      {columns.map((col, i) => (
+        <ul key={i} className="flex-1 min-w-0 flex flex-col gap-6">
+          {col.items.map(({ c, index }) => <TopCategory key={c._id} category={c} index={index} onAdd={() => onAdd(c)} />)}
+        </ul>
+      ))}
     </div>
   );
 };
