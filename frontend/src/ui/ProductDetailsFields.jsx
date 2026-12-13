@@ -24,7 +24,7 @@ export const BasicFields = ({ product = {} }) => (
   // Description spans both columns when a page sets these in a two-column grid.
   <>
     <Field label="Product name" name="name" required minLength={2} maxLength={150} defaultValue={product.name} />
-    <Field label="Brand" name="brand" maxLength={50} defaultValue={product.brand} />
+    <Field label="Brand" name="brand" required maxLength={50} defaultValue={product.brand} />
     <Field label="Description" as="textarea" name="description" required minLength={10} maxLength={10000} defaultValue={product.description} className="sm:col-span-2 [&_textarea]:min-h-36" />
   </>
 );
