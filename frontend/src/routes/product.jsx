@@ -57,6 +57,9 @@ export const action = async ({ request, params, context }) => {
   }
 };
 
+/** The first photo of a photo-option value (a colour), or null when it has none of its own. */
+const swatchPhoto = (media, value) => media.find((m) => m.optionValue === value)?.images[0]?.url ?? null;
+
 /** Picks the variant whose option values match the user's choices. */
 const useSelection = (product, variants) => {
   const [params, setParams] = useSearchParams();
@@ -93,13 +96,13 @@ export const Component = () => {
   const cart = useFetcher();
   useActionToast(cart);
 
-  // Images follow the first option (usually Color); null holds the general ones.
-  const firstOption = product.options[0]?.name;
+  // Images follow the photo option (usually Colour; api-guide §6); null holds the general ones.
+  const photoOption = product.photoOption ?? null;
   const images = useMemo(() => {
-    const byValue = product.media.find((m) => m.optionValue && m.optionValue === chosen[firstOption]);
+    const byValue = product.media.find((m) => m.optionValue && m.optionValue === chosen[photoOption]);
     const general = product.media.find((m) => m.optionValue === null);
     return (byValue ?? general ?? product.media[0])?.images ?? [];
-  }, [product.media, chosen, firstOption]);
+  }, [product.media, chosen, photoOption]);
 
   const ownProduct = user && product.seller?._id === user._id;
   const maxQty = Math.min(10, variant?.stock ?? 0);
@@ -117,7 +120,7 @@ export const Component = () => {
       <div className="lg:sticky lg:top-24">
         <div className="diecut rounded-photo overflow-hidden bg-slot aspect-square">
           {images.length ? (
-            <Swiper modules={[SwiperPagination]} pagination={{ clickable: true }} className="h-full" key={chosen[firstOption]}>
+            <Swiper modules={[SwiperPagination]} pagination={{ clickable: true }} className="h-full" key={chosen[photoOption]}>
               {images.map((img, i) => (
                 <SwiperSlide key={img.fileId ?? i}>
                   <img src={img.url} alt={`${product.name}, photo ${i + 1} of ${images.length}`} className="w-full h-full object-cover" />
@@ -161,17 +164,36 @@ export const Component = () => {
               {o.name}: <span className="text-link">{chosen[o.name]}</span>
             </legend>
             <div className="flex flex-wrap gap-2">
-              {o.values.map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  className={`chip ${available(o.name, v) ? "" : "line-through opacity-60"}`}
-                  aria-pressed={chosen[o.name] === v}
-                  onClick={() => choose(o.name, v)}
-                >
-                  {v}
-                </button>
-              ))}
+              {o.values.map((v) => {
+                const inStock = available(o.name, v);
+                // Photos are grouped by the photo option's values (api-guide §6), so a value
+                // with its own photos is picked by its first photo, as on Myntra.
+                const photo = o.name === photoOption ? swatchPhoto(product.media, v) : null;
+                return photo ? (
+                  <button
+                    key={v}
+                    type="button"
+                    className="swatch"
+                    aria-pressed={chosen[o.name] === v}
+                    aria-label={inStock ? v : `${v}, out of stock`}
+                    title={v}
+                    data-sold-out={inStock ? undefined : ""}
+                    onClick={() => choose(o.name, v)}
+                  >
+                    <img src={photo} alt="" loading="lazy" />
+                  </button>
+                ) : (
+                  <button
+                    key={v}
+                    type="button"
+                    className={`chip ${inStock ? "" : "line-through opacity-60"}`}
+                    aria-pressed={chosen[o.name] === v}
+                    onClick={() => choose(o.name, v)}
+                  >
+                    {v}
+                  </button>
+                );
+              })}
             </div>
           </fieldset>
         ))}

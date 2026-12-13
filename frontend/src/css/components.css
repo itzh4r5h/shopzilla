@@ -178,6 +178,42 @@
     box-shadow: var(--chip-selected-shadow);
   }
 
+  /* ---------- Swatch (an option value picked by its photo, e.g. a colour) ---------- */
+  .swatch {
+    position: relative;
+    display: block;
+    width: 4.5rem;
+    aspect-ratio: 4 / 5;
+    padding: 0;
+    border: 0;
+    border-radius: var(--sz-radius-inner);
+    overflow: hidden;
+    background: var(--sz-color-slot);
+    cursor: pointer;
+    transition: transform var(--sz-motion-micro) var(--sz-motion-ease);
+  }
+  .swatch img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* The ring sits above the photo, so the photo never hides it. */
+  .swatch::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: var(--chip-ring);
+    pointer-events: none;
+  }
+  .swatch[aria-pressed="true"]::after {
+    box-shadow: inset 0 0 0 3px var(--sz-color-selected);
+  }
+  .swatch[data-sold-out] img { opacity: 0.45; filter: grayscale(1); }
+  @media (hover: hover) and (pointer: fine) {
+    .swatch:hover { transform: translateY(-2px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .swatch { transition: none; }
+    .swatch:hover { transform: none; }
+  }
+
   /* ---------- Badge & status ---------- */
   .badge {
     display: inline-grid;

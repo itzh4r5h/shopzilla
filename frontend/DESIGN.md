@@ -89,6 +89,7 @@ Both faces come from Fontshare (free for commercial use), loaded in `index.html`
 | Quiet card (dashboard lists) | `.card .card--flat` | 2px rule border, no shadow |
 | Add row (end of an editable list) | `.add-row` | dashed 2px rule, full width, after the last row; the new row takes focus and scrolls into view |
 | Selected card (bulk selection) | `.card[data-selected]` | cobalt selected ring; a "Select" chip beside the card link (never inside it) and a cream action bar pinned at the bottom while anything is selected, e.g. product limits on `/admin/sellers` |
+| Photo swatch (pick a colour by its photo) | `.swatch` | a 4:5 photo tile of the value's first photo, as on Myntra; cobalt inset ring when picked, greyed when sold out, name in the option heading and `aria-label`. Only for values of the photo option (`product.photoOption`, set per subcategory with the "Has photos" toggle) that have their own photos; others stay chips |
 | Photo | `.card__photo` | inner radius 14px, slot tint behind |
 | Edge only | `.diecut` | outline, radius and shadow on any element |
 | Dialog | MUI `Dialog` via `src/ui/Dialog.jsx` | outlined, padding `space-5` |

@@ -166,9 +166,10 @@ const Images = ({ product }) => {
   const remove = useFetcher();
   useActionToast(upload);
   useActionToast(remove);
-  const first = product.options[0];
+  // Photos are grouped by the subcategory's photo option (api-guide §9), e.g. one set per colour.
+  const photoOption = product.options.find((o) => o.name === product.photoOption) ?? null;
   const count = product.media.reduce((s, g) => s + g.images.length, 0);
-  const groups = [{ optionValue: null, label: "General" }, ...(first?.values ?? []).map((v) => ({ optionValue: v, label: v }))];
+  const groups = [{ optionValue: null, label: "General" }, ...(photoOption?.values ?? []).map((v) => ({ optionValue: v, label: v }))];
   const [formKey, setFormKey] = useState(0);
   useEffect(() => {
     if (upload.state === "idle" && upload.data?.ok) setFormKey((k) => k + 1);
@@ -207,14 +208,17 @@ const Images = ({ product }) => {
         );
       })}
       <upload.Form key={formKey} method="post" encType="multipart/form-data" className="flex flex-col gap-3 pt-2 border-t-2 border-dashed border-ink/25">
-        {first && (
+        {photoOption && (
           <Select
             field
-            label={`${first.name} for these photos`}
+            label={`${photoOption.name} for these photos`}
             name="optionValue"
             defaultValue=""
-            options={[{ value: "", label: `General (all values of ${first.name.toLowerCase()})` }, ...first.values]}
+            options={[{ value: "", label: `General (all values of ${photoOption.name.toLowerCase()})` }, ...photoOption.values]}
           />
+        )}
+        {!photoOption && product.options.length > 0 && (
+          <p className="text-label text-muted">Photos in this subcategory are not grouped by an option, so every photo shows for every choice.</p>
         )}
         <input type="hidden" name="room" value={Math.max(0, 10 - count)} />
         <Field label="Photos" name="images" type="file" multiple accept="image/png,image/jpeg,image/webp" required disabled={count >= 10} hint="PNG, JPEG or WebP. The maximum size is 1 MB for each photo." className="[&_input]:pt-2" />

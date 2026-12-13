@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { data, redirect, useFetcher, useLoaderData, useSearchParams } from "react-router";
-import { Plus, Save, Trash2, X } from "lucide-react";
+import { Image as ImageIcon, Plus, Save, Trash2, X } from "lucide-react";
 import { CategoryIcon } from "../../ui/CategoryIcon";
 import { Dialog } from "../../ui/Dialog";
 import { deleteCategory, listAdminCategories, updateCategory } from "../../api/admin";
@@ -46,9 +46,11 @@ export const action = async ({ params, request }) => {
   const out = { name, icon: body.icon, isActive: Boolean(body.isActive) };
 
   if (body.isSub) {
-    const options = body.options.map((o) => ({ name: o.name.trim(), values: splitValues(o.values) }));
+    // `photos` is sent on every option: on PATCH a missing flag means false (api-guide §10).
+    const options = body.options.map((o) => ({ name: o.name.trim(), values: splitValues(o.values), photos: Boolean(o.photos) }));
     if (options.length > 3) return invalid("A subcategory can have a maximum of 3 options.");
     if (options.some((o) => !o.name)) return invalid("Give each option a name.");
+    if (options.filter((o) => o.photos).length > 1) return invalid("Only one option can have photos.");
     const specs = body.specs.map((s) => ({
       name: s.name.trim(),
       type: s.type,
@@ -90,7 +92,7 @@ export const Component = () => {
   );
 };
 
-const blankOption = () => ({ key: crypto.randomUUID(), name: "", values: "" });
+const blankOption = () => ({ key: crypto.randomUUID(), name: "", values: "", photos: false });
 const blankSpec = () => ({ key: crypto.randomUUID(), name: "", type: "text", values: "", unit: "", scope: "product", required: false, filterable: true });
 
 /** What the form holds, without the row keys, to tell saved from unsaved. */
@@ -108,7 +110,7 @@ const Editor = ({ category, isSub }) => {
   const [icon, setIcon] = useState(category.icon ?? "package");
   const [picking, setPicking] = useState(false);
   const [isActive, setActive] = useState(category.isActive);
-  const [options, setOptions] = useState(() => (category.options ?? []).map((o) => ({ key: crypto.randomUUID(), name: o.name, values: (o.values ?? []).join(", ") })));
+  const [options, setOptions] = useState(() => (category.options ?? []).map((o) => ({ key: crypto.randomUUID(), name: o.name, values: (o.values ?? []).join(", "), photos: Boolean(o.photos) })));
   const [specs, setSpecs] = useState(() =>
     (category.specs ?? []).map((s) => ({ key: crypto.randomUUID(), name: s.name, type: s.type ?? "text", values: (s.values ?? []).join(", "), unit: s.unit ?? "", scope: s.scope ?? "product", required: Boolean(s.required), filterable: s.filterable !== false }))
   );
@@ -170,13 +172,26 @@ const Editor = ({ category, isSub }) => {
           <section className="flex flex-col gap-4" aria-labelledby="options-title">
             <div>
               <h2 id="options-title" className="h-heading flex items-center gap-3">Options. <span className="tag">{options.length} of 3</span></h2>
-              <p className="text-label text-muted">Options are the choices that a buyer selects, for example size or colour. Each combination is a variant.</p>
+              <p className="text-label text-muted">Options are the choices that a buyer selects, for example size or colour. Each combination is a variant. Give one option photos, usually colour: sellers add photos for each of its values, and buyers pick a value by its photo.</p>
             </div>
             {options.map((o) => (
               <div key={o.key} className="card card--flat grid sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] gap-4 items-start">
                 <Field label="Option" value={o.name} onChange={(e) => edit(setOptions, o.key, { name: e.target.value })} placeholder="Size" required autoFocus={o.key === fresh} />
                 <Field label="Values" value={o.values} onChange={(e) => edit(setOptions, o.key, { values: e.target.value })} placeholder="S, M, L" hint="Use commas between values. Sellers can add more values." />
                 <button type="button" className="icon-btn size-10 sm:mt-7" aria-label={`Remove option ${o.name || ""}`} onClick={() => drop(setOptions, o.key)}><Icon as={X} size={18} /></button>
+                <div className="sm:col-span-3">
+                  {/* One photo option at most: turning it on here turns it off on the others. */}
+                  <label className="chip cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="sr-only"
+                      checked={o.photos}
+                      onChange={(e) => setOptions((list) => list.map((x) => ({ ...x, photos: x.key === o.key ? e.target.checked : e.target.checked ? false : x.photos })))}
+                    />
+                    <Icon as={ImageIcon} size={16} />
+                    Has photos
+                  </label>
+                </div>
               </div>
             ))}
             {options.length < 3 ? (
