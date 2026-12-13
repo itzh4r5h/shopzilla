@@ -31,7 +31,7 @@ export const Component = () => {
         <Stat index={2} label="Users" value={users} />
         <Stat index={3} label="Live products" value={products.products.active} hint={`${products.variants.outOfStock} variants out of stock`} />
       </div>
-      <section className="card card--flat flex flex-col gap-4">
+      <section className="card card--flat p-5 md:p-6 flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 className="h-heading">Commission this year.</h2>
           <Link to="/admin/sellers" className="link inline-flex items-center gap-1">Show by seller<Icon as={ArrowRight} size={16} /></Link>

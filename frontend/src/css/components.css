@@ -463,7 +463,7 @@
     align-items: center;
     gap: var(--primitive-space-2);
     height: var(--primitive-size-control-sm);
-    padding-inline: var(--primitive-space-4);
+    padding-inline: var(--primitive-space-3);
     border-radius: var(--sz-radius-pill);
     background: var(--sz-color-surface);
     color: var(--sz-color-fg);
