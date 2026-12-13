@@ -1,7 +1,7 @@
 import { Form, Link, useFetcher, useLoaderData, useLocation, useSearchParams } from "react-router";
 import { Archive, Eye, Package, Plus, Search, Trash2, Upload } from "lucide-react";
 import { attempt, load, readBody, unknownIntent } from "../../lib/actions";
-import { formatPriceRange, statusTag, sentence } from "../../lib/format";
+import { formatINR, statusTag, sentence } from "../../lib/format";
 import { useActionToast } from "../../hooks/useActionToast";
 import { Icon } from "../../ui/Icon";
 import { useConfirm } from "../../hooks/useConfirm";
@@ -16,7 +16,7 @@ export const loader = async ({ request }) => {
   const p = Object.fromEntries(new URL(request.url).searchParams);
   const api = apiFor(request);
   const [list, stats] = await Promise.all([
-    load(request, api.list({ ...p, limit: 15 })).then((r) => r.data),
+    load(request, api.list({ ...p, limit: 24 })).then((r) => r.data),
     load(request, api.stats()).then((r) => r.data),
   ]);
   return { ...list, stats, scope: scopeOf(request) };
@@ -76,9 +76,10 @@ export const Component = () => {
       )}
 
       {products.length ? (
-        <ul className="flex flex-col gap-3">
+        // 24 a page fills whole rows at 2, 3 and 4 columns.
+        <ul className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
           {products.map((p, i) => (
-            <li key={p._id}><ProductRow product={p} index={i} scope={scope} /></li>
+            <li key={p._id} className="min-w-0"><ProductTile product={p} index={i} scope={scope} /></li>
           ))}
         </ul>
       ) : (
@@ -89,27 +90,43 @@ export const Component = () => {
   );
 };
 
-const ProductRow = ({ product: p, index, scope }) => {
+/**
+ * One product as a card: the photo with its status on it, the name (the card's link to the editor),
+ * then the price and the actions. The actions sit above the card's link, so they stay their own buttons.
+ */
+const ProductTile = ({ product: p, index, scope }) => {
   const { guard } = useConfirm();
   const fetcher = useFetcher();
   useActionToast(fetcher);
   const base = scope === "admin" ? "/admin/products" : "/seller/products";
   const setStatus = (status) => fetcher.submit({ intent: "status", id: p._id, status }, { method: "post" });
   return (
-    <article className={`card card--flat grid grid-cols-[4rem_minmax(0,1fr)] sm:grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-4 ${fetcher.state !== "idle" ? "opacity-60" : ""}`}>
-      <span className="card__photo size-16"><PictureSlot src={p.image} tint={index} iconSize={24} /></span>
-      <div className="min-w-0">
-        <Link to={`${base}/${p._id}`} className="font-bold text-ink no-underline hover:underline line-clamp-1 first-letter:uppercase">{p.name}</Link>
-        <p className="text-label text-muted line-clamp-1">
-          {[p.brand, p.subcategory?.name, scope === "admin" && p.seller?.name].filter(Boolean).join(", ")}
-        </p>
-        <p className="flex flex-wrap items-center gap-2 pt-1">
+    <article className={`card lift group relative h-full flex flex-col gap-3 p-3 ${fetcher.state !== "idle" ? "opacity-60" : ""}`}>
+      <div className="card__photo relative aspect-square">
+        <PictureSlot src={p.image} tint={index} />
+        <span className="absolute top-2 left-2 flex flex-wrap gap-1.5">
           <span className={`tag ${statusTag(p.status)}`}>{sentence(p.status === "active" ? "live" : p.status)}</span>
           {!p.inStock && <span className="tag tag--danger">Out of stock</span>}
-          <span className="text-label font-bold">{formatPriceRange(p.priceRange)}</span>
-        </p>
+        </span>
       </div>
-      <fetcher.Form method="post" className="flex gap-2 col-span-2 sm:col-span-1 justify-end">
+      <div className="flex flex-col gap-1 px-1 min-w-0 flex-1">
+        <span className="text-label text-muted line-clamp-1">
+          {[p.brand, p.subcategory?.name, scope === "admin" && p.seller?.name].filter(Boolean).join(", ")}
+        </span>
+        {/* The name's link covers the whole card. */}
+        <Link
+          to={`${base}/${p._id}`}
+          className="font-semibold leading-snug text-ink no-underline line-clamp-2 first-letter:uppercase after:absolute after:inset-0 after:rounded-card after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-primary"
+        >
+          {p.name}
+        </Link>
+        {/* Like the shop's cards: one price, "from" when the variants differ; the range is in the editor. */}
+        <span className="flex items-baseline gap-1.5 pt-1">
+          {p.priceRange?.min !== p.priceRange?.max && <span className="text-caption text-muted">from</span>}
+          <span className="price-tag text-title">{formatINR(p.priceRange?.min)}</span>
+        </span>
+      </div>
+      <fetcher.Form method="post" className="relative z-10 flex items-center gap-2 px-1 pb-1 pt-3 border-t-2 border-dashed border-line">
         <input type="hidden" name="id" value={p._id} />
         {p.status === "active" ? (
           <>
@@ -128,7 +145,7 @@ const ProductRow = ({ product: p, index, scope }) => {
         <button
           name="intent"
           value="delete"
-          className="icon-btn size-9"
+          className="icon-btn size-9 ml-auto"
           aria-label={`Delete ${p.name}`}
           onClick={guard({ title: `Delete ${p.name}?`, body: "This also deletes its variants, reviews and photos." })}
         >
