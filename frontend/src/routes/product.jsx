@@ -109,13 +109,18 @@ export const Component = () => {
   const busy = cart.state !== "idle";
 
   return (
-    <article className="wrap pt-8 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-10 lg:gap-14 items-start">
-      <nav aria-label="Breadcrumb" className="lg:col-span-2 text-label font-bold flex flex-wrap gap-2 text-muted">
+    <article className="wrap pt-8 flex flex-col gap-10">
+      <nav aria-label="Breadcrumb" className="text-label font-bold flex flex-wrap gap-2 text-muted">
         <Link className="link" to={`/products?category=${product.category._id}`}>{product.category.name}</Link>
         <span aria-hidden="true">/</span>
         <Link className="link" to={`/products?category=${product.category._id}&subcategory=${product.subcategory._id}`}>{product.subcategory.name}</Link>
       </nav>
 
+      {/*
+        The photo and the details share their own grid, so the sticky photo stays beside the details
+        and stops where they end, before the reviews.
+      */}
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-10 lg:gap-14 items-start">
       {/* Pictures */}
       <div className="lg:sticky lg:top-24">
         <div className="diecut rounded-photo overflow-hidden bg-slot aspect-square">
@@ -279,6 +284,7 @@ export const Component = () => {
           </section>
         )}
       </div>
+      </div>
 
       <Reviews productId={product._id} reviews={reviews} myReview={myReview} />
     </article>
@@ -295,7 +301,7 @@ const Reviews = ({ productId, reviews, myReview }) => {
   const [params, setParams] = useSearchParams();
   const sort = params.get("reviews") ?? "newest";
   return (
-    <section id="reviews" className="lg:col-span-2 band band--paper rounded-card px-5 md:px-10 scroll-mt-24 mt-6">
+    <section id="reviews" className="band band--paper rounded-card px-5 md:px-10 scroll-mt-24">
       <div className="flex flex-wrap items-end justify-between gap-4 pb-8">
         <h2 className="text-section md:text-display">Reviews.</h2>
         <div className="flex gap-2" role="group" aria-label="Sort reviews">
