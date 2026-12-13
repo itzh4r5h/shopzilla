@@ -13,8 +13,7 @@ import { useConfirm } from "../../hooks/useConfirm";
 import { PageHeader } from "../../ui/PageHeader";
 import { Field } from "../../ui/Field";
 import { PasswordField } from "../../ui/PasswordField";
-import { Dialog } from "../../ui/Dialog";
-import { AddressFields } from "../../ui/AddressFields";
+import { AddressDialog } from "../../ui/AddressDialog";
 import { addressFrom } from "../../lib/forms";
 import { Avatar } from "../../ui/layout/ProfileMenu";
 import { SkeletonBlock } from "../../ui/Skeleton";
@@ -215,11 +214,6 @@ const PasswordCard = ({ hasPassword }) => {
 
 const Addresses = ({ list }) => {
   const [editing, setEditing] = useState(null); // null · "new" · address
-  const save = useFetcher();
-  useActionToast(save);
-  useEffect(() => {
-    if (save.state === "idle" && save.data?.ok) setEditing(null);
-  }, [save.state, save.data]);
 
   return (
     <section id="addresses" className="band band--primary rounded-card px-5 md:px-8 scroll-mt-24">
@@ -246,15 +240,7 @@ const Addresses = ({ list }) => {
       )}
       {list.length >= 5 && <p className="text-label font-bold pt-4">You can save a maximum of 5 addresses.</p>}
 
-      <Dialog open={Boolean(editing)} onClose={() => setEditing(null)} title={editing === "new" ? "New address" : "Edit address"} wide>
-        {editing && (
-          <save.Form method="post" className="flex flex-col gap-5">
-            {editing !== "new" && <input type="hidden" name="id" value={editing._id} />}
-            <AddressFields value={editing === "new" ? {} : editing} />
-            <button name="intent" value="address-save" className="btn btn--primary w-fit" aria-busy={save.state !== "idle"}>Save address</button>
-          </save.Form>
-        )}
-      </Dialog>
+      <AddressDialog editing={editing} onClose={() => setEditing(null)} />
     </section>
   );
 };

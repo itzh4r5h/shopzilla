@@ -208,6 +208,34 @@
     box-shadow: var(--chip-selected-shadow);
   }
 
+  /* ---------- Choice card (one of a few options shown in full, e.g. a delivery address) ---------- */
+  .choice {
+    display: flex;
+    flex-direction: column;
+    gap: var(--primitive-space-1);
+    padding: var(--primitive-space-4);
+    border-radius: var(--sz-radius-inner);
+    background: var(--sz-color-surface);
+    box-shadow: var(--chip-ring);
+    cursor: pointer;
+  }
+  .choice:hover { background: var(--sz-color-primary-soft); }
+  .choice:has(> * > input:checked) {
+    background: var(--chip-selected-bg);
+    color: var(--chip-selected-fg);
+    box-shadow: var(--chip-selected-shadow);
+  }
+  .choice input { accent-color: currentColor; }
+  /* A small round action that sits on a card's corner, e.g. edit on an address. */
+  .icon-btn.edit-badge {
+    width: 2.25rem;
+    height: 2.25rem;
+    background: var(--sz-color-surface);
+    color: var(--sz-color-fg);
+    box-shadow: var(--sz-shadow-selected);
+  }
+  .icon-btn.edit-badge:hover { background: var(--sz-color-primary-soft); }
+
   /* ---------- Swatch (an option value picked by its photo, e.g. a colour) ---------- */
   .swatch {
     position: relative;
@@ -680,6 +708,7 @@
   .lift:focus-visible,
   .icon-btn:focus-visible,
   .icon-btn:has(> input:focus-visible),
+  .choice:has(> * > input:focus-visible),
   .tab:focus-visible,
   .select__trigger:focus-visible,
   .link:focus-visible {

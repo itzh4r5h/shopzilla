@@ -1,19 +1,21 @@
 import { useEffect, useState } from "react";
 import { Link, redirect, useFetcher, useLoaderData } from "react-router";
 import { toast } from "react-toastify";
-import { CreditCard, MapPin, ShoppingCart, Truck } from "lucide-react";
+import { Clock, CreditCard, MapPin, PencilLine, Plus, ShoppingBag, ShoppingCart, Truck } from "lucide-react";
 import { getCart } from "../../api/cart";
 import { getProduct } from "../../api/catalog";
-import { listAddresses } from "../../api/addresses";
+import { addAddress, listAddresses, updateAddress } from "../../api/addresses";
 import { cancelPayment, placeOrder, verifyPayment } from "../../api/orders";
 import { attempt, load, readBody, unknownIntent } from "../../lib/actions";
 import { formatINR, optionText } from "../../lib/format";
+import { addressFrom } from "../../lib/forms";
 import { useActionToast } from "../../hooks/useActionToast";
 import { useUser } from "../../router/useUser";
 import { Icon } from "../../ui/Icon";
 import { PageHeader } from "../../ui/PageHeader";
 import { EmptyState } from "../../ui/EmptyState";
 import { PictureSlot } from "../../ui/PictureSlot";
+import { AddressDialog } from "../../ui/AddressDialog";
 
 /**
  * Checkout (api-guide §7): the whole cart, or one item with `?buy=<variant>`.
@@ -58,6 +60,10 @@ export const action = async ({ request }) => {
       const first = result.data?.orders?.[0];
       return redirect(first ? `/orders/${first}?paid=1` : "/orders?paid=1");
     }
+    case "address-save": {
+      const fields = addressFrom(body);
+      return attempt(request, () => (body.id ? updateAddress(body.id, fields) : addAddress(fields)));
+    }
     case "cancel": {
       const result = await attempt(request, () => cancelPayment(body.razorpayOrderId));
       // "already paid" means it went through: treat it as success.
@@ -77,6 +83,11 @@ export const Component = () => {
   useActionToast(place, { quietSuccess: true });
   useActionToast(pay);
   const [addressId, setAddressId] = useState(addresses.find((a) => a.isDefault)?._id ?? addresses[0]?._id);
+  const [editing, setEditing] = useState(null); // null · "new" · address
+  // A first address added here becomes the one to deliver to.
+  useEffect(() => {
+    if (!addresses.some((a) => a._id === addressId)) setAddressId(addresses.find((a) => a.isDefault)?._id ?? addresses[0]?._id);
+  }, [addresses, addressId]);
 
   // Once the order exists, hand over to Razorpay Checkout.
   useEffect(() => {
@@ -103,6 +114,7 @@ export const Component = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [place.state, place.data]);
 
+  const chosen = addresses.find((a) => a._id === addressId);
   const counted = lines.filter((l) => l.available);
   const subtotal = counted.reduce((s, l) => s + l.lineTotal, 0);
 
@@ -117,58 +129,81 @@ export const Component = () => {
   return (
     <div className="wrap pt-10">
       <PageHeader title="Place your order." back={buy ? -1 : "/cart"} backLabel={buy ? "Back" : "Back to cart"} />
-      <div className="grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-10 items-start">
-        <section className="flex flex-col gap-5" aria-labelledby="ship-to">
-          <h2 id="ship-to" className="h-heading flex items-center gap-2">
-            <Icon as={MapPin} size={24} />
-            Delivery address
-          </h2>
-          {addresses.length ? (
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] gap-10 items-start">
+        <div className="flex flex-col gap-8 min-w-0">
+          <section className="card p-6 md:p-8 flex flex-col gap-5" aria-labelledby="ship-to">
+            <h2 id="ship-to" className="h-heading flex items-center gap-3">
+              <Icon as={MapPin} size={24} />
+              Delivery address.
+            </h2>
             <fieldset className="grid sm:grid-cols-2 gap-4">
               <legend className="sr-only">Delivery address</legend>
               {addresses.map((a) => (
-                <label key={a._id} className={`card cursor-pointer flex flex-col gap-1 ${addressId === a._id ? "card--highlight" : ""}`}>
-                  <span className="flex items-center gap-2 font-bold">
-                    <input type="radio" name="address" value={a._id} checked={addressId === a._id} onChange={() => setAddressId(a._id)} className="size-5 accent-[var(--sz-color-inverse)]" />
-                    {a.city}
-                    {a.isDefault && <span className="tag tag--neutral ml-auto">Default</span>}
-                  </span>
-                  <span>{a.address}, {a.state} {a.pinCode}</span>
-                  <span className="text-label">Phone {a.mobileNumber}</span>
-                </label>
+                <div key={a._id} className="relative">
+                  <label className="choice h-full">
+                    <span className="flex items-center gap-2 font-bold">
+                      <input type="radio" name="address" value={a._id} checked={addressId === a._id} onChange={() => setAddressId(a._id)} className="size-5" />
+                      {a.city}
+                      {a.isDefault && <span className="tag tag--neutral ml-auto mr-4">Default</span>}
+                    </span>
+                    <span>{a.address}, {a.state} {a.pinCode}</span>
+                    <span className="text-label">Phone {a.mobileNumber}</span>
+                  </label>
+                  <button type="button" className="icon-btn edit-badge absolute -top-3 -right-3" aria-label={`Edit the ${a.city} address`} onClick={() => setEditing(a)}>
+                    <Icon as={PencilLine} size={16} />
+                  </button>
+                </div>
               ))}
+              {addresses.length < 5 && (
+                <button type="button" className="add-row rounded-inner sm:min-h-32" onClick={() => setEditing("new")}>
+                  <Icon as={Plus} size={18} />
+                  Add an address
+                </button>
+              )}
             </fieldset>
-          ) : (
-            <p className="card card--flat">You have no saved addresses.</p>
-          )}
-          <Link to="/profile#addresses" className="link w-fit">{addresses.length ? "Add or edit addresses" : "Add an address"}</Link>
+            <AddressDialog editing={editing} onClose={() => setEditing(null)} />
+          </section>
 
-          <h2 className="h-heading pt-6">Items.</h2>
-          <ul className="flex flex-col gap-4">
-            {lines.map((l, i) => (
-              <li key={l.variant} className={`flex items-center gap-4 ${l.available ? "" : "opacity-50"}`}>
-                <span className="card__photo size-16 shrink-0"><PictureSlot src={l.image} tint={i} iconSize={24} /></span>
-                <span className="flex-1 min-w-0">
-                  <span className="block font-bold line-clamp-1 first-letter:uppercase">{l.name}</span>
-                  <span className="block text-label text-muted">
-                    {[optionText(l.optionValues), `qty ${l.quantity}`].filter(Boolean).join(", ")}
-                    {!l.available && `, skipped: ${l.message}`}
+          <section className="card p-6 md:p-8 flex flex-col gap-2" aria-labelledby="items-title">
+            <h2 id="items-title" className="h-heading flex items-center gap-3">
+              <Icon as={ShoppingBag} size={24} />
+              Items.
+            </h2>
+            <ul className="flex flex-col">
+              {lines.map((l, i) => (
+                <li key={l.variant} className={`flex items-center gap-4 py-4 border-t-2 border-dashed border-line first:border-t-0 last:pb-0 ${l.available ? "" : "opacity-50"}`}>
+                  <span className="card__photo size-16 shrink-0"><PictureSlot src={l.image} tint={i} iconSize={24} /></span>
+                  <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                    <span className="font-bold line-clamp-2 first-letter:uppercase">{l.name}</span>
+                    <span className="text-label text-muted">{[optionText(l.optionValues), `qty ${l.quantity}`].filter(Boolean).join(", ")}</span>
+                    {!l.available && <span className="tag tag--danger w-fit mt-1">Skipped: {l.message}</span>}
                   </span>
-                </span>
-                <span className="figure">{formatINR(l.lineTotal)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+                  <span className="figure font-bold">{formatINR(l.lineTotal)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
 
-        <aside className="card card--highlight p-6 md:p-8 flex flex-col gap-5 lg:sticky lg:top-24" aria-label="Payment">
+        <aside className="card card--highlight p-6 md:p-8 flex flex-col gap-5 lg:sticky lg:top-24" aria-labelledby="pay-title">
+          <h2 id="pay-title" className="h-heading">Summary.</h2>
+          {chosen && (
+            <div className="flex items-start gap-3 rounded-inner bg-surface text-ink p-4">
+              <Icon as={Truck} size={20} className="mt-0.5 shrink-0" />
+              <p className="min-w-0">
+                <span className="block font-bold">Delivering to {chosen.city}</span>
+                <span className="block text-label text-muted line-clamp-2">{chosen.address}, {chosen.state} {chosen.pinCode}</span>
+              </p>
+            </div>
+          )}
+          <dl className="flex flex-col gap-2 font-semibold">
+            <Row label={`Items (${counted.reduce((n, l) => n + l.quantity, 0)})`} value={formatINR(subtotal)} />
+            <Row label="Delivery for each shop" value="₹79, free over ₹500" />
+          </dl>
+          <hr className="border-0 border-t-2 border-dashed border-ink/30" />
           <p className="flex items-end justify-between gap-4">
-            <span className="font-bold">Items</span>
+            <span className="font-bold">Subtotal</span>
             <span className="font-display text-display leading-none">{formatINR(subtotal)}</span>
-          </p>
-          <p className="flex items-start gap-2 text-label font-semibold">
-            <Icon as={Truck} size={16} className="mt-0.5" />
-            Delivery is free for each shop when its items cost more than ₹500. If not, delivery costs ₹79. We keep the items for you for 30 minutes while you pay.
           </p>
           <place.Form method="post">
             <input type="hidden" name="addressId" value={addressId ?? ""} />
@@ -189,8 +224,19 @@ export const Component = () => {
               Pay {formatINR(subtotal)}
             </button>
           </place.Form>
+          <p className="flex items-start gap-2 text-label font-semibold">
+            <Icon as={Clock} size={16} className="mt-0.5 shrink-0" />
+            We keep the items for you for 30 minutes while you pay.
+          </p>
         </aside>
       </div>
     </div>
   );
 };
+
+const Row = ({ label, value }) => (
+  <div className="flex justify-between gap-4">
+    <dt>{label}</dt>
+    <dd className="text-right">{value}</dd>
+  </div>
+);
