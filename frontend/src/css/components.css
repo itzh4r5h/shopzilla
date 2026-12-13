@@ -508,6 +508,31 @@
     outline-offset: var(--primitive-border-rule);
   }
 
+  /* ---------- Add row (append to an editable list) ---------- */
+  .add-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--primitive-space-2);
+    min-height: var(--input-height);
+    padding: var(--primitive-space-3) var(--primitive-space-4);
+    border: var(--primitive-border-rule) dashed var(--sz-color-line);
+    border-radius: var(--sz-radius-card);
+    background: transparent;
+    color: var(--sz-color-fg);
+    font-weight: var(--primitive-font-weight-bold);
+    cursor: pointer;
+    scroll-margin-bottom: 7rem; /* clear of the sticky save bar */
+    transition: background-color var(--sz-motion-micro) var(--sz-motion-ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .add-row:hover { background: var(--sz-color-highlight-soft); }
+  }
+  .add-row:focus-visible {
+    outline: 3px solid var(--sz-color-focus);
+    outline-offset: var(--primitive-border-rule);
+  }
+
   /* ---------- Tabs (area sub-nav) ---------- */
   .tab {
     display: inline-flex;
@@ -574,7 +599,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .btn, .lift, .icon-btn, .icon-tile { transition: none; }
+    .btn, .lift, .icon-btn, .icon-tile, .add-row { transition: none; }
     .select__list, .select__list[data-up], .select[data-open] .select__list { transform: none; transition-property: opacity, visibility; }
     .select__trigger:active { transform: none; }
     .skeleton, .nav-progress { animation: none; }
