@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, redirect, useFetcher, useLoaderData, useSearchParams } from "react-router";
-import { Archive, Check, Eye, FileClock, ImagePlus, PencilLine, Plus, Save, Trash2, Upload, X } from "lucide-react";
+import { Archive, Check, Crop, Eye, FileClock, ImagePlus, LoaderCircle, PencilLine, Plus, Save, Trash2, Upload, X } from "lucide-react";
 import { getCategory } from "../../api/catalog";
 import { attempt, load, readBody, unknownIntent } from "../../lib/actions";
 import { formatINR, optionText, statusTag, sentence } from "../../lib/format";
@@ -17,6 +17,7 @@ import { isVariantSpec, OPTIONS_NOTE, productBodyFrom, specsFrom } from "../../l
 import { apiFor, scopeOf } from "./scope";
 import { Select } from "../../ui/Select";
 import { COLOUR_NAMES, detectColour } from "../../lib/colour";
+import { PhotoCropDialog } from "../../ui/PhotoCropDialog";
 
 export const loader = async ({ params, request }) => {
   const { product: raw, variants } = (await load(request, apiFor(request).get(params.id))).data;
@@ -297,8 +298,12 @@ const Images = ({ product, definition }) => {
   const count = product.media.reduce((s, g) => s + g.images.length, 0);
   const groups = [{ optionValue: null, label: "General" }, ...(photoOption?.values ?? []).map((v) => ({ optionValue: v, label: v }))];
 
-  const [pending, setPending] = useState([]); // [{ key, file, url, name, hex }]
+  const [pending, setPending] = useState([]); // [{ key, original, file, url, name, hex, named }]
   const [reading, setReading] = useState(false);
+  // Photos still to fit in the square frame, one at a time; `total` counts this round for "2 of 3".
+  const [queue, setQueue] = useState({ keys: [], total: 0 });
+  const fitting = pending.find((p) => p.key === queue.keys[0]) ?? null;
+  const uploading = upload.state !== "idle";
   const room = Math.max(0, 10 - count - pending.length);
   const names = [...new Set([...(photoOption?.values ?? []), ...COLOUR_NAMES.map((c) => c.name)])];
 
@@ -310,11 +315,26 @@ const Images = ({ product, definition }) => {
     const read = await Promise.all(
       files.map(async (file) => {
         const colour = photoName ? await detectColour(file).catch(() => null) : null;
-        return { key: crypto.randomUUID(), file, url: URL.createObjectURL(file), name: colour?.name ?? "", hex: colour?.hex ?? null };
+        return { key: crypto.randomUUID(), original: file, file, url: URL.createObjectURL(file), name: colour?.name ?? "", hex: colour?.hex ?? null, named: false };
       })
     );
     setPending((list) => [...list, ...read]);
     setReading(false);
+    setQueue({ keys: read.map((r) => r.key), total: read.length });
+  };
+  const next = () => setQueue((q) => ({ ...q, keys: q.keys.slice(1) }));
+  const fitted = async (file) => {
+    const key = fitting.key;
+    next();
+    // The colour is read again from the part that was kept, unless the seller named it.
+    const colour = photoName && !fitting.named ? await detectColour(file).catch(() => null) : null;
+    setPending((list) =>
+      list.map((p) => {
+        if (p.key !== key) return p;
+        URL.revokeObjectURL(p.url);
+        return { ...p, file, url: URL.createObjectURL(file), ...(colour ? { name: colour.name, hex: colour.hex } : {}) };
+      })
+    );
   };
   const drop = (key) =>
     setPending((list) => {
@@ -334,6 +354,7 @@ const Images = ({ product, definition }) => {
   };
   useEffect(() => {
     if (upload.state !== "idle" || !upload.data?.ok) return;
+    setQueue({ keys: [], total: 0 });
     setPending((list) => {
       for (const p of list) URL.revokeObjectURL(p.url);
       return [];
@@ -393,12 +414,12 @@ const Images = ({ product, definition }) => {
           accept="image/png,image/jpeg,image/webp"
           disabled={room === 0 || reading}
           onChange={choose}
-          hint={room === 0 ? "A product can have a maximum of 10 photos." : "PNG, JPEG or WebP. The maximum size is 1 MB for each photo."}
+          hint={room === 0 ? "A product can have a maximum of 10 photos." : "PNG, JPEG or WebP. You fit each photo in the frame next. A photo that you do not fit can be at most 1 MB."}
           className="[&_input]:pt-2"
         />
         {reading && <p className="text-label" role="status">Reading the colours…</p>}
         {pending.length > 0 && (
-          <ul className="flex flex-col gap-2" aria-label="Photos to add">
+          <ul className={`flex flex-col gap-2 ${uploading ? "opacity-60" : ""}`} aria-label="Photos to add" aria-busy={uploading}>
             {pending.map((p) => (
               <li key={p.key} className="card card--flat p-2 grid grid-cols-[3.5rem_minmax(0,1fr)_auto] gap-3 items-center">
                 <img src={p.url} alt="" className="size-14 rounded-inner object-cover bg-surface" />
@@ -410,22 +431,39 @@ const Images = ({ product, definition }) => {
                       label={photoName}
                       value={p.name}
                       options={[{ value: "", label: "General (every colour)" }, ...names]}
-                      onChange={(name) => setPending((list) => list.map((x) => (x.key === p.key ? { ...x, name } : x)))}
+                      onChange={(name) => setPending((list) => list.map((x) => (x.key === p.key ? { ...x, name, named: true } : x)))}
                       className="flex-1 min-w-0"
                     />
                   </div>
                 ) : (
                   <span className="text-label truncate">{p.file.name}</span>
                 )}
-                <button type="button" className="icon-btn size-9" aria-label={`Remove ${p.file.name}`} onClick={() => drop(p.key)}><Icon as={X} size={16} /></button>
+                <span className="flex gap-1">
+                  <button type="button" className="icon-btn size-9" aria-label={`Fit ${p.original.name} in the frame again`} disabled={uploading} onClick={() => setQueue({ keys: [p.key], total: 1 })}><Icon as={Crop} size={16} /></button>
+                  <button type="button" className="icon-btn size-9" aria-label={`Remove ${p.file.name}`} disabled={uploading} onClick={() => drop(p.key)}><Icon as={X} size={16} /></button>
+                </span>
               </li>
             ))}
           </ul>
         )}
-        <button type="button" className="btn btn--dark w-fit" disabled={!pending.length || reading} aria-busy={upload.state !== "idle"} onClick={send}>
-          <Icon as={ImagePlus} size={18} />
-          {pending.length > 1 ? `Add ${pending.length} photos` : "Add photo"}
+        <button type="button" className="btn btn--dark w-fit" disabled={!pending.length || reading} aria-busy={uploading} onClick={uploading ? undefined : send}>
+          <Icon as={uploading ? LoaderCircle : ImagePlus} size={18} className={uploading ? "motion-safe:animate-spin" : ""} />
+          {uploading
+            ? `Uploading ${pending.length > 1 ? `${pending.length} photos` : "the photo"}…`
+            : pending.length > 1 ? `Add ${pending.length} photos` : "Add photo"}
         </button>
+        {uploading && <p role="status" className="text-label">Uploading. Keep this page open until the photos show on the left.</p>}
+        <PhotoCropDialog
+          file={fitting?.original ?? null}
+          shape="square"
+          out={1200}
+          title={queue.total > 1 ? `Fit photo ${queue.total - queue.keys.length + 1} of ${queue.total}` : "Fit the photo"}
+          hint="Drag the photo to choose what shows in the square. Zoom in to show less of it."
+          saveLabel="Done"
+          skip={{ label: "Keep as it is", onClick: next }}
+          onCancel={() => setQueue({ keys: [], total: 0 })}
+          onSave={fitted}
+        />
       </div>
     </section>
   );

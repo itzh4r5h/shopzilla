@@ -247,6 +247,8 @@
       0 0 0 100vmax color-mix(in oklab, var(--sz-color-inverse) 55%, transparent);
     pointer-events: none;
   }
+  /* A square frame is the whole stage: only the edge ring shows. */
+  .crop-stage__mask--square { border-radius: var(--sz-radius-inner); }
   .crop-stage:focus-visible {
     outline: 3px solid var(--sz-color-focus);
     outline-offset: var(--primitive-border-rule);

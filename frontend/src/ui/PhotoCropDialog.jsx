@@ -3,17 +3,51 @@ import { LoaderCircle, Minus, Plus } from "lucide-react";
 import { Dialog } from "./Dialog";
 import { Icon } from "./Icon";
 
-const OUT = 512; // the saved photo is OUT x OUT pixels
+const MAX_BYTES = 1024 * 1024; // the API takes photos of at most 1 MB
 const MAX_ZOOM = 4;
 const STEP = 12; // px moved by one arrow key press
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
+/** Draws the canvas as `type`, or as a JPEG when the browser cannot write that type or the file is too big. */
+const encode = (canvas, type) =>
+  new Promise((resolve) => {
+    canvas.toBlob(
+      (blob) => {
+        if (blob && blob.type === type && blob.size <= MAX_BYTES) return resolve(blob);
+        // A JPEG has no transparency: fill behind see-through parts with the page's surface colour.
+        const flat = document.createElement("canvas");
+        flat.width = canvas.width;
+        flat.height = canvas.height;
+        const ctx = flat.getContext("2d");
+        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--sz-color-surface").trim() || "white";
+        ctx.fillRect(0, 0, flat.width, flat.height);
+        ctx.drawImage(canvas, 0, 0);
+        flat.toBlob(resolve, "image/jpeg", 0.88);
+      },
+      type,
+      0.9
+    );
+  });
+
 /**
- * Lets the user pick which part of a photo shows in the round frame, then hands back
- * a square JPEG File. While `uploading` is true the dialog says so and cannot be closed.
+ * Lets the user pick which part of a photo shows in the frame (a circle for a profile photo,
+ * a square for a product photo), then hands back a square File of `out` pixels.
+ * While `uploading` is true the dialog says so and cannot be closed.
+ * `skip` adds a button that keeps the photo as it is.
  */
-export const PhotoCropDialog = ({ file, uploading, onCancel, onSave }) => {
+export const PhotoCropDialog = ({
+  file,
+  shape = "circle",
+  out = 512,
+  title = "Fit your photo",
+  hint = "Drag the photo to choose what shows in the circle. Zoom in to show less of it.",
+  saveLabel = "Save photo",
+  uploading = false,
+  skip,
+  onCancel,
+  onSave,
+}) => {
   const [src, setSrc] = useState(null);
   const stage = useRef(null);
   const img = useRef(null);
@@ -98,36 +132,31 @@ export const PhotoCropDialog = ({ file, uploading, onCancel, onSave }) => {
     }
   };
 
-  const save = () => {
+  const save = async () => {
     if (uploading) return;
     const scale = baseScale() * view.zoom;
     const side = size() / scale;
+    // Never make the photo bigger than the part of the original that was chosen.
+    const px = Math.round(Math.min(out, side));
     const canvas = document.createElement("canvas");
-    canvas.width = OUT;
-    canvas.height = OUT;
+    canvas.width = px;
+    canvas.height = px;
     const ctx = canvas.getContext("2d");
-    // A JPEG has no transparency: fill behind a see-through PNG with the page's surface colour.
-    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--sz-color-surface").trim() || "white";
-    ctx.fillRect(0, 0, OUT, OUT);
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(img.current, -view.x / scale, -view.y / scale, side, side, 0, 0, OUT, OUT);
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) return;
-        const name = `${file.name.replace(/\.[^.]+$/, "") || "photo"}.jpg`;
-        onSave(new File([blob], name, { type: "image/jpeg" }));
-      },
-      "image/jpeg",
-      0.9
-    );
+    ctx.drawImage(img.current, -view.x / scale, -view.y / scale, side, side, 0, 0, px, px);
+    // A photo that may be see-through stays so as WebP; a JPEG stays a JPEG.
+    const blob = await encode(canvas, file.type === "image/jpeg" ? "image/jpeg" : "image/webp");
+    if (!blob) return;
+    const ext = { "image/webp": "webp", "image/png": "png" }[blob.type] ?? "jpg";
+    onSave(new File([blob], `${file.name.replace(/\.[^.]+$/, "") || "photo"}.${ext}`, { type: blob.type }));
   };
 
   const scale = view && img.current ? baseScale() * view.zoom : 1;
 
   return (
-    <Dialog open={Boolean(file)} onClose={uploading ? () => {} : onCancel} title="Fit your photo">
+    <Dialog open={Boolean(file)} onClose={uploading ? () => {} : onCancel} title={title}>
       <div className="flex flex-col items-center gap-5">
-        <p className="text-label text-muted self-start">Drag the photo to choose what shows in the circle. Zoom in to show less of it.</p>
+        <p className="text-label text-muted self-start">{hint}</p>
 
         <div
           ref={stage}
@@ -152,7 +181,7 @@ export const PhotoCropDialog = ({ file, uploading, onCancel, onSave }) => {
               style={view ? { transform: `translate(${view.x}px, ${view.y}px) scale(${scale})` } : { visibility: "hidden" }}
             />
           )}
-          <span className="crop-stage__mask" aria-hidden="true" />
+          <span className={`crop-stage__mask ${shape === "square" ? "crop-stage__mask--square" : ""}`} aria-hidden="true" />
           {uploading && (
             <span role="status" className="absolute inset-0 grid place-items-center bg-inverse/70 text-on-inverse">
               <span className="flex flex-col items-center gap-2 font-bold">
@@ -184,9 +213,13 @@ export const PhotoCropDialog = ({ file, uploading, onCancel, onSave }) => {
         </div>
 
         <div className="flex flex-wrap justify-end gap-3 w-full">
-          <button type="button" className="btn btn--ghost" onClick={onCancel} disabled={uploading}>Cancel</button>
+          {skip ? (
+            <button type="button" className="btn btn--ghost" onClick={skip.onClick}>{skip.label}</button>
+          ) : (
+            <button type="button" className="btn btn--ghost" onClick={onCancel} disabled={uploading}>Cancel</button>
+          )}
           <button type="button" className="btn btn--primary" onClick={save} disabled={!view} aria-busy={uploading}>
-            {uploading ? "Uploading…" : "Save photo"}
+            {uploading ? "Uploading…" : saveLabel}
           </button>
         </div>
       </div>
