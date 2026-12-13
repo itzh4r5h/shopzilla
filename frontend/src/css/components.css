@@ -178,6 +178,36 @@
     box-shadow: var(--chip-selected-shadow);
   }
 
+  /* ---------- Filter rail (the sticky filter column; a thin scrollbar when it scrolls on its own) ---------- */
+  .filter-rail {
+    scrollbar-width: thin;
+    scrollbar-color: var(--sz-color-line) transparent;
+    scrollbar-gutter: stable;
+  }
+
+  /* ---------- Pick row (one choice in a vertical list, e.g. a category in the filters) ---------- */
+  .pick {
+    display: flex;
+    align-items: center;
+    gap: var(--primitive-space-2);
+    width: 100%;
+    min-height: 2.5rem;
+    padding: var(--primitive-space-1) var(--primitive-space-3);
+    border: 0;
+    border-radius: var(--sz-radius-pill);
+    background: transparent;
+    color: inherit;
+    font-weight: var(--primitive-font-weight-semibold);
+    text-align: left;
+    cursor: pointer;
+  }
+  .pick:hover { background: var(--sz-color-primary-soft); }
+  .pick[aria-pressed="true"] {
+    background: var(--chip-selected-bg);
+    color: var(--chip-selected-fg);
+    box-shadow: var(--chip-selected-shadow);
+  }
+
   /* ---------- Swatch (an option value picked by its photo, e.g. a colour) ---------- */
   .swatch {
     position: relative;

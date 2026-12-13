@@ -1,7 +1,7 @@
 import { Suspense, useState } from "react";
 import { Await, Form, Link, useLoaderData, useNavigation, useSearchParams, useSubmit } from "react-router";
 import Drawer from "@mui/material/Drawer";
-import { SearchX, SlidersHorizontal, Star, X } from "lucide-react";
+import { ArrowLeft, SearchX, SlidersHorizontal, Star, X } from "lucide-react";
 import { getProductFilters, listCategories, listProducts } from "../api/catalog";
 import { load, stream } from "../lib/actions";
 import { formatINR } from "../lib/format";
@@ -46,7 +46,15 @@ export const Component = () => {
     <div className="wrap pt-10">
       <header className="flex flex-wrap items-end justify-between gap-4 pb-6">
         <div className="flex flex-col gap-2 min-w-0">
-          <h1 className="text-section md:text-display">{q ? `“${q}”` : "All products."}</h1>
+          <h1 className="text-section md:text-display">
+            {q ? (
+              `“${q}”`
+            ) : (
+              <Suspense fallback="All products.">
+                <Await resolve={categories} errorElement="All products.">{(list) => titleFor(list, params)}</Await>
+              </Suspense>
+            )}
+          </h1>
           <p className="text-label font-bold text-muted" aria-live="polite">
             {result.pagination?.total} {result.pagination?.total === 1 ? "product" : "products"}
           </p>
@@ -60,14 +68,13 @@ export const Component = () => {
         </div>
       </header>
 
-      <Suspense fallback={null}>
-        <Await resolve={categories}>{(list) => <CategoryChips categories={list} />}</Await>
-      </Suspense>
-
-      <div className="grid lg:grid-cols-[16rem_minmax(0,1fr)] gap-10 pt-8">
-        {/* Stays in view while the products scroll; a long filter list scrolls inside itself. */}
+      <div className="grid lg:grid-cols-[16rem_minmax(0,1fr)] gap-10 pt-2">
+        {/*
+          Stays in view while the products scroll, so a filter is always one click away.
+          Taller than the screen, it scrolls on its own; its padding keeps focus rings inside.
+        */}
         <aside
-          className="hidden lg:block sticky top-24 self-start max-h-[calc(100dvh-7.5rem)] overflow-y-auto overscroll-contain p-1 -m-1"
+          className="filter-rail hidden lg:block sticky top-24 self-start max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain p-2 -m-2 pb-6"
           aria-label="Filters"
         >
           {panel}
@@ -127,51 +134,72 @@ const SortSelect = () => {
   return <Select label="Sort by" value={params.get("sort") ?? "newest"} options={SORTS} onChange={(sort) => set({ sort })} />;
 };
 
-const CategoryChips = ({ categories }) => {
+/** "Footwear." or "Women's Heels & Wedges.": the page's title from the chosen category. */
+const titleFor = (categories, params) => {
+  const top = categories.find((c) => c._id === params.get("category"));
+  const sub = top?.subcategories?.find((x) => x._id === params.get("subcategory"));
+  return `${(sub ?? top)?.name ?? "All products"}.`;
+};
+
+/**
+ * The category list. With none chosen it lists every category; with one chosen it shows that
+ * category and its subcategories, and a way back to all of them, so the list stays short.
+ */
+const Categories = ({ categories }) => {
   const [params] = useSearchParams();
   const set = useParamSetter();
   const current = params.get("category");
   const top = categories.find((c) => c._id === current);
+  const subId = params.get("subcategory");
+  const [all, setAll] = useState(false);
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex gap-2 overflow-x-auto p-1 pb-2 -m-1 -mb-2" role="group" aria-label="Category">
-        <button type="button" className="chip" aria-pressed={!current} onClick={() => set({ category: null, subcategory: null })}>
-          All
-        </button>
-        {categories.map((c) => (
-          <button
-            key={c._id}
-            type="button"
-            className="chip"
-            aria-pressed={current === c._id}
-            onClick={() => set({ category: c._id, subcategory: null })}
-          >
-            <CategoryIcon name={c.icon} size={16} />
-            {c.name}
+    <nav aria-label="Categories" className="flex flex-col gap-1">
+      <h2 className="font-display text-title pb-2">Category</h2>
+      {top ? (
+        <>
+          <button type="button" className="pick text-label" onClick={() => set({ category: null, subcategory: null })}>
+            <Icon as={ArrowLeft} size={16} />
+            All categories
           </button>
-        ))}
-      </div>
-      {top?.subcategories?.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto p-1 pb-2 -m-1 -mb-2" role="group" aria-label={`${top.name} subcategories`}>
-          {top.subcategories.map((s) => (
-            <button
-              key={s._id}
-              type="button"
-              className="chip"
-              aria-pressed={params.get("subcategory") === s._id}
-              onClick={() => set({ subcategory: params.get("subcategory") === s._id ? null : s._id })}
-            >
-              {s.name}
-            </button>
+          <button type="button" className="pick" aria-pressed={!subId} onClick={() => set({ subcategory: null })}>
+            <CategoryIcon name={top.icon} size={18} />
+            {top.name}
+          </button>
+          <ul className="flex flex-col gap-1 pl-4 ml-4 border-l-2 border-dashed border-line">
+            {top.subcategories.map((s) => (
+              <li key={s._id}>
+                <button type="button" className="pick text-label" aria-pressed={subId === s._id} onClick={() => set({ subcategory: subId === s._id ? null : s._id })}>
+                  {s.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {(all ? categories : categories.slice(0, SHORT)).map((c) => (
+            <li key={c._id}>
+              <button type="button" className="pick" onClick={() => set({ category: c._id, subcategory: null })}>
+                <CategoryIcon name={c.icon} size={18} />
+                {c.name}
+              </button>
+            </li>
           ))}
-        </div>
+          {categories.length > SHORT && (
+            <li>
+              <button type="button" className="link text-label px-3 pt-1" aria-expanded={all} onClick={() => setAll((a) => !a)}>
+                {all ? "Show fewer" : `Show all ${categories.length}`}
+              </button>
+            </li>
+          )}
+        </ul>
       )}
-    </div>
+    </nav>
   );
 };
 
 /** The filter panel: a GET form, submitted on every change. */
-const Filters = ({ filters }) => {
+const Filters = ({ filters, categories }) => {
   const [params] = useSearchParams();
   const submit = useSubmit();
   const listOf = (key) => (params.get(key) ?? "").split(",").filter(Boolean);
@@ -193,6 +221,10 @@ const Filters = ({ filters }) => {
   };
 
   return (
+    <div className="flex flex-col gap-8">
+    <Suspense fallback={<SkeletonLines lines={6} />}>
+      <Await resolve={categories} errorElement={<p>The categories did not load.</p>}>{(list) => <Categories categories={list} />}</Await>
+    </Suspense>
     <Suspense fallback={<SkeletonLines lines={8} />}>
       <Await resolve={filters} errorElement={<p>The filters did not load.</p>}>
         {(f) => (
@@ -246,18 +278,32 @@ const Filters = ({ filters }) => {
         )}
       </Await>
     </Suspense>
+    </div>
   );
 };
 
-const CheckList = ({ legend, name, items, chosen }) => (
-  <fieldset className="flex flex-col gap-2">
-    <legend className="font-display text-title pb-2">{legend}</legend>
-    {items.map(({ value, count }) => (
-      <label key={value} className="flex items-center gap-3 cursor-pointer">
-        <input type="checkbox" name={name} value={value} defaultChecked={chosen.includes(value)} className="size-5 accent-[var(--sz-color-primary)]" />
-        <span className="flex-1 first-letter:uppercase">{value === "true" ? "Yes" : value === "false" ? "No" : value}</span>
-        <span className="text-label text-muted">{count}</span>
-      </label>
-    ))}
-  </fieldset>
-);
+// A list longer than this shows its first few, and a button for the rest.
+const SHORT = 6;
+
+const CheckList = ({ legend, name, items, chosen }) => {
+  // A chosen value further down the list keeps the list open, so it is never hidden.
+  const [all, setAll] = useState(() => items.slice(SHORT).some((i) => chosen.includes(i.value)));
+  const shown = all ? items : items.slice(0, SHORT);
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="font-display text-title pb-2">{legend}</legend>
+      {shown.map(({ value, count }) => (
+        <label key={value} className="flex items-center gap-3 cursor-pointer">
+          <input type="checkbox" name={name} value={value} defaultChecked={chosen.includes(value)} className="size-5 accent-[var(--sz-color-primary)]" />
+          <span className="flex-1 first-letter:uppercase">{value === "true" ? "Yes" : value === "false" ? "No" : value}</span>
+          <span className="text-label text-muted">{count}</span>
+        </label>
+      ))}
+      {items.length > SHORT && (
+        <button type="button" className="link w-fit text-label" aria-expanded={all} onClick={() => setAll((a) => !a)}>
+          {all ? "Show fewer" : `Show all ${items.length}`}
+        </button>
+      )}
+    </fieldset>
+  );
+};
