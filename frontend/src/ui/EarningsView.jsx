@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router";
 import { formatINR, MONTHS } from "../lib/format";
 import { EarningsChart } from "./EarningsChart";
+import { SPLIT } from "../lib/charts";
 import { Stat } from "./Stat";
 import { Select } from "./Select";
 
@@ -21,6 +22,8 @@ export const EarningsView = ({ earnings, title, earnedLabel = "Seller earnings",
   const thisYear = new Date().getFullYear();
   const key = earnings.by;
   const { total } = earnings;
+  const unit = key === "year" ? "year" : key === "day" ? "day" : "month";
+  const names = { sellerEarnings: earnedLabel, commission: commissionLabel };
 
   return (
     <div className="flex flex-col gap-8">
@@ -44,25 +47,26 @@ export const EarningsView = ({ earnings, title, earnedLabel = "Seller earnings",
         <Stat index={2} label={commissionLabel} value={formatINR(total.commission)} hint={`${earnings.commissionPercent}% of each sale`} />
         <Stat index={3} label="Orders" value={total.orders} />
       </div>
-      <section className="card card--flat">
-        <EarningsChart earnings={earnings} height={300} />
+      <section className="card card--flat p-6 md:p-8 flex flex-col gap-6" aria-labelledby="chart-title">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
+          <h2 id="chart-title" className="h-heading">Sales by {unit}.</h2>
+          <Key names={names} />
+        </div>
+        <EarningsChart earnings={earnings} height={320} split labels={names} />
       </section>
-      <div className="card card--flat p-0 overflow-x-auto">
-        <table className="table">
-          <thead><tr><th>{key === "year" ? "Year" : key === "day" ? "Day" : "Month"}</th><th className="text-right">Orders</th><th className="text-right">Sales</th><th className="text-right">{commissionLabel}</th><th className="text-right">{earnedLabel}</th></tr></thead>
-          <tbody>
-            {earnings.periods.map((r) => (
-              <tr key={r[key]}>
-                <td className="font-bold">{key === "month" ? MONTHS[r.month - 1] : r[key]}</td>
-                <td className="text-right">{r.orders}</td>
-                <td className="text-right">{formatINR(r.sales)}</td>
-                <td className="text-right">{formatINR(r.commission)}</td>
-                <td className="text-right">{formatINR(r.sellerEarnings)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+
     </div>
   );
 };
+
+/** Names the two colours of a sale in the chart. */
+const Key = ({ names }) => (
+  <ul className="flex flex-wrap gap-x-5 gap-y-2 text-label font-semibold" aria-label="Key">
+    {SPLIT.map((s) => (
+      <li key={s.field} className="flex items-center gap-2">
+        <span className="size-3 rounded-[3px]" style={{ backgroundColor: `var(${s.color})` }} aria-hidden="true" />
+        {names[s.field]}
+      </li>
+    ))}
+  </ul>
+);

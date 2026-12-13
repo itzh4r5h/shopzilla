@@ -1,6 +1,9 @@
 // Formatting shared by every page. Money is rupees (api-guide §1).
 const inr = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
 export const formatINR = (n = 0) => `₹${inr.format(n ?? 0)}`;
+const short = new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 });
+/** Rupees in a few characters for chart axes: ₹12.5K, ₹1.5L. */
+export const formatINRShort = (n = 0) => `₹${short.format(n ?? 0)}`;
 export const formatPriceRange = (range) =>
   !range ? "" : range.min === range.max ? formatINR(range.min) : `${formatINR(range.min)} – ${formatINR(range.max)}`;
 
