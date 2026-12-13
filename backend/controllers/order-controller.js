@@ -53,7 +53,7 @@ const checkoutLines = async (userId, buyNow) => {
 // (they stay in the cart); for "buy now" they are an error
 const loadBuyable = async (lines, user, { skipUnavailable }) => {
   const variants = await Variant.find({ _id: { $in: lines.map((line) => line.variant) } })
-    .populate("product", "name slug status options media")
+    .populate("product", "name slug status photoOption media")
     .lean();
   const byId = new Map(variants.map((variant) => [String(variant._id), variant]));
 

@@ -16,6 +16,8 @@ const icon = text("icon", 30);
 const option = Joi.object({
   name: text("option name", 30).required(),
   values: Joi.array().items(text("option value", 30)).max(50).default([]),
+  // product photos are grouped by this option's values; at most one option (checked by the model)
+  photos: Joi.boolean().default(false),
 });
 
 const spec = Joi.object({

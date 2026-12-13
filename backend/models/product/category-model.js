@@ -24,6 +24,8 @@ const optionSchema = new mongoose.Schema(
     name: nameField("option name"),
     // allowed values; empty = any value (e.g. Color is free text)
     values: [nameField("option value")],
+    // product photos are grouped by this option's values (e.g. Colour); at most one option per subcategory
+    photos: { type: Boolean, default: false },
   },
   { _id: false }
 );
@@ -125,6 +127,9 @@ categorySchema.pre("validate", async function () {
 
   const duplicateOption = findDuplicate(this.options.map((option) => option.name));
   if (duplicateOption) this.invalidate("options", `option "${duplicateOption}" is listed twice`);
+  if (this.options.filter((option) => option.photos).length > 1) {
+    this.invalidate("options", "only one option can carry the photos");
+  }
 
   for (const option of this.options) {
     const duplicateValue = findDuplicate(option.values);

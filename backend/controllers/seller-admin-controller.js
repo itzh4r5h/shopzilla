@@ -204,7 +204,7 @@ const pushImages = (productId, optionValue, images) => {
   ).lean();
 };
 
-// adds images to a group: ?optionValue (body) = a value of the first option, e.g. "Red";
+// adds images to a group: optionValue (body) = a value of the product's photo option, e.g. "Red";
 // empty = general images of the product
 exports.uploadProductImages = asyncHandler(async (req, res) => {
   const product = await findManagedProduct(req.user, req.params.id);
@@ -215,9 +215,14 @@ exports.uploadProductImages = asyncHandler(async (req, res) => {
     throw new CustomError("select at least one image", 400);
   }
 
-  const firstOption = product.options[0];
-  if (optionValue !== null && !firstOption?.values.includes(optionValue)) {
-    throw new CustomError(`"${optionValue}" is not a ${firstOption?.name ?? "option"} value of this product`, 400);
+  if (optionValue !== null) {
+    const photoOption = product.options.find((option) => option.name === product.photoOption);
+    if (!photoOption) {
+      throw new CustomError("this product's photos aren't grouped by an option, upload general images", 400);
+    }
+    if (!photoOption.values.includes(optionValue)) {
+      throw new CustomError(`"${optionValue}" is not a ${photoOption.name} value of this product`, 400);
+    }
   }
 
   // quick check before uploading anything; pushImages makes the final, race-free one

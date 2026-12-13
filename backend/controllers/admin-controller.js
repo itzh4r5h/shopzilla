@@ -82,6 +82,8 @@ const revokeSelling = async (user, admin) => {
   ]);
 };
 
+const photoOptionName = (subcategory) => subcategory.options.find((option) => option.photos)?.name ?? null;
+
 // a subcategory's options/specs may change, but never in a way that breaks products already using them.
 // returns the reasons the change isn't allowed (empty = fine)
 const findBreakingChanges = async (subcategory, next) => {
@@ -107,6 +109,13 @@ const findBreakingChanges = async (subcategory, next) => {
           problems.push(`products use ${old.name} values that are no longer allowed`);
         }
       }
+    }
+  }
+
+  // photos are grouped by the photo option, so it can't move while products have grouped photos
+  if (next.options && photoOptionName(next) !== photoOptionName(subcategory)) {
+    if (await inUse({ media: { $elemMatch: { optionValue: { $ne: null } } } })) {
+      problems.push(`the photo option can't change while products have photos grouped by ${photoOptionName(subcategory) ?? "an option"}`);
     }
   }
 
@@ -365,8 +374,12 @@ exports.updateCategory = asyncHandler(async (req, res) => {
     }
   }
 
+  const photoOptionBefore = category.parent && photoOptionName(category);
   category.set(values);
   await category.save();
+  if (category.parent && photoOptionName(category) !== photoOptionBefore) {
+    await Product.syncPhotoOption(category._id, photoOptionName(category));
+  }
   sendResponse(res, 200, { message: "category updated", data: { category } });
 });
 

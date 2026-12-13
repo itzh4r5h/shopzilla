@@ -57,7 +57,11 @@ const productSchema = new mongoose.Schema(
       },
     ],
 
-    // images per value of the first option (usually Color), shared by all its variants.
+    // the option whose values group the photos: the subcategory's photo option (e.g. "Colour")
+    // when this product uses it, else null (general images only). kept in step with the category
+    photoOption: { type: String, default: null },
+
+    // images per value of the photo option (e.g. the "Red" photos), shared by all its variants.
     // optionValue null = general images of the product
     media: [
       {
@@ -140,12 +144,23 @@ const validateSpecs = (product, subcategory, errors) => {
   for (const message of checkSpecs(product.specs, subcategory, "product")) errors.push(["specs", message]);
 };
 
+// the subcategory's photo option, if this product uses it
+const photoOptionOf = (product, subcategory) => {
+  const name = subcategory.options.find((option) => option.photos)?.name;
+  return name && product.options.some((option) => option.name === name) ? name : null;
+};
+
 const validateMedia = (product, errors) => {
-  const imageValues = product.options[0]?.values ?? [];
+  const photoOption = product.options.find((option) => option.name === product.photoOption);
   const seen = new Set();
   for (const group of product.media) {
-    if (group.optionValue !== null && !imageValues.includes(group.optionValue)) {
-      errors.push(["media", `images for "${group.optionValue}" don't match a ${product.options[0]?.name ?? "option"} value`]);
+    if (group.optionValue !== null && !photoOption?.values.includes(group.optionValue)) {
+      errors.push([
+        "media",
+        photoOption
+          ? `images for "${group.optionValue}" don't match a ${photoOption.name} value`
+          : "this product's photos aren't grouped by an option, so only general images are allowed",
+      ]);
     }
     if (seen.has(group.optionValue)) errors.push(["media", "images are grouped twice for the same value"]);
     seen.add(group.optionValue);
@@ -176,12 +191,22 @@ productSchema.pre("validate", async function () {
   const errors = [];
   validateOptions(this, subcategory, errors);
   validateSpecs(this, subcategory, errors);
+  this.photoOption = photoOptionOf(this, subcategory);
   validateMedia(this, errors);
   // one message per field: a second invalidate() on the same path would replace the first
   const byPath = {};
   for (const [path, message] of errors) (byPath[path] ??= []).push(message);
   for (const [path, messages] of Object.entries(byPath)) this.invalidate(path, messages.join(", "));
 });
+
+// after a subcategory's photo option changes: every product in it groups photos by the new one
+// (when it uses that option). the name is wrapped in $literal so it's never read as a field path
+productSchema.statics.syncPhotoOption = function (subcategoryId, name) {
+  const photoOption = { $literal: name ?? null };
+  return this.updateMany({ subcategory: subcategoryId }, [
+    { $set: { photoOption: { $cond: [{ $in: [photoOption, "$options.name"] }, photoOption, null] } } },
+  ]);
+};
 
 const Product = mongoose.model("Product", productSchema);
 

@@ -48,7 +48,7 @@ const cartView = async (cart) => {
   const variantIds = cart.items.map((item) => item.variant);
   const variants = await Variant.find({ _id: { $in: variantIds } })
     .select("product optionValues sku price mrp stock isActive")
-    .populate("product", "name slug brand status options media")
+    .populate("product", "name slug brand status photoOption media")
     .lean();
   const byId = new Map(variants.map((variant) => [String(variant._id), variant]));
 
