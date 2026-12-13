@@ -70,6 +70,19 @@
   .btn--dark:hover { background: var(--button-dark-bg-hover); }
 
   .btn--danger { background: var(--button-danger-bg); color: var(--button-danger-fg); box-shadow: none; }
+  .btn--danger:hover { background: color-mix(in oklab, var(--button-danger-bg) 86%, var(--sz-color-fg)); }
+
+  /* ---------- Confirm dialog (src/ui/ConfirmDialog.jsx) ---------- */
+  .confirm__mark {
+    display: inline-grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--sz-radius-pill);
+    background: var(--sz-color-danger-soft);
+    color: var(--sz-color-danger);
+    box-shadow: var(--chip-ring);
+  }
 
   .btn:active:not(.btn--primary) { translate: 0 var(--primitive-border-hair); }
 

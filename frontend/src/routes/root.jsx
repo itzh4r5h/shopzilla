@@ -1,5 +1,6 @@
 import { Outlet, ScrollRestoration, useLoaderData, useRouteLoaderData } from "react-router";
 import { Bounce, ToastContainer } from "react-toastify";
+import { ConfirmProvider } from "../ui/ConfirmDialog";
 import "../css/toastifyCustom.css";
 import { userContext } from "../router/context";
 import { peekSession } from "../router/session";
@@ -31,30 +32,32 @@ export const shouldRevalidate = ({ formMethod, defaultShouldRevalidate }) =>
   formMethod ? defaultShouldRevalidate : false;
 
 const Shell = ({ children, user, cart }) => (
-  <div className="min-h-dvh flex flex-col bg-paper">
-    <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn btn--primary btn--sm">
-      Go to the main content
-    </a>
-    <NavProgress />
-    <TopBar user={user} cart={cart} />
-    <main id="main" className="flex-1 min-w-0">{children}</main>
-    <Footer />
-    <BottomBar user={user} cart={cart} />
-    <ToastContainer
-      position="top-center"
-      autoClose={3500}
-      limit={3}
-      newestOnTop
-      closeOnClick
-      hideProgressBar
-      pauseOnHover={false}
-      pauseOnFocusLoss={false}
-      draggable={false}
-      theme="colored"
-      transition={Bounce}
-    />
-    <ScrollRestoration />
-  </div>
+  <ConfirmProvider>
+    <div className="min-h-dvh flex flex-col bg-paper">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn btn--primary btn--sm">
+        Go to the main content
+      </a>
+      <NavProgress />
+      <TopBar user={user} cart={cart} />
+      <main id="main" className="flex-1 min-w-0">{children}</main>
+      <Footer />
+      <BottomBar user={user} cart={cart} />
+      <ToastContainer
+        position="top-center"
+        autoClose={3500}
+        limit={3}
+        newestOnTop
+        closeOnClick
+        hideProgressBar
+        pauseOnHover={false}
+        pauseOnFocusLoss={false}
+        draggable={false}
+        theme="colored"
+        transition={Bounce}
+      />
+      <ScrollRestoration />
+    </div>
+  </ConfirmProvider>
 );
 
 export const Component = () => {

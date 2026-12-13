@@ -5,6 +5,7 @@ import { attempt, load, readBody, unknownIntent } from "../../lib/actions";
 import { formatDate } from "../../lib/format";
 import { useActionToast } from "../../hooks/useActionToast";
 import { Icon } from "../../ui/Icon";
+import { useConfirm } from "../../hooks/useConfirm";
 import { StatusChips } from "../../ui/StatusChips";
 import { Pagination } from "../../ui/Pagination";
 import { EmptyState } from "../../ui/EmptyState";
@@ -59,6 +60,7 @@ export const Component = () => {
 };
 
 const UserRow = ({ u }) => {
+  const { confirm } = useConfirm();
   const fetcher = useFetcher();
   useActionToast(fetcher);
   const isAdmin = u.role === "admin";
@@ -93,7 +95,7 @@ const UserRow = ({ u }) => {
             type="button"
             className="icon-btn size-9"
             aria-label={`Delete ${u.name}`}
-            onClick={() => confirm(`Delete ${u.name}? This also deletes the cart, shop, products and reviews of this user. Past orders stay.`) && fetcher.submit({ intent: "delete", id: u._id }, { method: "post" })}
+            onClick={async () => (await confirm({ title: `Delete ${u.name}?`, body: "This also deletes the cart, shop, products and reviews of this user. Past orders stay." })) && fetcher.submit({ intent: "delete", id: u._id }, { method: "post" })}
           >
             <Icon as={Trash2} size={16} />
           </button>

@@ -8,6 +8,7 @@ import { attempt, load, readBody, unknownIntent } from "../../lib/actions";
 import { invalid } from "../../lib/validate";
 import { useActionToast } from "../../hooks/useActionToast";
 import { Icon } from "../../ui/Icon";
+import { useConfirm } from "../../hooks/useConfirm";
 import { IconPicker } from "../../ui/IconPicker";
 import { PageHeader } from "../../ui/PageHeader";
 import { Field } from "../../ui/Field";
@@ -89,6 +90,7 @@ const snapshot = ({ name, icon, isActive, options, specs }) =>
   JSON.stringify({ name, icon, isActive, options: options.map(({ key: _k, ...o }) => o), specs: specs.map(({ key: _k, ...s }) => s) });
 
 const Editor = ({ category, isSub }) => {
+  const { confirm } = useConfirm();
   const fetcher = useFetcher();
   const result = useActionToast(fetcher);
   const remover = useFetcher();
@@ -224,7 +226,7 @@ const Editor = ({ category, isSub }) => {
             type="button"
             className="btn btn--ghost"
             aria-busy={remover.state !== "idle"}
-            onClick={() => confirm(`Delete ${category.name}? You can delete a category only if it is empty. If it has products, hide it.`) && remover.submit({ intent: "delete" }, { method: "post" })}
+            onClick={async () => (await confirm({ title: `Delete ${category.name}?`, body: "You can delete a category only if it is empty. If it has products, hide it." })) && remover.submit({ intent: "delete" }, { method: "post" })}
           >
             <Icon as={Trash2} size={18} />Delete
           </button>

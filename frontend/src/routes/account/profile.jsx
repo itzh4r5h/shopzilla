@@ -9,6 +9,7 @@ import { imageProblem, invalid, passwordProblem } from "../../lib/validate";
 import { useActionToast } from "../../hooks/useActionToast";
 import { useSyncedCountdown } from "../../hooks/useSyncedCountdown";
 import { Icon } from "../../ui/Icon";
+import { useConfirm } from "../../hooks/useConfirm";
 import { PageHeader } from "../../ui/PageHeader";
 import { Field } from "../../ui/Field";
 import { PasswordField } from "../../ui/PasswordField";
@@ -259,6 +260,7 @@ const Addresses = ({ list }) => {
 };
 
 const AddressCard = ({ address: a, onEdit }) => {
+  const { guard } = useConfirm();
   const fetcher = useFetcher();
   useActionToast(fetcher);
   return (
@@ -281,7 +283,7 @@ const AddressCard = ({ address: a, onEdit }) => {
             Set as default
           </button>
         )}
-        <button name="intent" value="address-delete" className="icon-btn size-9 ml-auto" aria-label={`Delete the ${a.city} address`}>
+        <button name="intent" value="address-delete" className="icon-btn size-9 ml-auto" aria-label={`Delete the ${a.city} address`} onClick={guard({ title: `Delete the ${a.city} address?` })}>
           <Icon as={Trash2} size={16} />
         </button>
       </fetcher.Form>

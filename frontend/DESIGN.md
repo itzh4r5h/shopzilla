@@ -91,6 +91,7 @@ Both faces come from Fontshare (free for commercial use), loaded in `index.html`
 | Photo | `.card__photo` | inner radius 14px, slot tint behind |
 | Edge only | `.diecut` | outline, radius and shadow on any element |
 | Dialog | MUI `Dialog` via `src/ui/Dialog.jsx` | outlined, padding `space-5` |
+| Confirm dialog | `useConfirm()` from `src/hooks/useConfirm.js`, mounted by `ConfirmProvider` (`src/ui/ConfirmDialog.jsx`) in the root | every delete asks here, never the browser `confirm()`: an `alertdialog` with a red trash badge, the question as title, the consequence as body, Cancel (focused first) and a red Delete. `confirm(opts)` for scripted submits, `guard(opts)` on a submit button. Cart "Remove" does not ask |
 | Divider | `border-t-2 border-dashed border-rule` | 2px dashed rule |
 | Table | `.table` | square, dashed row rules, muted heads, no outline |
 | Sticky side panel | `sticky top-24 self-start max-h-[calc(100dvh-7.5rem)] overflow-y-auto` | the product filters on lg: they stay in view while the grid scrolls |

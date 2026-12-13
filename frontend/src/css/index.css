@@ -21,6 +21,13 @@
     overflow-x: clip;
   }
 
+  /* Always keep the scrollbar track. MUI dialogs then lock <html> (not <body>,
+     which is height: 100% and would clip the page and jump it to the top), and
+     the page does not shift sideways when a dialog opens or a page gets short. */
+  html {
+    overflow-y: scroll;
+  }
+
   html,
   body,
   #root {

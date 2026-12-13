@@ -6,6 +6,7 @@ import { attempt, load, readBody, unknownIntent } from "../../lib/actions";
 import { invalid } from "../../lib/validate";
 import { useActionToast } from "../../hooks/useActionToast";
 import { Icon } from "../../ui/Icon";
+import { useConfirm } from "../../hooks/useConfirm";
 import { CategoryIcon } from "../../ui/CategoryIcon";
 import { IconPicker } from "../../ui/IconPicker";
 import { Dialog } from "../../ui/Dialog";
@@ -65,6 +66,7 @@ export const Component = () => {
 const TINTS = ["bg-slot text-ink", "bg-primary-soft text-ink", "bg-info-soft text-accent", "bg-band text-ink"];
 
 const TopCategory = ({ category: c, index, onAdd }) => {
+  const { confirm } = useConfirm();
   const fetcher = useFetcher();
   useActionToast(fetcher);
   const busy = fetcher.state !== "idle";
@@ -84,7 +86,7 @@ const TopCategory = ({ category: c, index, onAdd }) => {
           type="button"
           className="icon-btn size-10"
           aria-label={`Delete ${c.name}`}
-          onClick={() => confirm(`Delete ${c.name}? You can delete a category only if it is empty.`) && fetcher.submit({ intent: "delete", id: c._id }, { method: "post" })}
+          onClick={async () => (await confirm({ title: `Delete ${c.name}?`, body: "You can delete a category only if it is empty." })) && fetcher.submit({ intent: "delete", id: c._id }, { method: "post" })}
         >
           <Icon as={Trash2} size={18} />
           </button>

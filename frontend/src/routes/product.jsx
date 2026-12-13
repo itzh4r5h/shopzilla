@@ -14,6 +14,7 @@ import { userContext } from "../router/context";
 import { useUser } from "../router/useUser";
 import { useActionToast } from "../hooks/useActionToast";
 import { Icon } from "../ui/Icon";
+import { useConfirm } from "../hooks/useConfirm";
 import { PictureSlot } from "../ui/PictureSlot";
 import { Stars } from "../ui/Stars";
 import { Dialog } from "../ui/Dialog";
@@ -355,6 +356,7 @@ const Breakdown = ({ rating }) => (
 
 /** The signed-in buyer's own review: write, edit or delete it. */
 const MyReview = ({ productId, review }) => {
+  const { guard } = useConfirm();
   const [open, setOpen] = useState(false);
   const [rating, setRating] = useState(review?.rating ?? 0);
   const fetcher = useFetcher();
@@ -374,7 +376,7 @@ const MyReview = ({ productId, review }) => {
         {review && (
           <fetcher.Form method="post">
             <input type="hidden" name="productId" value={productId} />
-            <button name="intent" value="delete-review" className="icon-btn" aria-label="Delete your review">
+            <button name="intent" value="delete-review" className="icon-btn" aria-label="Delete your review" onClick={guard({ title: "Delete your review?" })}>
               <Icon as={Trash2} size={18} />
             </button>
           </fetcher.Form>

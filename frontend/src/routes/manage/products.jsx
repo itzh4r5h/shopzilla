@@ -4,6 +4,7 @@ import { attempt, load, readBody, unknownIntent } from "../../lib/actions";
 import { formatPriceRange, statusTag, sentence } from "../../lib/format";
 import { useActionToast } from "../../hooks/useActionToast";
 import { Icon } from "../../ui/Icon";
+import { useConfirm } from "../../hooks/useConfirm";
 import { PictureSlot } from "../../ui/PictureSlot";
 import { StatusChips } from "../../ui/StatusChips";
 import { Pagination } from "../../ui/Pagination";
@@ -85,6 +86,7 @@ export const Component = () => {
 };
 
 const ProductRow = ({ product: p, index, scope }) => {
+  const { guard } = useConfirm();
   const fetcher = useFetcher();
   useActionToast(fetcher);
   const base = scope === "admin" ? "/admin/products" : "/seller/products";
@@ -124,7 +126,7 @@ const ProductRow = ({ product: p, index, scope }) => {
           value="delete"
           className="icon-btn size-9"
           aria-label={`Delete ${p.name}`}
-          onClick={(e) => { if (!confirm(`Delete ${p.name}? This also deletes its variants, reviews and photos.`)) e.preventDefault(); }}
+          onClick={guard({ title: `Delete ${p.name}?`, body: "This also deletes its variants, reviews and photos." })}
         >
           <Icon as={Trash2} size={16} />
         </button>
