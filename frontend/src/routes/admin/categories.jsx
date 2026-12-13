@@ -63,6 +63,9 @@ export const Component = () => {
   );
 };
 
+/** "1 option", "3 options". */
+const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
 const TINTS = ["bg-slot text-ink", "bg-primary-soft text-ink", "bg-info-soft text-accent", "bg-band text-ink"];
 
 const TopCategory = ({ category: c, index, onAdd }) => {
@@ -78,7 +81,7 @@ const TopCategory = ({ category: c, index, onAdd }) => {
         </span>
         <div className="min-w-[8rem] flex-1">
           <Link to={`/admin/categories/${c._id}`} className="block font-display text-title leading-tight text-ink no-underline hover:underline">{c.name}</Link>
-          <span className="text-label text-muted">{c.subcategories.length} subcategories{c.isActive ? "" : ", hidden from buyers"}</span>
+          <span className="text-label text-muted">{count(c.subcategories.length, "subcategory", "subcategories")}{c.isActive ? "" : ", hidden from buyers"}</span>
         </div>
         <div className="flex items-center gap-2 ml-auto">
           <ActiveToggle fetcher={fetcher} category={c} />
@@ -99,7 +102,7 @@ const TopCategory = ({ category: c, index, onAdd }) => {
               <Link to={`/admin/categories/${s._id}`} className="flex items-center gap-3 py-2.5 px-1 border-b border-rule text-ink no-underline hover:bg-band rounded-sm">
                 <CategoryIcon name={s.icon} size={20} className="text-muted" />
                 <span className="flex-1 min-w-0 font-bold truncate">{s.name}</span>
-                <span className="text-label text-muted">{s.options.length} options, {s.specs.length} specs</span>
+                <span className="text-label text-muted">{count(s.options.length, "option")}, {count(s.specs.length, "spec")}</span>
                 {!s.isActive && <span className="tag tag--neutral">Hidden</span>}
                 <Icon as={ChevronRight} size={18} />
               </Link>
