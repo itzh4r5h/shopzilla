@@ -51,10 +51,10 @@ export const Component = () => {
         </clear.Form>
       </PageHeader>
 
-      <div className="grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-10 items-start">
-        <ul className="flex flex-col gap-6">
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] gap-10 items-start">
+        <ul className="@container card p-2 sm:p-3 flex flex-col" aria-label="Items">
           {items.map((item, i) => (
-            <li key={item.variant}>
+            <li key={item.variant} className="border-t-2 border-dashed border-line first:border-t-0">
               <CartLine item={item} index={i} />
             </li>
           ))}
@@ -102,40 +102,43 @@ const CartLine = ({ item, index }) => {
   const max = Math.min(10, item.stock || 10);
 
   return (
-    <article className={`card grid grid-cols-[6rem_minmax(0,1fr)] sm:grid-cols-[8rem_minmax(0,1fr)] gap-4 ${item.available ? "" : "opacity-60"} ${removing ? "opacity-40" : ""}`}>
-      <Link to={`/products/${item.product.slug}`} className="card__photo aspect-square" tabIndex={-1} aria-hidden="true">
-        <PictureSlot src={item.image} tint={index} iconSize={32} />
+    <article
+      className={`grid grid-cols-[5rem_minmax(0,1fr)_auto] @2xl:grid-cols-[6rem_minmax(0,1fr)_auto_minmax(6.5rem,auto)_auto] items-start @2xl:items-center gap-x-4 @2xl:gap-x-6 gap-y-3 p-3 @md:p-4 ${item.available ? "" : "opacity-60"} ${removing ? "opacity-40" : ""}`}
+    >
+      <Link to={`/products/${item.product.slug}`} className="card__photo aspect-square row-span-2 @2xl:row-span-1" tabIndex={-1} aria-hidden="true">
+        <PictureSlot src={item.image} tint={index} iconSize={28} />
       </Link>
-      <div className="flex flex-col gap-2 min-w-0">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <Link to={`/products/${item.product.slug}`} className="font-bold text-ink no-underline hover:underline line-clamp-2 first-letter:uppercase">
-              {item.product.name}
-            </Link>
-            <p className="text-label text-muted">{[item.product.brand, optionText(item.optionValues)].filter(Boolean).join(", ")}</p>
-          </div>
-          <fetcher.Form method="post">
-            <input type="hidden" name="variantId" value={item.variant} />
-            <button name="intent" value="remove" className="icon-btn" aria-label={`Remove ${item.product.name}`}>
-              <Icon as={Trash2} size={18} />
-            </button>
-          </fetcher.Form>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 mt-auto">
-          <span className="flex items-center gap-2">
-            <span className="price-tag">{formatINR(item.price)}</span>
-            {item.mrp > item.price && <span className="price-mrp">{formatINR(item.mrp)}</span>}
-          </span>
-          {item.available || item.message?.startsWith("only") ? (
-            <div className="flex items-center gap-2" role="group" aria-label={`Quantity of ${item.product.name}`}>
-              <QtyButton fetcher={fetcher} item={item} to={qty - 1} disabled={qty <= 1} label="Decrease quantity" icon={Minus} />
-              <output className="figure w-6 text-center" aria-live="polite">{qty}</output>
-              <QtyButton fetcher={fetcher} item={item} to={qty + 1} disabled={qty >= max} label="Increase quantity" icon={Plus} />
-            </div>
-          ) : null}
-        </div>
-        {item.message && <p className="tag tag--danger w-fit">{item.message}</p>}
+
+      <div className="flex flex-col gap-1 min-w-0">
+        <Link to={`/products/${item.product.slug}`} className="font-bold text-ink no-underline hover:underline line-clamp-2 first-letter:uppercase">
+          {item.product.name}
+        </Link>
+        <p className="text-label text-muted">{[item.product.brand, optionText(item.optionValues)].filter(Boolean).join(", ")}</p>
+        {qty > 1 && <p className="text-label text-muted">{formatINR(item.price)} each</p>}
+        {item.message && <p className="tag tag--danger w-fit mt-1">{item.message}</p>}
       </div>
+
+      <div className="col-start-2 row-start-2 @2xl:col-start-auto @2xl:row-start-auto">
+        {(item.available || item.message?.startsWith("only")) && (
+          <div className="flex items-center gap-1 rounded-pill border-2 border-line p-0.5 w-fit" role="group" aria-label={`Quantity of ${item.product.name}`}>
+            <QtyButton fetcher={fetcher} item={item} to={qty - 1} disabled={qty <= 1} label="Decrease quantity" icon={Minus} />
+            <output className="figure w-6 text-center" aria-live="polite">{qty}</output>
+            <QtyButton fetcher={fetcher} item={item} to={qty + 1} disabled={qty >= max} label="Increase quantity" icon={Plus} />
+          </div>
+        )}
+      </div>
+
+      <p className="col-start-3 row-start-1 @2xl:col-start-auto @2xl:row-start-auto flex flex-col items-end leading-tight">
+        <span className="font-bold text-lg figure">{formatINR(item.price * qty)}</span>
+        {item.mrp > item.price && <span className="price-mrp">{formatINR(item.mrp * qty)}</span>}
+      </p>
+
+      <fetcher.Form method="post" className="col-start-3 row-start-2 @2xl:col-start-auto @2xl:row-start-auto justify-self-end flex">
+        <input type="hidden" name="variantId" value={item.variant} />
+        <button name="intent" value="remove" className="icon-btn icon-btn--plain" aria-label={`Remove ${item.product.name}`}>
+          <Icon as={Trash2} size={18} />
+        </button>
+      </fetcher.Form>
     </article>
   );
 };
@@ -143,7 +146,7 @@ const CartLine = ({ item, index }) => {
 const QtyButton = ({ fetcher, item, to, disabled, label, icon }) => (
   <button
     type="button"
-    className="icon-btn size-9"
+    className="icon-btn icon-btn--plain size-9"
     aria-label={label}
     disabled={disabled}
     onClick={() => fetcher.submit({ intent: "quantity", variantId: item.variant, quantity: to }, { method: "post" })}
