@@ -46,6 +46,8 @@ const Shell = ({ children, user, cart }) => (
       limit={3}
       newestOnTop
       closeOnClick
+      hideProgressBar
+      pauseOnHover={false}
       pauseOnFocusLoss={false}
       draggable={false}
       theme="colored"

@@ -89,7 +89,7 @@ Both faces come from Fontshare (free for commercial use), loaded in `index.html`
 | Quiet card (dashboard lists) | `.card .card--flat` | 2px rule border, no shadow |
 | Photo | `.card__photo` | inner radius 14px, slot tint behind |
 | Edge only | `.diecut` | outline, radius and shadow on any element |
-| Dialog | MUI `Dialog` via `ui/Dialog.jsx` | outlined, padding `space-5` |
+| Dialog | MUI `Dialog` via `src/ui/Dialog.jsx` | outlined, padding `space-5` |
 | Divider | `border-t-2 border-dashed border-rule` | 2px dashed rule |
 | Table | `.table` | square, dashed row rules, muted heads, no outline |
 | Sticky side panel | `sticky top-24 self-start max-h-[calc(100dvh-7.5rem)] overflow-y-auto` | the product filters on lg: they stay in view while the grid scrolls |
@@ -112,9 +112,9 @@ Sizes: `--sm` 36px, default 44px, `--lg` 52px tall. Every button is a pill. `.bt
 
 ### Chip (`.chip`)
 
-Pill with a 2px cocoa inset ring; hover fills soft yellow. Selected (`aria-pressed`, `aria-selected` or `aria-current="true"`, or wrapping a checked `<input>`): cobalt fill, white text, cocoa ring plus hard shadow. Use for filters, variant options, on/off switches, segmented choices and the home shelf tabs (links with `aria-current`). Chip and tag text is capitalised in JS (`sentence()` in `lib/format.js`).
+Pill with a 2px cocoa inset ring; hover fills soft yellow. Selected (`aria-pressed`, `aria-selected` or `aria-current="true"`, or wrapping a checked `<input>`): cobalt fill, white text, cocoa ring plus hard shadow. Use for filters, variant options, on/off switches, segmented choices and the home shelf tabs (links with `aria-current`). Chip and tag text is capitalised in JS (`sentence()` in `src/lib/format.js`).
 
-### Select (`ui/Select.jsx`, `.select`)
+### Select (`src/ui/Select.jsx`, `.select`)
 
 The app's only select. Never use a native `<select>` or an MUI Select. Three shapes:
 - **Pill** (default): chip ring, 44px; the product sort.
@@ -135,7 +135,7 @@ Motion: the list grows from the trigger (`scale 0.96` + fade, `--select-enter` 1
 
 Surface bg, 2px cocoa border, 14px radius, 44px min height. Invalid: `aria-invalid="true"` turns the border danger, and the error text sits below in `.field__error`. `.input--pill` is for search only. Labels sit above the input, never only as placeholder.
 
-### Product card (`ui/ProductCard.jsx`)
+### Product card (`src/ui/ProductCard.jsx`)
 
 One link. The photo on a tinted panel (`PictureSlot` rotates the tints) with a rating pill on its top-left corner, the brand in muted, the name in General Sans 600, then the price in Chubbo (with a small "from" above it when the variants differ) and a round yellow arrow that only shows the card is a link. Out of stock replaces the price with `.tag.tag--neutral`.
 
@@ -155,10 +155,10 @@ Chubbo, cocoa, tabular, no fill. Struck MRP beside it in muted. On a photo or a 
 - **Cart:** an icon only (`.icon-btn`, `aria-label="Cart, N items"`) with a pink `.count-badge`.
 - **Avatar menu (`.avatar` button + MUI Menu):** the profile picture, or Lucide `CircleUserRound` on yellow. It holds Home, Orders, Profile, Sell on ShopZilla / Seller hub, Admin and Sign out. The current page's item is cobalt.
 - **Bottom bar (below md only):** an outlined cocoa pill with the cart and the avatar.
-- **Area tabs (`.tab` links in `ui/AreaLayout.jsx`):** under the seller (pink band) and admin (cocoa band) titles. Surface pills; the current one is cobalt.
+- **Area tabs (`.tab` links in `src/ui/AreaLayout.jsx`):** under the seller (pink band) and admin (cocoa band) titles. Surface pills; the current one is cobalt.
 - **Footer:** a slim cocoa bar in three columns (one centred stack below md): the Chubbo wordmark on the left, "Made by Harsh" in the centre, and GitHub, X and LinkedIn icon links on the right. Brand marks are inline SVGs (Simple Icons paths) because Lucide has no brand logos; each link has an `aria-label`.
 
-### Home page (`routes/home.jsx`)
+### Home page (`src/routes/home.jsx`)
 
 1. Promo stage: a yellow banner (8 of 12 columns) with the headline, two actions and the newest product that has a photo; beside it two tiles, pink (top rated) and cobalt (sell, seller hub or admin, by role).
 2. Service strip: four outlined tiles, each a fact the backend enforces (free shipping over ₹500, one payment, Razorpay, reviews only from buyers).
@@ -166,15 +166,15 @@ Chubbo, cocoa, tabular, no fill. Struck MRP beside it in muted. On a photo or a 
 4. New products: chips as tabs (`?shelf=<category id>`), five columns on lg.
 5. Rated highest by buyers: shown only when something has ratings.
 
-### Icon (`ui/Icon.jsx`, Lucide only)
+### Icon (`src/ui/Icon.jsx`, Lucide only)
 
-One library, one stroke: Lucide at stroke 2.25 (`--icon-stroke`), sizes 16 / 20 / 24 / 32, `currentColor`. Decorative unless given a `label`. Category icons are Lucide names stored in `category.icon`, mapped in `ui/category-icons.js` and picked with `ui/IconPicker.jsx`; unknown names fall back to `Package`. Rating stars are yellow with a cocoa stroke.
+One library, one stroke: Lucide at stroke 2.25 (`--icon-stroke`), sizes 16 / 20 / 24 / 32, `currentColor`. Decorative unless given a `label`. Category icons are Lucide names stored in `category.icon`, mapped in `src/ui/category-icons.js` and picked with `src/ui/IconPicker.jsx`; unknown names fall back to `Package`. Rating stars are yellow with a cocoa stroke.
 
 ### Also
 
 - `.icon-btn`: 44px round icon button; `.active`, `aria-current` or a checked inner radio make it cobalt.
 - `.avatar` / `.avatar--lg`: outlined circle.
-- `.stat` (`ui/Stat.jsx`): one dashboard figure on a fill card; the figure scales with the card (`15cqi`).
+- `.stat` (`src/ui/Stat.jsx`): one dashboard figure on a fill card; the figure scales with the card (`15cqi`).
 - `.band`, `.wrap`: section band and the capped page container (72rem).
 - `.skeleton`: pulse block for streamed sections; `.nav-progress`: the cobalt line while a route loads.
 
@@ -208,7 +208,7 @@ react-toastify, themed in `src/css/toastifyCustom.css`: outlined with a small ha
 - Every control shows a 3px cobalt focus outline at once (`:focus-visible`).
 - Touch targets are at least 44px (the button default). `--sm` controls are for dense dashboard rows only.
 - Real `<button>`, `<a href>` and `<label>` elements; icon-only buttons get `aria-label`.
-- Never an emoji as an icon; use Lucide through `ui/Icon.jsx`.
+- Never an emoji as an icon; use Lucide through `src/ui/Icon.jsx`.
 
 ## Do not
 
