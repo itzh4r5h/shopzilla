@@ -37,8 +37,8 @@ router.get("/products/reviews/:orderId", isUserAuthenticated, getReviewsOfOrdere
 router.get("/products/:slug", getProductBySlug);
 
 // ========================= PRODUCTS AND VARIANTS (seller / admin) ==============================
-// creating is for sellers here (limited by their product limit), the rest is shared with /admin/products
-router.post("/seller/products", manager, createProduct);
+// only sellers create products (limited by their product limit); admins can only edit and delete them
+router.post("/seller/products", isUserAuthenticated, authorizedRoles("seller"), createProduct);
 router.use("/seller/products", manager, productManagement);
 router.get("/seller/variants/out-of-stock", manager, getOutOfStockVariants);
 

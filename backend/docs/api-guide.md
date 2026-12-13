@@ -414,7 +414,7 @@ The seller (shop) object contains `{ _id, user, shopName, shopSlug, description,
 
 ---
 
-## 9. Seller dashboard (role `seller`; admins also allowed on these URLs)
+## 9. Seller dashboard (role `seller`; admins also allowed on these URLs, except creating a product)
 
 ### Products: `/seller/products`
 
@@ -422,7 +422,7 @@ A seller only sees and changes **their own** products.
 
 | Method & path | Body / query | Success `data` |
 |---|---|---|
-| `POST /seller/products` | product body (below) | 201 `{ product }`, created as **draft** |
+| `POST /seller/products` | product body (below). **Sellers only**: an admin gets 403 `role "admin" is not authorized` | 201 `{ product }`, created as **draft** |
 | `GET /seller/products` | `?status=draft\|active\|archived`, `?inStock=true\|false` (false = out of stock), `?q`, page/limit | `{ products: [card + status, seller], pagination }` |
 | `GET /seller/products/stats` | – | `{ products: { draft, active, archived, total }, variants: { total, inStock, outOfStock } }` |
 | `GET /seller/products/:id` | – | `{ product, variants }` (all variants, including inactive) |
@@ -564,7 +564,7 @@ An application can only be decided while it's pending (409 otherwise).
 
 ### Products (every seller's)
 
-`/admin/products` has exactly the same endpoints, bodies and responses as `/seller/products` in section 9, **except there is no POST (create)**:
+`/admin/products` has exactly the same endpoints, bodies and responses as `/seller/products` in section 9, **except there is no POST (create)**. Admins can't create products anywhere; they only edit, archive and delete them:
 - list, stats, one product, edit, status (publish, archive or draft), delete
 - images
 - variants
@@ -609,3 +609,4 @@ The current frontend still uses older paths, so these will matter:
 - The cookie is `SameSite=Lax` and the frontend must call the API from its own origin (section 1).
 - **Every list now returns `pagination: { page, limit, total, totalPages }`.** `GET /products`, `/seller/products` (and `/admin/products`), `/seller/variants/out-of-stock` (and the admin one), `/admin/users` and `/admin/sellers` used to put `page`, `limit`, `total`, `totalPages` directly in `data`; read them from `data.pagination` instead.
 - A spec's `unit` is only accepted when its `type` is `number`. Hide the unit field for other types, and drop `unit` from a spec when its type changes away from `number`, or the save fails with 400.
+- **Admins can no longer create products.** `POST /seller/products` is for sellers only (403 for admins). Hide any "new product" button in the admin area.

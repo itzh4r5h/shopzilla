@@ -73,11 +73,10 @@ const ensureUnderProductLimit = async (sellerId) => {
 
 // =========================== PRODUCTS ====================================
 
+// sellers only: the route blocks admins
 exports.createProduct = asyncHandler(async (req, res) => {
   const values = validateProduct("createProduct", req.body);
-  if (!isAdmin(req.user)) {
-    await ensureUnderProductLimit(req.user._id);
-  }
+  await ensureUnderProductLimit(req.user._id);
 
   const product = await Product.create({ ...values, seller: req.user._id });
   sendResponse(res, 201, { message: "product created as draft", data: { product } });
