@@ -133,7 +133,7 @@ const NewCategory = ({ target, onClose }) => {
   return (
     <Dialog open={Boolean(target)} onClose={onClose} title={isSub ? `New in ${target.name}.` : "New category."} wide>
       {target && (
-        <fetcher.Form method="post" className="flex flex-col gap-5" key={isSub ? target._id : "top"}>
+        <fetcher.Form method="post" className="flex flex-col gap-5 min-h-0" key={isSub ? target._id : "top"}>
           <input type="hidden" name="intent" value={isSub ? "create-sub" : "create"} />
           {isSub && <input type="hidden" name="parent" value={target._id} />}
           <Field label="Name" name="name" required minLength={2} maxLength={50} autoFocus error={result?.field === "name" ? result.message : undefined} />

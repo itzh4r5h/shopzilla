@@ -22,7 +22,7 @@ export const Dialog = ({ open, onClose, title, children, wide = false }) => {
           <Icon as={X} />
         </button>
       </div>
-      <div className="px-5 pb-5 overflow-y-auto">{children}</div>
+      <div className="px-5 pb-5 overflow-y-auto flex flex-col min-h-0">{children}</div>
     </MuiDialog>
   );
 };

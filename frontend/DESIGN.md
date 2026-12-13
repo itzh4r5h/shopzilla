@@ -168,7 +168,7 @@ Chubbo, cocoa, tabular, no fill. Struck MRP beside it in muted. On a photo or a 
 
 ### Icon (`src/ui/Icon.jsx`, Lucide only)
 
-One library, one stroke: Lucide at stroke 2.25 (`--icon-stroke`), sizes 16 / 20 / 24 / 32, `currentColor`. Decorative unless given a `label`. Category icons are Lucide names stored in `category.icon`, mapped in `src/ui/category-icons.js` and picked with `src/ui/IconPicker.jsx`; unknown names fall back to `Package`. Rating stars are yellow with a cocoa stroke.
+One library, one stroke: Lucide at stroke 2.25 (`--icon-stroke`), sizes 16 / 20 / 24 / 32, `currentColor`. Decorative unless given a `label`. Category icons are Lucide names stored in `category.icon`, mapped in `src/ui/category-icons.js` and picked with `src/ui/IconPicker.jsx` (a search box that also matches category words such as "electronics" through `ICON_KEYWORDS`, then 32px icon tiles with their names; the chosen tile is cobalt); unknown names fall back to `Package`. Rating stars are yellow with a cocoa stroke.
 
 ### Also
 

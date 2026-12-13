@@ -457,6 +457,57 @@
   .avatar > img { width: 100%; height: 100%; object-fit: cover; }
   .avatar--lg { width: 6rem; height: 6rem; }
 
+  /* ---------- Icon picker (category icons) ---------- */
+  .icon-grid {
+    position: relative; /* offsetTop of a tile, for scrolling the chosen one into view */
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    align-content: start;
+    gap: var(--primitive-space-2);
+    /* A fixed height, so the dialog does not jump while searching; in a dialog
+       short of room it shrinks (down to two rows) to keep the action in view. */
+    flex: 0 1 20rem;
+    min-height: 11.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--primitive-space-1);
+  }
+  .icon-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--primitive-space-2);
+    min-height: 5.5rem;
+    padding: var(--primitive-space-3) var(--primitive-space-2);
+    border-radius: var(--sz-radius-inner);
+    background: var(--sz-color-surface);
+    box-shadow: var(--chip-ring);
+    color: var(--sz-color-fg);
+    cursor: pointer;
+    transition: background-color var(--sz-motion-micro) var(--sz-motion-ease);
+  }
+  .icon-tile[hidden] { display: none; }
+  .icon-tile__name {
+    font-size: var(--sz-text-caption);
+    line-height: 1.2;
+    text-align: center;
+    text-transform: capitalize;
+    overflow-wrap: anywhere;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .icon-tile:hover { background: var(--sz-color-highlight-soft); }
+  }
+  .icon-tile:has(> input:checked) {
+    background: var(--sz-color-selected);
+    color: var(--sz-color-on-selected);
+    box-shadow: var(--sz-shadow-selected);
+  }
+  .icon-tile:has(> input:focus-visible) {
+    outline: 3px solid var(--sz-color-focus);
+    outline-offset: var(--primitive-border-rule);
+  }
+
   /* ---------- Tabs (area sub-nav) ---------- */
   .tab {
     display: inline-flex;
@@ -523,7 +574,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .btn, .lift, .icon-btn { transition: none; }
+    .btn, .lift, .icon-btn, .icon-tile { transition: none; }
     .select__list, .select__list[data-up], .select[data-open] .select__list { transform: none; transition-property: opacity, visibility; }
     .select__trigger:active { transform: none; }
     .skeleton, .nav-progress { animation: none; }
