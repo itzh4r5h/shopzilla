@@ -52,6 +52,23 @@
   .btn--sm { height: var(--button-height-sm); padding-inline: var(--button-padding-x-sm); font-size: var(--button-font-size-sm); }
   .btn--lg { height: var(--button-height-lg); padding-inline: var(--button-padding-x-lg); font-size: var(--button-font-size-lg); }
   .btn--block { width: 100%; }
+  /* A button whose label can be long (an order status): it grows to more lines instead of overflowing. */
+  .btn--wrap {
+    height: auto;
+    min-height: var(--button-height-md);
+    padding-block: var(--primitive-space-2);
+    white-space: normal;
+    line-height: var(--primitive-line-height-snug);
+    text-align: center;
+  }
+  /* Its words break between the label's parts first ("Mark as" / "out for delivery"), then inside them. */
+  .btn__label {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 0.3em;
+    min-width: 0;
+  }
 
   .btn--ghost:hover { background: var(--button-ghost-bg-hover); }
 

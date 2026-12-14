@@ -1,12 +1,11 @@
 import { useFetcher, useLoaderData } from "react-router";
-import { ArrowRight } from "lucide-react";
 import { advanceSellerOrder, getSellerOrder } from "../../api/seller";
 import { attempt, load, readBody } from "../../lib/actions";
 import { formatINR, nextStatus, statusTag, sentence } from "../../lib/format";
 import { useActionToast } from "../../hooks/useActionToast";
-import { Icon } from "../../ui/Icon";
 import { PageHeader } from "../../ui/PageHeader";
 import { OrderDetails } from "../../ui/OrderDetails";
+import { MarkAsButton } from "../../ui/MarkAsButton";
 
 export const loader = async ({ params, request }) => (await load(request, getSellerOrder(params.id))).data.order;
 
@@ -32,10 +31,7 @@ export const Component = () => {
           next && (
             <fetcher.Form method="post">
               <input type="hidden" name="status" value={next} />
-              <button className="btn btn--primary" aria-busy={fetcher.state !== "idle"}>
-                <span className="first-letter:uppercase">Mark as {next}</span>
-                <Icon as={ArrowRight} size={18} />
-              </button>
+              <MarkAsButton status={next} aria-busy={fetcher.state !== "idle"} />
             </fetcher.Form>
           )
         }

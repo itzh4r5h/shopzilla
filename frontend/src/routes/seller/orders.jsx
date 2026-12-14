@@ -1,11 +1,12 @@
 import { Link, useFetcher, useLoaderData, useSearchParams } from "react-router";
-import { ArrowRight, MapPin, Truck, UserRound } from "lucide-react";
+import { MapPin, Truck, UserRound } from "lucide-react";
 import { advanceSellerOrder, listSellerOrders } from "../../api/seller";
 import { attempt, load, readBody } from "../../lib/actions";
 import { formatDate, formatINR, nextStatus, ORDER_STATUSES, statusTag, sentence } from "../../lib/format";
 import { useActionToast } from "../../hooks/useActionToast";
 import { Icon } from "../../ui/Icon";
 import { PictureSlot } from "../../ui/PictureSlot";
+import { MarkAsButton } from "../../ui/MarkAsButton";
 import { StatusChips } from "../../ui/StatusChips";
 import { Pagination } from "../../ui/Pagination";
 import { EmptyState } from "../../ui/EmptyState";
@@ -106,10 +107,7 @@ const OrderCard = ({ order: o }) => {
             <fetcher.Form method="post">
               <input type="hidden" name="id" value={o._id} />
               <input type="hidden" name="status" value={next} />
-              <button className="btn btn--primary btn--block" aria-busy={busy} aria-label={`Mark order ${number} as ${next}`}>
-                <span className="first-letter:uppercase">Mark as {next}</span>
-                <Icon as={ArrowRight} size={18} />
-              </button>
+              <MarkAsButton status={next} block aria-busy={busy} aria-label={`Mark order ${number} as ${next}`} />
             </fetcher.Form>
           ) : (
             <p className="text-label font-semibold text-center">{o.status === "cancelled" ? "This order was cancelled." : "This order is delivered."}</p>
