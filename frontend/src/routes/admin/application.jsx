@@ -30,7 +30,7 @@ export const Component = () => {
       <PageHeader title={app.shopName} back="/admin/applications" backLabel="All applications">
         <span className={`tag ${statusTag(app.status)}`}>{SAY[app.status] ?? app.status}</span>
       </PageHeader>
-      <div className="grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-8 items-start">
         <section className="card flex flex-col gap-4">
           <p className="text-lead">{app.description}</p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">

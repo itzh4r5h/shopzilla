@@ -46,7 +46,7 @@ export const Component = () => {
       <Form method="post" className="flex flex-col gap-6 [&_input]:scroll-mb-32 [&_textarea]:scroll-mb-32">
         <div className="card p-6 md:p-10">
           <FormSection id="where" title="Where it's sold." note="The subcategory sets the specs and options below.">
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Select
                 field
                 label="Category"
@@ -75,7 +75,7 @@ export const Component = () => {
           </FormSection>
 
           <FormSection id="details" title="Details.">
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <BasicFields />
             </div>
           </FormSection>

@@ -15,7 +15,7 @@ export const ProductCard = ({ product, index = 0 }) => {
   return (
     <Link
       to={`/products/${slug}`}
-      className="card lift group h-full flex flex-col gap-3 p-3 min-w-0 no-underline text-ink"
+      className="@container card lift group h-full flex flex-col gap-3 p-3 min-w-0 no-underline text-ink"
       aria-label={`${name}, from ${formatINR(priceRange?.min)}${inStock ? "" : ", out of stock"}`}
     >
       <div className="card__photo relative aspect-square">
@@ -35,12 +35,13 @@ export const ProductCard = ({ product, index = 0 }) => {
         {inStock ? (
           <span className="flex flex-col">
             {ranged && <span className="text-caption text-muted">from</span>}
-            <span className="price-tag text-title">{formatINR(priceRange?.min)}</span>
+            <span className="price-tag text-lead @[8.5rem]:text-title">{formatINR(priceRange?.min)}</span>
           </span>
         ) : (
           <span className="tag tag--neutral">Out of stock</span>
         )}
-        <span aria-hidden="true" className="grid place-items-center size-10 rounded-pill bg-primary text-on-primary border-2 border-line transition-transform duration-150 group-hover:-translate-y-0.5">
+        {/* Shown once the card has room for it beside a long price (phones get the price alone). */}
+        <span aria-hidden="true" className="hidden @[11rem]:grid place-items-center size-10 shrink-0 rounded-pill bg-primary text-on-primary border-2 border-line transition-transform duration-150 group-hover:-translate-y-0.5">
           <Icon as={ArrowRight} size={18} />
         </span>
       </div>

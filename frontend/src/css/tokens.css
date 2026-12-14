@@ -30,6 +30,7 @@
   --primitive-color-cobalt-100: oklch(93% 0.035 264);
   --primitive-color-cobalt-600: oklch(50% 0.2 264);
   --primitive-color-cobalt-700: oklch(44% 0.19 264);
+  --primitive-color-mint-300: oklch(87% 0.095 172);
   --primitive-font-display: "Chubbo", "Arial Rounded MT Bold", ui-rounded, sans-serif;
   --primitive-font-body: "General Sans", ui-sans-serif, system-ui, sans-serif;
   --primitive-font-size-xs: 0.8125rem;
@@ -125,6 +126,8 @@
   --sz-color-accent: var(--primitive-color-cobalt-600);
   --sz-color-on-accent: var(--primitive-color-white);
   --sz-color-primary-soft: var(--primitive-color-yellow-200);
+  --sz-color-dock: var(--primitive-color-mint-300);
+  --sz-color-on-dock: var(--primitive-color-ink-900);
   --sz-font-display: var(--primitive-font-display);
   --sz-font-body: var(--primitive-font-body);
   --sz-text-caption: var(--primitive-font-size-xs);
@@ -216,6 +219,13 @@
   --nav-active-bg: var(--sz-color-selected);
   --nav-active-fg: var(--sz-color-on-selected);
   --nav-active-shadow: var(--sz-shadow-selected);
+  --dock-bg: var(--sz-color-dock);
+  --dock-fg: var(--sz-color-on-dock);
+  --dock-border: var(--primitive-border-diecut) solid var(--sz-color-edge);
+  --dock-radius: var(--sz-radius-card);
+  --dock-shadow: var(--sz-shadow-hard);
+  --dock-mark-height: 2rem;
+  --dock-avatar-size: 1.75rem;
   --dialog-bg: var(--sz-color-surface);
   --dialog-border: var(--primitive-border-diecut) solid var(--sz-color-edge);
   --dialog-radius: var(--sz-radius-card);

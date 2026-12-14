@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, redirect, useFetcher, useLoaderData, useSearchParams } from "react-router";
-import { Archive, Check, Crop, Eye, FileClock, ImagePlus, LoaderCircle, PencilLine, Plus, Save, Trash2, Upload, X } from "lucide-react";
+import { Archive, Check, ChevronLeft, ChevronRight, Crop, Eye, FileClock, ImagePlus, LoaderCircle, PencilLine, Plus, Save, Trash2, Upload, X } from "lucide-react";
+import { Swiper, SwiperSlide } from "swiper/react";
+import { A11y, Pagination } from "swiper/modules";
+import "swiper/css";
+import "swiper/css/a11y";
+import "swiper/css/pagination";
 import { getCategory } from "../../api/catalog";
 import { attempt, load, readBody, unknownIntent } from "../../lib/actions";
 import { formatINR, optionText, statusTag, sentence } from "../../lib/format";
@@ -222,7 +227,7 @@ const Steps = ({ created, photos, variants, onPublish, busy }) => {
   return (
     <section aria-labelledby="steps-title" className="card card--highlight p-6 md:p-8 flex flex-col gap-5">
       <h2 id="steps-title" className="h-heading" role={created ? "status" : undefined}>{created ? "We saved the draft." : "Finish the draft."}</h2>
-      <ol className="grid sm:grid-cols-3 gap-4">
+      <ol className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {steps.map((s, i) => (
           <li key={s.title} className="flex items-start gap-3">
             <StepMark n={i + 1} done={s.done} />
@@ -262,7 +267,7 @@ const Details = ({ product, definition, usedValues }) => {
     <fetcher.Form method="post" className="card p-6 md:p-10">
       <input type="hidden" name="subcategory" value={product.subcategory._id} />
       <FormSection id="details" title="Details." note={`${product.category.name} / ${product.subcategory.name}`}>
-        <div className="grid sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <BasicFields product={product} />
         </div>
       </FormSection>
@@ -276,7 +281,7 @@ const Details = ({ product, definition, usedValues }) => {
           <OptionFields product={product} definition={definition} usedValues={usedValues} labelledBy="options-title" />
         </FormSection>
       )}
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-10 pt-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-10 pt-6">
         <button name="intent" value="details" className="btn btn--primary w-fit lg:col-start-2" aria-busy={fetcher.state !== "idle"}>
           <Icon as={Save} size={18} />Save details
         </button>
@@ -297,6 +302,16 @@ const Images = ({ product, definition }) => {
   const photoOption = product.options.find((o) => o.name === photoName) ?? null;
   const count = product.media.reduce((s, g) => s + g.images.length, 0);
   const groups = [{ optionValue: null, label: "General" }, ...(photoOption?.values ?? []).map((v) => ({ optionValue: v, label: v }))];
+  // Every photo in one reel, general ones first. Where photos go by colour, each is marked with
+  // its group, and "General" means every colour.
+  const photos = groups.flatMap((g) =>
+    (product.media.find((m) => m.optionValue === g.optionValue)?.images ?? []).map((im) => ({ ...im, group: photoName ? g.label : null }))
+  );
+  const deleting = remove.state !== "idle" ? remove.formData?.get("fileId") : null;
+  const [reel, setReel] = useState(null);
+  // Whether the reel is at its first or last photo; both when every photo fits and nothing scrolls.
+  const [edges, setEdges] = useState({ start: true, end: true });
+  const readEdges = (s) => setEdges((e) => (e.start === s.isBeginning && e.end === s.isEnd ? e : { start: s.isBeginning, end: s.isEnd }));
 
   const [pending, setPending] = useState([]); // [{ key, original, file, url, name, hex, named }]
   const [reading, setReading] = useState(false);
@@ -362,43 +377,67 @@ const Images = ({ product, definition }) => {
   }, [upload.state, upload.data]);
 
   return (
-    <section aria-labelledby="photos-title" className="card p-6 md:p-10 grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-x-10 gap-y-6">
-      {/* Left: the photos the product has, by group. Right: adding more. */}
+    <section aria-labelledby="photos-title" className="card p-6 md:p-10 grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-x-10 gap-y-6">
+      {/* Left: the photos the product has, in a reel. Right: adding more. */}
       <div className="flex flex-col gap-5 min-w-0">
-      <div className="flex items-end justify-between gap-3">
-        <h2 id="photos-title" className="h-heading">Photos.</h2>
-        <span className="text-label font-bold">{count} of 10</span>
-      </div>
-      {count === 0 && (
-        <p className="grid place-items-center min-h-40 flex-1 rounded-inner border-2 border-dashed border-line text-label text-muted text-center p-6">There are no photos yet.</p>
-      )}
-      {count > 0 && groups.map((g) => {
-        const imgs = product.media.find((m) => m.optionValue === g.optionValue)?.images ?? [];
-        if (!imgs.length && g.optionValue !== null) return null;
-        return (
-          <div key={g.label} className="flex flex-col gap-2">
-            <h3 className="font-bold text-label">{g.label}</h3>
-            {imgs.length ? (
-              <ul className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-5 gap-2">
-                {imgs.map((im) => (
-                  <li key={im.fileId} className="relative aspect-square rounded-inner overflow-hidden bg-surface">
-                    <img src={im.url} alt="" className="w-full h-full object-cover" />
-                    <remove.Form method="post" className="absolute top-1 right-1">
-                      <input type="hidden" name="fileId" value={im.fileId} />
-                      <button name="intent" value="delete-image" className="icon-btn size-7 bg-surface" aria-label={`Delete ${g.label} photo`} onClick={guard({ title: "Delete this photo?" })}>
-                        <Icon as={X} size={16} />
-                      </button>
-                    </remove.Form>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-label">There are no general photos.</p>
+        <div className="flex items-end justify-between gap-3">
+          <h2 id="photos-title" className="h-heading whitespace-nowrap">Photos.</h2>
+          <div className="flex items-center gap-3">
+            <span className="text-label font-bold whitespace-nowrap">{count} of 10</span>
+            {/* Phones swipe the reel, as on the product page; the arrows are for wider screens. */}
+            {!(edges.start && edges.end) && (
+              <span className="hidden sm:flex gap-2">
+                <button type="button" className="icon-btn size-9" aria-label="Previous photo" aria-controls="photo-reel" disabled={edges.start} onClick={() => reel?.slidePrev()}>
+                  <Icon as={ChevronLeft} size={18} />
+                </button>
+                <button type="button" className="icon-btn size-9" aria-label="Next photo" aria-controls="photo-reel" disabled={edges.end} onClick={() => reel?.slideNext()}>
+                  <Icon as={ChevronRight} size={18} />
+                </button>
+              </span>
             )}
           </div>
-        );
-      })}
-
+        </div>
+        {photos.length ? (
+          // Sized by the column, not the window: one photo and a peek of the next in a narrow
+          // column, two from 440px, three from 760px.
+          <Swiper
+            id="photo-reel"
+            className="photo-reel"
+            modules={[Pagination, A11y]}
+            pagination={{ clickable: true }}
+            grabCursor
+            breakpointsBase="container"
+            slidesPerView={1.15}
+            spaceBetween={12}
+            breakpoints={{ 440: { slidesPerView: 2, spaceBetween: 16 }, 760: { slidesPerView: 3, spaceBetween: 16 } }}
+            onSwiper={(s) => {
+              setReel(s);
+              readEdges(s);
+            }}
+            onProgress={readEdges}
+          >
+            {photos.map((im, i) => (
+              <SwiperSlide key={im.fileId} className={deleting === im.fileId ? "opacity-50" : undefined} aria-busy={deleting === im.fileId || undefined}>
+                <div className="card__photo relative aspect-square">
+                  <img src={im.url} alt={im.group ? `${im.group} photo` : `Photo ${i + 1}`} />
+                  {im.group && (
+                    <span className="absolute top-2 left-2 max-w-[calc(100%-4.5rem)] truncate rounded-pill bg-inverse text-on-inverse text-caption font-bold px-2.5 py-1">
+                      {im.group}
+                    </span>
+                  )}
+                  <remove.Form method="post" className="absolute top-2 right-2">
+                    <input type="hidden" name="fileId" value={im.fileId} />
+                    <button name="intent" value="delete-image" className="icon-btn bg-surface" aria-label={`Delete ${im.group ? `${im.group} ` : ""}photo ${i + 1}`} onClick={guard({ title: "Delete this photo?" })}>
+                      <Icon as={X} size={20} />
+                    </button>
+                  </remove.Form>
+                </div>
+              </SwiperSlide>
+            ))}
+          </Swiper>
+        ) : (
+          <p className="grid place-items-center min-h-40 flex-1 rounded-inner border-2 border-dashed border-line text-label text-muted text-center p-6">There are no photos yet.</p>
+        )}
       </div>
 
       <div className="flex flex-col gap-3 pt-6 lg:pt-0 lg:pl-10 border-t-2 lg:border-t-0 lg:border-l-2 border-dashed border-line">
@@ -488,10 +527,12 @@ const Variants = ({ product, variants, specs, photoName }) => {
         </button>
       </div>
       {variants.length ? (
-        <div className="card card--flat p-0 overflow-x-auto">
-          <table className="table min-w-[44rem]">
-            <thead><tr><th>Variant</th><th>SKU</th><th className="text-right">Price</th><th className="text-right">MRP</th><th>Stock</th><th>Sold</th><th /></tr></thead>
-            <tbody>
+        <div className="card card--flat p-0 overflow-clip lg:overflow-x-auto">
+          {/* Below lg each variant is a block of its own (.table--variants), one across on phones and
+              two on tablets; the roles keep it a table for screen readers. */}
+          <table role="table" className="table table--variants max-lg:block lg:min-w-[44rem]">
+            <thead role="rowgroup"><tr role="row"><th role="columnheader">Variant</th><th role="columnheader">SKU</th><th role="columnheader" className="text-right">Price</th><th role="columnheader" className="text-right">MRP</th><th role="columnheader">Stock</th><th role="columnheader">Sold</th><th role="columnheader"><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody role="rowgroup">
               {variants.map((v) => <VariantRow key={v._id} v={v} specs={specs} onEdit={() => setEditing(v)} />)}
             </tbody>
           </table>
@@ -565,23 +606,23 @@ const VariantRow = ({ v, specs, onEdit }) => {
   const fetcher = useFetcher();
   useActionToast(fetcher);
   return (
-    <tr className={fetcher.state !== "idle" ? "opacity-60" : ""}>
-      <td>
+    <tr role="row" className={fetcher.state !== "idle" ? "opacity-60" : ""}>
+      <td role="cell" className="variant__name">
         <span className="font-bold">{optionText(v.optionValues) || "Single"}</span>
         {details && <span className="block text-label text-muted">{details}</span>}
       </td>
-      <td className="text-label">{v.sku}</td>
-      <td className="text-right figure">{formatINR(v.price)}</td>
-      <td className="text-right text-muted">{v.mrp ? formatINR(v.mrp) : "–"}</td>
-      <td>
-        <fetcher.Form method="post" className="flex gap-2 items-center">
+      <td role="cell" data-label="SKU" className="variant__sku text-label">{v.sku}</td>
+      <td role="cell" data-label="Price" className="variant__price lg:text-right figure">{formatINR(v.price)}</td>
+      <td role="cell" data-label="MRP" className="variant__mrp lg:text-right text-muted">{v.mrp ? formatINR(v.mrp) : "–"}</td>
+      <td role="cell" data-label="Stock" className="variant__stock">
+        <fetcher.Form method="post" className="flex max-lg:flex-wrap gap-2 items-center">
           <input type="hidden" name="variantId" value={v._id} />
           <input name="stock" type="number" min="0" step="1" defaultValue={v.stock} key={v.stock} aria-label={`Stock for ${optionText(v.optionValues)}`} className={`input h-9 w-20 ${v.stock === 0 ? "border-danger" : ""}`} />
           <button name="intent" value="stock" className="btn btn--ghost btn--sm">Set stock</button>
         </fetcher.Form>
       </td>
-      <td>{v.isActive ? <span className="tag tag--success">Yes</span> : <span className="tag tag--neutral">Hidden</span>}</td>
-      <td>
+      <td role="cell" data-label="Sold" className="variant__sold">{v.isActive ? <span className="tag tag--success">Yes</span> : <span className="tag tag--neutral">Hidden</span>}</td>
+      <td role="cell" className="variant__actions">
         <fetcher.Form method="post" className="flex gap-2 justify-end">
           <input type="hidden" name="variantId" value={v._id} />
           <button type="button" className="icon-btn size-9" aria-label="Edit variant" onClick={onEdit}><Icon as={PencilLine} size={16} /></button>

@@ -13,8 +13,9 @@ export const Avatar = ({ user, className = "" }) => (
 );
 
 /**
- * The avatar button and its menu: Home and Orders live here (not in the bar),
- * plus profile, the seller or admin area, and sign out.
+ * The avatar button and its menu (md and up): Home and Orders live here (not in the bar),
+ * plus profile, the seller or admin area, and sign out. Phones get the links as tabs on
+ * the dock instead (BottomBar.jsx), and Sign out in the top bar.
  */
 export const ProfileMenu = ({ user, placement = "top" }) => {
   const [anchor, setAnchor] = useState(null);

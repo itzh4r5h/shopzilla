@@ -36,7 +36,7 @@ export const SpecFields = ({ product = {}, definition, labelledBy }) => {
   const variantSpecs = (definition?.specs ?? []).filter(isVariantSpec);
   if (!productSpecs.length && !variantSpecs.length) return null;
   return (
-    <fieldset className="grid sm:grid-cols-2 gap-4" aria-labelledby={labelledBy}>
+    <fieldset className="grid grid-cols-1 sm:grid-cols-2 gap-4" aria-labelledby={labelledBy}>
       {/* With labelledBy the page shows the heading itself, beside the fields. */}
       {!labelledBy && <legend className={`${LEGEND} pb-3`}>Specs that buyers filter by</legend>}
       {productSpecs.map((s) => (

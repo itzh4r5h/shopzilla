@@ -131,8 +131,23 @@
   width: 100%;
 }
 
-.swiper-pagination-bullet-active {
-  background-color: var(--sz-color-primary) !important;
+/* Swiper's own colour variables, so a gallery can set its own: the product page's current
+   bullet is yellow. */
+.swiper {
+  --swiper-pagination-color: var(--sz-color-primary);
+}
+
+/* The product's photos on the manage page (routes/manage/product.jsx): the bullets sit under the
+   photos, with no room kept when every photo fits, and the current one is cobalt. Here, beside
+   Swiper's own unlayered CSS, so it wins over Swiper's padding. */
+.swiper.photo-reel {
+  padding-block-end: var(--primitive-space-6);
+  --swiper-pagination-bottom: 0px;
+  --swiper-pagination-color: var(--sz-color-selected);
+  --swiper-pagination-bullet-inactive-color: var(--sz-color-fg);
+}
+.swiper.photo-reel:has(.swiper-pagination-lock) {
+  padding-block-end: 0;
 }
 
 input::-webkit-outer-spin-button,

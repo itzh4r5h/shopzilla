@@ -83,7 +83,7 @@ export const Component = () => {
       <PageHeader title="Your profile." lead={params.get("google_user") ? "You signed in with Google. Welcome to ShopZilla." : undefined} />
       <div className="flex flex-col gap-8">
         <PictureCard user={user} />
-        <div className="grid lg:grid-cols-2 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
           <div className="flex flex-col gap-8">
             <NameCard user={user} />
             <EmailCard user={user} />
@@ -251,7 +251,7 @@ const Addresses = ({ list }) => {
         Addresses.
       </h2>
       {/* gap-6 leaves room for each card's corner edit badge. */}
-      <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {list.map((a) => (
           <li key={a._id}>
             <AddressCard address={a} onEdit={() => setEditing(a)} />

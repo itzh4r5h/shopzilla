@@ -14,7 +14,9 @@ export const Dialog = ({ open, onClose, title, children, wide = false }) => {
       scroll="paper"
       fullWidth
       maxWidth={wide ? "md" : "sm"}
-      slotProps={{ paper: { sx: { m: 1.5 } } }}
+      // 12px from the screen edges on phones. fullWidth alone keeps 32px a side, which leaves a
+      // 360px phone a 296px dialog; maxWidth still caps it on larger screens.
+      slotProps={{ paper: { sx: { m: 1.5, width: "calc(100% - 24px)", maxHeight: "calc(100% - 24px)" } } }}
     >
       <div className="flex items-start justify-between gap-4 p-5 pb-2">
         <h2 id={id} className="h-heading">{title}</h2>

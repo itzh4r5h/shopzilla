@@ -27,7 +27,7 @@ export const AddressFields = ({ value = {}, prefix = "", withPhone = true }) => 
   const keepCity = value.city && value.state === state && !cities.some((c) => c.name === value.city);
 
   return (
-    <div className="grid sm:grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <Field label="Street address" name={n("address")} required maxLength={255} defaultValue={value.address} autoComplete="street-address" className="sm:col-span-2" />
       <Select
         field

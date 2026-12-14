@@ -77,7 +77,7 @@ const ApplyForm = ({ shop }) => {
   const fetcher = useFetcher();
   useActionToast(fetcher);
   return (
-    <div className="grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-10 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-10 items-start">
       <fetcher.Form method="post" className="card p-6 md:p-8 flex flex-col gap-5">
         <Field label="Shop name" name="shopName" required minLength={3} maxLength={60} defaultValue={shop?.shopName} hint="3 to 60 characters, with letters or digits" />
         <Field label="What do you sell?" as="textarea" name="description" required minLength={20} maxLength={1000} defaultValue={shop?.description} className="[&_textarea]:min-h-32" hint="20 to 1000 characters" />

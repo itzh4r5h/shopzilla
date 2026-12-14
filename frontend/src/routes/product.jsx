@@ -119,9 +119,9 @@ export const Component = () => {
         The photo and the details share their own grid, so the sticky photo stays beside the details
         and stops where they end, before the reviews.
       */}
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-10 lg:gap-14 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-8 md:gap-10 lg:gap-14 items-start">
       {/* Pictures */}
-      <div className="lg:sticky lg:top-24">
+      <div className="min-w-0 md:sticky md:top-24">
         <div className="diecut rounded-photo overflow-hidden bg-slot aspect-square">
           {images.length ? (
             <Swiper modules={[SwiperPagination]} pagination={{ clickable: true }} className="h-full" key={chosen[photoOption]}>
@@ -331,7 +331,7 @@ const Reviews = ({ product, reviews, myReview }) => {
       <Suspense fallback={<SkeletonLines lines={6} />}>
         <Await resolve={reviews} errorElement={<p>The reviews did not load.</p>}>
           {({ reviews: list, rating }) => (
-            <div className="grid md:grid-cols-[16rem_minmax(0,1fr)] gap-10">
+            <div className="grid grid-cols-1 md:grid-cols-[16rem_minmax(0,1fr)] gap-10">
               <Breakdown rating={rating} />
               {list.length ? (
                 <ul className="flex flex-col">

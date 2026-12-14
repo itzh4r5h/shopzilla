@@ -76,7 +76,7 @@ export const Component = () => {
     <div className="wrap flex flex-col gap-6 pt-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="h-section">Sellers.</h1>
-        <Form role="search" className="relative min-w-[14rem]">
+        <Form role="search" className="relative w-full sm:w-auto sm:min-w-[14rem]">
           <label htmlFor="seller-q" className="sr-only">Search shops</label>
           <Icon as={Search} size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input id="seller-q" name="search" type="search" defaultValue={params.get("search") ?? ""} placeholder="Shop name" className="input input--pill h-9 pl-9" />
@@ -99,7 +99,7 @@ export const Component = () => {
             </label>
             <p className="text-label text-muted">Select sellers to give them their own limit.</p>
           </div>
-          <ul className="grid md:grid-cols-2 gap-5">
+          <ul className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {sellers.map((s, i) => (
               <SellerCard key={s._id} shop={s} tone={["card--primary", "card--highlight", "", "card--inverse"][i % 4]} picked={picked.has(s.user._id)} onToggle={() => toggle(s.user._id)} />
             ))}
@@ -149,22 +149,34 @@ const SellerCard = ({ shop: s, tone, picked, onToggle }) => {
   return (
     // The checkbox sits beside the link, not inside it: a control inside a link is invalid HTML.
     <li className="relative">
-      <Link to={`/admin/sellers/${s.user._id}`} className={`card h-full flex flex-col gap-3 no-underline ${tone}`} data-selected={picked || undefined}>
+      <Link to={`/admin/sellers/${s.user._id}`} className={`card seller-card h-full flex flex-col gap-3 no-underline ${tone}`} data-selected={picked || undefined}>
         <span className="flex items-start gap-3 pr-28">
           <span className="min-w-0">
-            <span className="flex items-center gap-1 font-display text-title leading-tight">
+            {/* The arrow follows the name's last word, however the name wraps. */}
+            <span className="block font-display text-title leading-tight">
               {s.shopName}
-              <Icon as={ChevronRight} />
+              <Icon as={ChevronRight} className="inline-block ml-1 align-[-0.125em]" />
             </span>
             <span className="block text-label font-semibold">{s.user.name}, {s.address.city}</span>
           </span>
         </span>
-        <span className="grid grid-cols-3 gap-3 text-label font-bold">
-          <span><span className="block font-display text-title">{formatINR(s.earnings.sales)}</span>sales</span>
-          <span><span className="block font-display text-title">{formatINR(s.earnings.commission)}</span>commission</span>
-          <span>
-            <span className="block font-display text-title">{s.products}/{s.productLimit}</span>
-            products{own && <span className="tag ml-2">Own limit</span>}
+        {/* Rows like a sum on a narrow card, three columns on a wide one (.seller-figures). */}
+        <span className="seller-figures">
+          <span className="seller-figure">
+            <span className="seller-figure__value">{formatINR(s.earnings.sales)}</span>
+            <span className="seller-figure__label">sales</span>
+          </span>
+          <span className="seller-figure">
+            <span className="seller-figure__value">{formatINR(s.earnings.commission)}</span>
+            <span className="seller-figure__label">commission</span>
+          </span>
+          <span className="seller-figure">
+            <span className="seller-figure__value">{s.products}/{s.productLimit}</span>
+            <span className="seller-figure__label">
+              products
+              {/* The tag is pink: on the pink card it turns cream, as the Select chip is. */}
+              {own && <span className={`tag seller-figure__tag ${tone === "card--highlight" ? "bg-surface text-ink" : ""}`}>Own limit</span>}
+            </span>
           </span>
         </span>
       </Link>
@@ -188,11 +200,20 @@ const SelectionBar = ({ ids, platformLimit, onDone }) => {
   const busy = fetcher.state !== "idle";
   return (
     <div className="sticky bottom-24 md:bottom-4 z-30" role="region" aria-label="Selected sellers">
-      <fetcher.Form method="post" className="card flex flex-wrap items-end gap-x-4 gap-y-3 py-4">
+      {/*
+        Phones: the count with the clear button beside it, then the limit and Set limit, then the
+        platform limit. Tablets: the limit and both buttons on one line under the count. From lg
+        it is all one line. The clear button is placed in the grid's first row; it stays last in
+        the source, so it is still the last stop for the keyboard.
+      */}
+      <fetcher.Form
+        method="post"
+        className="card grid grid-cols-[minmax(0,1fr)_auto_auto] sm:grid-cols-[auto_auto_minmax(0,1fr)_auto] items-end gap-3 py-4 lg:flex lg:flex-wrap lg:gap-x-4"
+      >
         {ids.map((id) => (
           <input key={id} type="hidden" name="id" value={id} />
         ))}
-        <p className="font-bold self-center mr-auto" aria-live="polite">{plural(ids.length, "seller", "sellers")} selected</p>
+        <p className="font-bold self-center col-span-2 sm:col-span-3 lg:mr-auto" aria-live="polite">{plural(ids.length, "seller", "sellers")} selected</p>
         <Field
           label="Their product limit"
           name="limit"
@@ -200,18 +221,18 @@ const SelectionBar = ({ ids, platformLimit, onDone }) => {
           min="0"
           step="1"
           placeholder={String(platformLimit)}
-          className="w-44"
+          className="sm:w-44"
           error={result?.field === "selected" ? result.message : undefined}
         />
-        <button name="intent" value="selected" className="btn btn--primary" aria-busy={busy}>
+        <button name="intent" value="selected" className="btn btn--primary col-span-2 sm:col-span-1" aria-busy={busy}>
           <Icon as={Save} size={18} />
           Set limit
         </button>
-        <button name="intent" value="selected-reset" formNoValidate className="btn btn--ghost" aria-busy={busy}>
+        <button name="intent" value="selected-reset" formNoValidate className="btn btn--ghost col-span-3 sm:col-span-1 justify-self-start" aria-busy={busy}>
           <Icon as={RotateCcw} size={18} />
           Use the platform limit
         </button>
-        <button type="button" className="icon-btn" aria-label="Clear the selection" onClick={onDone}>
+        <button type="button" className="icon-btn row-start-1 col-start-3 sm:col-start-4 justify-self-end self-center lg:self-auto" aria-label="Clear the selection" onClick={onDone}>
           <Icon as={X} size={20} />
         </button>
       </fetcher.Form>

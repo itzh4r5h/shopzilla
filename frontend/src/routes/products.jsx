@@ -68,7 +68,7 @@ export const Component = () => {
         </div>
       </header>
 
-      <div className="grid lg:grid-cols-[16rem_minmax(0,1fr)] gap-10 pt-2">
+      <div className="grid grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)] gap-10 pt-2">
         {/*
           Stays in view while the products scroll, so a filter is always one click away.
           Taller than the screen, it scrolls on its own; its padding keeps focus rings inside.

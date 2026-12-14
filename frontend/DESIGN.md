@@ -49,7 +49,8 @@ Components read component tokens. Pages read semantic tokens through Tailwind ut
 | **Highlight (pink)** | `--sz-color-highlight`, `-soft` | `bg-highlight` | count badges, summary cards, the seller hub band |
 | **Selected (cobalt)** | `--sz-color-selected` / `--sz-shadow-selected` | `bg-selected`, `shadow-selected` | every active or selected state: tab, chip, pagination, nav item, picked icon. White text, cocoa outline, small hard shadow |
 | Accent (cobalt fill) | `--sz-color-accent`, `--sz-color-on-accent` | `bg-accent`, `text-on-accent` | one promo tile, one icon tint per rotation. Never a state |
-| Inverse (cocoa) | `--sz-color-inverse` | `bg-inverse` | the footer, the phone bottom bar, the admin title card, the dark button |
+| Inverse (cocoa) | `--sz-color-inverse` | `bg-inverse` | the footer, the admin title card, the dark button |
+| Dock (mint) | `--sz-color-dock`, `--sz-color-on-dock` | `.dock` | the phone bottom bar only. Mint is used nowhere else, so the bar never reads as the cocoa footer, a yellow action or a pink highlight |
 | Picture slot | `--sz-color-slot` | `bg-slot` | behind product images while they load |
 | Status | `--sz-color-success`/`danger`/`info`/`warning` (+`-soft`) | `text-success`, `bg-danger-soft`, ... | order status, stock, form errors |
 
@@ -93,7 +94,7 @@ Both faces come from Fontshare (free for commercial use), loaded in `index.html`
 | Colour from photo (seller upload review) | `.swatch-dot` + `Select field` per photo | each chosen photo is read with Color Thief and named from our shopping palette (`src/lib/colour.js`); the seller sees thumbnail, colour dot and the name, can change it or pick General, then adds all at once. The photo option has no fixed values |
 | Photo | `.card__photo` | inner radius 14px, slot tint behind |
 | Edge only | `.diecut` | outline, radius and shadow on any element |
-| Dialog | MUI `Dialog` via `src/ui/Dialog.jsx` | outlined, padding `space-5` |
+| Dialog | MUI `Dialog` via `src/ui/Dialog.jsx` | outlined, padding `space-5`; on phones 12px from every screen edge (full width less 24px). A form dialog's main button is full width on phones, with any secondary action small and centred under it (the review dialog); from sm they share one row |
 | Confirm dialog | `useConfirm()` from `src/hooks/useConfirm.js`, mounted by `ConfirmProvider` (`src/ui/ConfirmDialog.jsx`) in the root | every delete asks here, never the browser `confirm()`: an `alertdialog` with a red trash badge, the question as title, the consequence as body, Cancel (focused first) and a red Delete. `confirm(opts)` for scripted submits, `guard(opts)` on a submit button. Cart "Remove" does not ask |
 | Divider | `border-t-2 border-dashed border-rule` | 2px dashed rule |
 | Table | `.table` | square, dashed row rules, muted heads, no outline |
@@ -144,6 +145,22 @@ Surface bg, 2px cocoa border, 14px radius, 44px min height. Invalid: `aria-inval
 
 One link. The photo on a tinted panel (`PictureSlot` rotates the tints) with a rating pill on its top-left corner, the brand in muted, the name in General Sans 600, then the price in Chubbo (with a small "from" above it when the variants differ) and a round yellow arrow that only shows the card is a link. Out of stock replaces the price with `.tag.tag--neutral`.
 
+### Manage tile (`ProductTile` in `src/routes/manage/products.jsx`)
+
+The seller's and admin's product cards. From xl (desktop): four photo cards across, like the shop's (photo with the status tags on it, brand and category, name, price, then a dashed rule and the actions: view, Archive or Publish, delete). Below xl (phones and tablets) each product is a row: a 6rem photo (7rem from sm) beside the details, the status tags beside the price (under it when the price is long), and the actions in one line pinned to the bottom. Rows go one across on phones, two from sm (iPad portrait), three from lg (iPad landscape). The name's link covers the card; the actions sit above it.
+
+### Seller card (`SellerCard` in `src/routes/admin/sellers.jsx`)
+
+A linked card per shop, the four card tones in turn, with a Select chip at its top right (cream while unticked, so it reads on every tone). The name's arrow follows its last word however it wraps. Its figures (`.seller-figures`, pinned to the card's foot so they line up across a row) depend on the card's own width: under 25rem (phones, and tablets two across) they are rows like a sum, the label at the start and the Chubbo figure at the end; from 25rem three columns, figure over label, each figure shrinking with its column (at most 16cqi) so a long one never spills. "Own limit" is a tag beside "Products" in a row and on a line of its own in a column; on the pink card it is cream. The selection bar sticks above the dock: on phones the count with the clear button beside it, then the limit with Set limit, then Use the platform limit; on tablets the limit and both buttons share a line under the count; from lg one line.
+
+### Photo reel (`.photo-reel` in `src/routes/manage/product.jsx`)
+
+The product's photos in the seller's and admin's editor: a Swiper of square photo frames (`.card__photo`, the slot tint behind cut-outs), as on the product page. Where photos go by colour, each frame carries its group ("General" or the colour) on a cocoa pill at its top left; every frame has a round surface `.icon-btn` with an X at its top right that deletes the photo after a confirm. The reel is sized by its column, not the window: one photo and a peek of the next below 440px, two from 440px, three from 760px. The bullets sit under the frames with the current one cobalt, and take no room when every photo fits. From sm, previous and next `.icon-btn`s sit beside the count while there is more to see; phones swipe. Its rules live in `src/css/index.css`, beside Swiper's own CSS, which is not in a layer.
+
+### Variant blocks (`.table--variants` in `src/routes/manage/product.jsx`)
+
+The variants of a product in the seller's and admin's editor. From lg (desktop) a `.table` in a flat card. Below lg each variant is a block in the same card: the name (and its spec values) with edit and delete at the top right, the SKU under it with an inline caption, price (Chubbo) and MRP side by side, then the stock input with Set stock and, at the end of that line, Sold, level with the input. The blocks run in columns at least 20rem wide, so one across on phones and two on tablets, parted by the table's dashed rule (a column rule between columns, a top rule between blocks). Captions are General Sans, even over a Chubbo figure. The markup keeps the ARIA table roles, so screen readers still get a table.
+
 ### Price (`.price-tag` + `.price-mrp`)
 
 Chubbo, cocoa, tabular, no fill. Struck MRP beside it in muted. On a photo or a coloured panel it may sit on a cocoa pill (`rounded-pill bg-inverse text-on-inverse`).
@@ -156,16 +173,16 @@ Chubbo, cocoa, tabular, no fill. Struck MRP beside it in muted. On a photo or a 
 
 ### Navigation
 
-- **Top bar:** cream, sticky, a 2px cocoa rule below. The Chubbo "ShopZilla" wordmark, a pill search field, then (md and up) the cart and the avatar.
+- **Top bar:** cream, sticky, a 2px cocoa rule below. md and up: the Chubbo "ShopZilla" wordmark, a pill search field, then the cart and the avatar (or a yellow Sign in when signed out). Phones: the wordmark, a plain search icon and, when signed in, a small ghost "Sign out" (the same `POST /signout` as the menu). The search icon opens the pill field over the whole bar, revealed leftward from the icon (`.search-pop`, a clip-path reveal on `--select-enter`; a fade under reduced motion), focused, with a close button. Escape or the close button shuts it and returns focus to the icon; a search, or any other navigation, closes it; so does moving focus out of it.
 - **Cart:** an icon only (`.icon-btn`, `aria-label="Cart, N items"`) with a pink `.count-badge`.
-- **Avatar menu (`.avatar` button + MUI Menu):** the profile picture, or Lucide `CircleUserRound` on yellow. It holds Home, Orders, Profile, Sell on ShopZilla / Seller hub, Admin and Sign out. The current page's item is cobalt.
-- **Bottom bar (below md only):** an outlined cocoa pill with the cart and the avatar.
-- **Area tabs (`.tab` links in `src/ui/AreaLayout.jsx`):** inside the seller (pink) and admin (cocoa) title card, an outlined card within the page width with even padding round the title and tabs. Tabs scroll sideways on phones and wrap from md up. A tab with nothing behind it is left out ("Out of stock" appears once the area has a product). Surface pills; the current one is cobalt.
+- **Avatar menu (`.avatar` button + MUI Menu, md and up):** the profile picture, or Lucide `CircleUserRound` on yellow. It holds Home, Orders, Profile, Sell on ShopZilla / Seller hub, Admin and Sign out. The current page's item is cobalt.
+- **Dock (`.dock` in `src/ui/layout/BottomBar.jsx`, below md, signed in only):** a mint card fixed 12px above the bottom edge: 2px cocoa outline, card radius, the hard drop. Phones have no avatar menu: its links are tabs here, an icon on a 32px pill over a caption label, in this order: Home, Orders, Cart (pink count badge on the icon's shoulder), Sell on ShopZilla ("Sell") / Seller hub / Admin by role, then Profile (the profile picture when there is one). Sign out is in the top bar. The current tab's pill is cobalt and its label bold. Tabs share the width and never shrink below their label; labels stay at least 8px apart. The dock is as wide as its tabs need (`--dock-items` × 4.75rem, capped at the screen). On phones narrower than about 340px "Seller hub" shortens to "Seller" (its accessible name stays "Seller hub"). Its top edge stays under 96px, so the `sticky bottom-24` save bars never overlap it, and the footer only leaves room under it when it is there. Signed out there is no dock: Sign in and Create account are in the home banner.
+- **Area tabs (`.tab` links in `src/ui/AreaLayout.jsx`):** inside the seller (pink) and admin (cocoa) title card, an outlined card within the page width with even padding round the title and tabs. Tabs scroll sideways on phones, with the current one brought to the middle of the strip on each page (only the strip moves, never the page), and wrap from md up. A tab with nothing behind it is left out ("Out of stock" appears once the area has a product). Surface pills; the current one is cobalt.
 - **Footer:** a slim cocoa bar in three columns (one centred stack below md): the Chubbo wordmark on the left, "Made by Harsh" in the centre, and GitHub, X and LinkedIn icon links on the right. Brand marks are inline SVGs (Simple Icons paths) because Lucide has no brand logos; each link has an `aria-label`.
 
 ### Home page (`src/routes/home.jsx`)
 
-1. Promo stage: a yellow banner (8 of 12 columns) with the headline, two actions and the newest product that has a photo; beside it two tiles, pink (top rated) and cobalt (sell, seller hub or admin, by role).
+1. Promo stage: a yellow banner (8 of 12 columns) with the headline, two actions and the newest product that has a photo; beside it two tiles, pink (top rated) and cobalt (sell, seller hub or admin, by role). On phones, signed-out visitors also get a row of two small ghost buttons, Sign in and Create account, under a dashed rule below the actions (phones have no sign-in in the bars).
 2. Service strip: four outlined tiles, each a fact the backend enforces (free shipping over ₹500, one payment, Razorpay, reviews only from buyers).
 3. Shop by category: an icon tile per active category.
 4. New products: chips as tabs (`?shelf=<category id>`), five columns on lg.

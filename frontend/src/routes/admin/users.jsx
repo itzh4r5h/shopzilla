@@ -37,7 +37,7 @@ export const Component = () => {
       <h1 className="h-section">Users. <span className="text-muted">{pagination?.total}</span></h1>
       <div className="flex flex-wrap items-center gap-3">
         <StatusChips param="role" label="Filter by role" options={[{ value: "user", label: "Buyers" }, { value: "seller", label: "Sellers" }, { value: "admin", label: "Admins" }]} />
-        <Form role="search" className="relative ml-auto min-w-[14rem]">
+        <Form role="search" className="relative w-full sm:w-auto sm:ml-auto sm:min-w-[14rem]">
           {params.get("role") && <input type="hidden" name="role" value={params.get("role")} />}
           <label htmlFor="user-q" className="sr-only">Search users</label>
           <Icon as={Search} size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
@@ -46,9 +46,10 @@ export const Component = () => {
       </div>
       {users.length ? (
         <div className="card card--flat p-0 overflow-x-auto">
-          <table className="table min-w-[40rem]">
-            <thead><tr><th>Person</th><th>Joined</th><th>Role</th><th /></tr></thead>
-            <tbody>{users.map((u) => <UserRow key={u._id} u={u} />)}</tbody>
+          {/* Stacked into labelled rows on phones (.table--stack); the roles keep it a table for screen readers. */}
+          <table role="table" className="table table--stack md:min-w-[40rem]">
+            <thead role="rowgroup"><tr role="row"><th role="columnheader">Person</th><th role="columnheader">Joined</th><th role="columnheader">Role</th><th role="columnheader"><span className="sr-only">Actions</span></th></tr></thead>
+            <tbody role="rowgroup">{users.map((u) => <UserRow key={u._id} u={u} />)}</tbody>
           </table>
         </div>
       ) : (
@@ -65,8 +66,8 @@ const UserRow = ({ u }) => {
   useActionToast(fetcher);
   const isAdmin = u.role === "admin";
   return (
-    <tr className={fetcher.state !== "idle" ? "opacity-60" : ""}>
-      <td>
+    <tr role="row" className={fetcher.state !== "idle" ? "opacity-60" : ""}>
+      <td role="cell">
         <span className="flex items-center gap-3">
           <Avatar user={u} className="size-9" />
           <span className="min-w-0">
@@ -75,8 +76,8 @@ const UserRow = ({ u }) => {
           </span>
         </span>
       </td>
-      <td className="text-label">{formatDate(u.createdAt)}</td>
-      <td>
+      <td role="cell" data-label="Joined" className="text-label">{formatDate(u.createdAt)}</td>
+      <td role="cell" data-label="Role">
         {isAdmin ? (
           <span className="tag">Admin</span>
         ) : (
@@ -89,7 +90,7 @@ const UserRow = ({ u }) => {
           />
         )}
       </td>
-      <td className="text-right">
+      <td role="cell" className="text-right">
         {!isAdmin && (
           <button
             type="button"

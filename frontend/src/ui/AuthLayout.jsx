@@ -4,7 +4,7 @@
  * panel's place in the same cell (`.auth-side`). Either way a message never pushes the form down.
  */
 export const AuthLayout = ({ title, lead, children, aside, status }) => (
-  <div className="wrap py-10 md:py-16 grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-10 items-start">
+  <div className="wrap py-10 md:py-16 grid grid-cols-1 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-10 items-start">
     <div className="auth-side md:sticky md:top-24">
       <section className="card card--primary p-8 md:p-10 flex flex-col gap-4">
         <h1 className="text-section md:text-display">{title}</h1>

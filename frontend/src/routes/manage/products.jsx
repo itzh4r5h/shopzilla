@@ -63,7 +63,7 @@ export const Component = () => {
             { value: "archived", label: `Archived ${s.archived}` },
           ]}
         />
-        <Form className="relative ml-auto min-w-[14rem]" role="search">
+        <Form className="relative w-full sm:w-auto sm:ml-auto sm:min-w-[14rem]" role="search">
           {params.get("status") && <input type="hidden" name="status" value={params.get("status")} />}
           {params.get("seller") && <input type="hidden" name="seller" value={params.get("seller")} />}
           <label htmlFor="product-q" className="sr-only">Search products</label>
@@ -76,8 +76,9 @@ export const Component = () => {
       )}
 
       {products.length ? (
-        // 24 a page fills whole rows at 2, 3 and 4 columns.
-        <ul className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
+        // Rows on phones and tablets (1, 2, then 3 across), photo cards from xl (4 across).
+        // 24 a page fills whole rows at every count.
+        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 xl:gap-5">
           {products.map((p, i) => (
             <li key={p._id} className="min-w-0"><ProductTile product={p} index={i} scope={scope} /></li>
           ))}
@@ -93,6 +94,8 @@ export const Component = () => {
 /**
  * One product as a card: the photo with its status on it, the name (the card's link to the editor),
  * then the price and the actions. The actions sit above the card's link, so they stay their own buttons.
+ * Below xl (phones and tablets) it is a row instead: a small photo beside the details, the status
+ * beside the price, and the actions in one line along the bottom.
  */
 const ProductTile = ({ product: p, index, scope }) => {
   const { guard } = useConfirm();
@@ -100,16 +103,21 @@ const ProductTile = ({ product: p, index, scope }) => {
   useActionToast(fetcher);
   const base = scope === "admin" ? "/admin/products" : "/seller/products";
   const setStatus = (status) => fetcher.submit({ intent: "status", id: p._id, status }, { method: "post" });
+  const tags = (
+    <>
+      <span className={`tag ${statusTag(p.status)}`}>{sentence(p.status === "active" ? "live" : p.status)}</span>
+      {!p.inStock && <span className="tag tag--danger">Out of stock</span>}
+    </>
+  );
   return (
-    <article className={`card lift group relative h-full flex flex-col gap-3 p-3 ${fetcher.state !== "idle" ? "opacity-60" : ""}`}>
-      <div className="card__photo relative aspect-square">
-        <PictureSlot src={p.image} tint={index} />
-        <span className="absolute top-2 left-2 flex flex-wrap gap-1.5">
-          <span className={`tag ${statusTag(p.status)}`}>{sentence(p.status === "active" ? "live" : p.status)}</span>
-          {!p.inStock && <span className="tag tag--danger">Out of stock</span>}
-        </span>
+    <article
+      className={`card lift group relative h-full grid grid-cols-[6rem_minmax(0,1fr)] sm:grid-cols-[7rem_minmax(0,1fr)] grid-rows-[1fr_auto] gap-3 p-3 xl:flex xl:flex-col ${fetcher.state !== "idle" ? "opacity-60" : ""}`}
+    >
+      <div className="card__photo relative aspect-square self-start">
+        <PictureSlot src={p.image} tint={index} iconSize={40} />
+        <span className="hidden xl:flex absolute top-2 left-2 flex-wrap gap-1.5">{tags}</span>
       </div>
-      <div className="flex flex-col gap-1 px-1 min-w-0 flex-1">
+      <div className="flex flex-col gap-1 xl:px-1 min-w-0 flex-1">
         <span className="text-label text-muted line-clamp-1">
           {[p.brand, p.subcategory?.name, scope === "admin" && p.seller?.name].filter(Boolean).join(", ")}
         </span>
@@ -121,12 +129,14 @@ const ProductTile = ({ product: p, index, scope }) => {
           {p.name}
         </Link>
         {/* Like the shop's cards: one price, "from" when the variants differ; the range is in the editor. */}
-        <span className="flex items-baseline gap-1.5 pt-1">
+        <span className="flex flex-wrap items-center xl:items-baseline gap-x-1.5 gap-y-1 pt-1">
           {p.priceRange?.min !== p.priceRange?.max && <span className="text-caption text-muted">from</span>}
-          <span className="price-tag text-title">{formatINR(p.priceRange?.min)}</span>
+          <span className="price-tag text-title pe-1.5 xl:pe-0">{formatINR(p.priceRange?.min)}</span>
+          {/* In a row the status sits beside the price, or under it when the price is long. */}
+          <span className="xl:hidden flex flex-wrap gap-1.5">{tags}</span>
         </span>
       </div>
-      <fetcher.Form method="post" className="relative z-10 flex items-center gap-2 px-1 pb-1 pt-3 border-t-2 border-dashed border-line">
+      <fetcher.Form method="post" className="col-span-2 relative z-10 flex flex-wrap items-center gap-2 px-1 pb-1 pt-3 border-t-2 border-dashed border-line">
         <input type="hidden" name="id" value={p._id} />
         {p.status === "active" ? (
           <>

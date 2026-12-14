@@ -129,7 +129,7 @@ export const Component = () => {
   return (
     <div className="wrap pt-10">
       <PageHeader title="Place your order." back={buy ? -1 : "/cart"} backLabel={buy ? "Back" : "Back to cart"} />
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] gap-10 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] gap-10 items-start">
         <div className="flex flex-col gap-8 min-w-0">
           <section className="card p-6 md:p-8 flex flex-col gap-5" aria-labelledby="ship-to">
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">

@@ -443,6 +443,152 @@
   }
   .table td { padding: var(--primitive-space-3); border-bottom: var(--table-rule); }
   .table tbody tr:hover td { background: var(--table-row-hover); }
+  /* Phones: each row of a .table--stack becomes a small block. The first cell takes the whole line,
+     the others follow as labelled pairs (data-label), and an unlabelled last cell (the row's actions)
+     sits at the end. The markup carries ARIA table roles, so screen readers keep the table. */
+  @media (width < 48rem) {
+    .table--stack thead { display: none; }
+    .table--stack tbody { display: block; }
+    .table--stack tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: var(--primitive-space-3) var(--primitive-space-6);
+      padding: var(--primitive-space-4);
+      border-bottom: var(--table-rule);
+    }
+    .table--stack tr:last-child { border-bottom: 0; }
+    .table--stack td { display: block; padding: 0; border: 0; text-align: start; }
+    .table--stack td:first-child { flex: 1 1 100%; }
+    .table--stack td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      padding-bottom: var(--primitive-space-1);
+      font-size: var(--sz-text-caption);
+      font-weight: var(--primitive-font-weight-bold);
+      color: var(--table-head-fg);
+    }
+    .table--stack td:last-child:not([data-label]) { margin-inline-start: auto; }
+    .table--stack tbody tr:hover td { background: none; }
+  }
+
+  /* ---------- Seller card figures (routes/admin/sellers.jsx) ----------
+     Sales, commission and products on a seller's card. A card under 25rem (phones, and tablets
+     two across) lists them as rows, the label at the start and the figure at the end, like a
+     sum. A wider card stands them in three columns, figure over label, each figure shrinking with
+     its column so a long one never spills (as .stat__value does). */
+  .seller-card { container: seller-card / inline-size; }
+  /* Pinned to the card's foot, so the figures line up across a row of cards. */
+  .seller-figures {
+    display: grid;
+    margin-block-start: auto;
+    gap: var(--primitive-space-2);
+    font-size: var(--sz-text-label);
+    font-weight: var(--primitive-font-weight-bold);
+  }
+  .seller-figure {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--primitive-space-3);
+  }
+  .seller-figure__value {
+    font-family: var(--sz-font-display);
+    font-weight: var(--primitive-font-weight-display);
+    font-size: var(--sz-text-title);
+    line-height: var(--primitive-line-height-snug);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .seller-figure__label::first-letter { text-transform: uppercase; }
+  /* "Own limit": beside "Products" in a row, on a line of its own under it in a column. */
+  .seller-figure__tag { margin-inline-start: var(--primitive-space-2); white-space: nowrap; }
+  @container seller-card (width >= 25rem) {
+    .seller-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--primitive-space-3); }
+    .seller-figure {
+      container-type: inline-size;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: flex-start;
+      gap: 0;
+    }
+    .seller-figure__value { font-size: min(var(--sz-text-title), 16cqi); }
+    .seller-figure__label::first-letter { text-transform: none; }
+    .seller-figure__tag { display: flex; width: fit-content; margin: var(--primitive-space-1) 0 0; }
+  }
+
+  /* ---------- Variant blocks (routes/manage/product.jsx) ----------
+     Below lg each variant row is a block: its name with edit and delete at the top right, the SKU
+     under the name, price and MRP side by side, then the stock form with Sold at the end, the two
+     that say whether it can be bought. The actions share the name's area, which keeps room for
+     them. The blocks run in columns at least 20rem wide, one on phones and two on tablets, with a
+     dashed column rule between; each block's top rule parts it from the one above, and the card
+     clips the rules along its top edge. The table itself turns block with max-lg:block in
+     the markup, since the table utility outranks this layer. The markup carries ARIA table
+     roles, so screen readers keep the table. */
+  @media (width < 64rem) {
+    .table--variants thead { display: none; }
+    .table--variants tbody {
+      display: block;
+      columns: 20rem;
+      column-gap: 0;
+      column-rule: var(--table-rule);
+      margin-block-start: calc(var(--primitive-border-rule) * -1);
+    }
+    .table--variants tr {
+      display: grid;
+      break-inside: avoid;
+      grid-template-columns: max-content minmax(0, 1fr) auto;
+      grid-template-areas:
+        "name  name  name"
+        "sku   sku   sku"
+        "price mrp   mrp"
+        "stock stock sold";
+      align-items: end;
+      gap: var(--primitive-space-4);
+      padding: var(--primitive-space-4);
+      border-block-start: var(--table-rule);
+    }
+    .table--variants td { display: block; padding: 0; border: 0; text-align: start; }
+    .table--variants tbody tr:hover td { background: none; }
+    .table--variants td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      padding-bottom: var(--primitive-space-1);
+      font-family: var(--sz-font-body);
+      font-size: var(--sz-text-caption);
+      font-weight: var(--primitive-font-weight-bold);
+      color: var(--table-head-fg);
+    }
+    /* The actions are two size-9 (2.25rem) icon buttons with gap-2 between them, 5rem in all. The
+       name keeps that room at its end, and its first line sits level with the buttons. */
+    .table--variants .variant__name {
+      grid-area: name;
+      align-self: start;
+      padding-block-start: calc((2.25rem - 1lh) / 2);
+      padding-inline-end: calc(5rem + var(--primitive-space-4));
+    }
+    .table--variants .variant__sku {
+      grid-area: sku;
+      margin-block-start: calc(var(--primitive-space-3) * -1);
+      overflow-wrap: anywhere;
+    }
+    .table--variants .variant__price { grid-area: price; align-self: start; }
+    .table--variants .variant__mrp { grid-area: mrp; align-self: start; }
+    .table--variants .variant__stock { grid-area: stock; align-self: start; }
+    .table--variants .variant__actions { grid-area: name; align-self: start; justify-self: end; }
+    /* Sold's tag sits level with the stock input: under its caption, a row as tall as an input. */
+    .table--variants .variant__sold {
+      grid-area: sold;
+      align-self: start;
+      display: grid;
+      grid-template-rows: auto var(--input-height);
+      align-items: center;
+      justify-items: start;
+    }
+    .table--variants td.variant__sku::before { display: inline; padding-bottom: 0; margin-inline-end: var(--primitive-space-2); }
+  }
 
 
 
@@ -774,6 +920,94 @@
     box-shadow: var(--tab-selected-shadow);
   }
 
+  /* ---------- Dock (the phone bottom bar, below md) ----------
+     A mint card: mint is used nowhere else, so the bar never blends into the cocoa footer, a
+     yellow action or a pink highlight. The links from the desktop avatar menu are labelled tabs
+     here (Sign out is in the top bar). The current tab gets the cobalt pill (only cobalt
+     means selected). Tabs share the width but never shrink below their label, and the gap plus
+     the label's own padding keep neighbouring labels at least 8px apart. */
+  .dock {
+    container: dock / inline-size;
+    display: flex;
+    gap: var(--primitive-space-1);
+    inline-size: 100%;
+    max-inline-size: calc(var(--dock-items, 6) * 4.75rem);
+    margin: 0 auto;
+    padding: var(--primitive-space-1);
+    list-style: none;
+    background: var(--dock-bg);
+    color: var(--dock-fg);
+    border: var(--dock-border);
+    border-radius: var(--dock-radius);
+    box-shadow: var(--dock-shadow);
+  }
+  .dock > li { flex: 1 1 0; display: flex; }
+  .dock__item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--primitive-space-1);
+    padding-block: var(--primitive-space-1);
+    border: 0;
+    border-radius: var(--sz-radius-inner);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .dock__mark {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 100%;
+    max-inline-size: 3.5rem;
+    block-size: var(--dock-mark-height);
+    margin-block-end: var(--primitive-space-1); /* room for the selected pill's drop */
+    border-radius: var(--sz-radius-pill);
+    transition: background-color var(--sz-motion-micro) var(--sz-motion-ease), translate var(--sz-motion-micro) var(--sz-motion-ease);
+  }
+  .dock__label {
+    font-size: var(--sz-text-caption);
+    font-weight: var(--primitive-font-weight-semibold);
+    line-height: var(--primitive-line-height-snug);
+    white-space: nowrap;
+    padding-inline: calc(var(--primitive-space-1) / 2);
+  }
+  .dock__short { display: none; }
+  /* Narrow phones: an admin's six tabs only fit with "Seller hub" shortened to "Seller". */
+  @container dock (width < 19.5rem) {
+    .dock__long { display: none; }
+    .dock__short { display: inline; }
+  }
+  .dock__item[aria-current="page"] .dock__mark {
+    background: var(--nav-active-bg);
+    color: var(--nav-active-fg);
+    box-shadow: var(--nav-active-shadow);
+  }
+  .dock__item[aria-current="page"] .dock__label { font-weight: var(--primitive-font-weight-bold); }
+  .dock__item:active .dock__mark { translate: 0 var(--primitive-border-hair); }
+  .dock__item[aria-busy="true"] { opacity: 0.7; cursor: progress; }
+  @media (hover: hover) and (pointer: fine) {
+    .dock__item:not([aria-current="page"]):hover .dock__mark { background: color-mix(in oklab, var(--dock-fg) 10%, transparent); }
+  }
+  .dock .avatar { --avatar-size: var(--dock-avatar-size); }
+  /* The cart count sits on the icon's shoulder, not the far end of a wide pill. */
+  .dock .count-badge {
+    top: calc(var(--primitive-space-1) * -1);
+    right: auto;
+    left: calc(50% + var(--primitive-space-1));
+    --count-badge-ring: 0 0 0 var(--primitive-border-ring) var(--sz-color-line);
+  }
+
+  /* ---------- Phone search (opens over the top bar) ----------
+     It grows from the search icon at the right, fast, and closes at once. */
+  .search-pop { animation: sz-search-in var(--select-enter) var(--primitive-easing-snap); }
+  @keyframes sz-search-in { from { opacity: 0; clip-path: inset(0 0 0 65%); } to { clip-path: inset(0); } }
+  @keyframes sz-fade-in { from { opacity: 0; } }
+
   /* ---------- Stat (dashboard figure) ---------- */
   .stat { display: flex; flex-direction: column; gap: var(--primitive-space-1); padding: var(--stat-padding); container-type: inline-size; min-width: 0; }
   /* Shrinks with the card so a long figure (₹2,94,160) never spills out. */
@@ -810,6 +1044,7 @@
   .icon-btn:has(> input:focus-visible),
   .choice:has(> * > input:focus-visible),
   .tab:focus-visible,
+  .dock__item:focus-visible,
   .select__trigger:focus-visible,
   .link:focus-visible {
     outline: 3px solid var(--sz-color-focus);
@@ -817,7 +1052,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .btn, .lift, .icon-btn, .icon-tile, .add-row { transition: none; }
+    .btn, .lift, .icon-btn, .icon-tile, .add-row, .dock__mark { transition: none; }
+    .search-pop { animation-name: sz-fade-in; }
+    .dock__item:active .dock__mark { translate: none; }
     .select__list, .select__list[data-up], .select[data-open] .select__list { transform: none; transition-property: opacity, visibility; }
     .select__trigger:active { transform: none; }
     .skeleton, .nav-progress { animation: none; }

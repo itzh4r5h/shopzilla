@@ -32,7 +32,7 @@ export const OrderDetails = ({ order, action, itemNote, itemLink, rows, total, a
         {order.cancelReason && <p className="tag tag--danger whitespace-normal w-fit">{order.cancelReason}</p>}
       </section>
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] gap-8 items-start lg:items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] gap-8 items-start lg:items-stretch">
         {/* From lg the card takes the height of the two cards beside it (it adds none of its own), and the list scrolls. */}
         <section className="card p-0 lg:relative lg:min-h-80" aria-labelledby="items-title">
           <div className="flex flex-col gap-2 p-6 md:p-8 lg:absolute lg:inset-0">

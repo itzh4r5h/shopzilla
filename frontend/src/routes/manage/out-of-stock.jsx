@@ -27,9 +27,10 @@ export const Component = () => {
       <h1 className="h-section">Out of stock.</h1>
       {variants.length ? (
         <div className="card card--flat p-0 overflow-x-auto">
-          <table className="table min-w-[36rem]">
-            <thead><tr><th>Product</th><th>Variant</th><th>Price</th><th>Restock</th></tr></thead>
-            <tbody>
+          {/* Stacked into labelled rows on phones (.table--stack); the roles keep it a table for screen readers. */}
+          <table role="table" className="table table--stack md:min-w-[36rem]">
+            <thead role="rowgroup"><tr role="row"><th role="columnheader">Product</th><th role="columnheader">Variant</th><th role="columnheader">Price</th><th role="columnheader">Restock</th></tr></thead>
+            <tbody role="rowgroup">
               {variants.map((v) => <Row key={v._id} v={v} base={base} />)}
             </tbody>
           </table>
@@ -46,14 +47,14 @@ const Row = ({ v, base }) => {
   const fetcher = useFetcher();
   useActionToast(fetcher);
   return (
-    <tr>
-      <td>
+    <tr role="row">
+      <td role="cell">
         <Link className="link first-letter:uppercase" to={`${base}/${v.product._id}`}>{v.product.name}</Link>
         <span className={`tag ${statusTag(v.product.status)} ml-2`}>{v.product.status}</span>
       </td>
-      <td>{optionText(v.optionValues) || "Single"}<span className="block text-label text-muted">{v.sku}</span></td>
-      <td className="figure">{formatINR(v.price)}</td>
-      <td>
+      <td role="cell" data-label="Variant">{optionText(v.optionValues) || "Single"}<span className="block text-label text-muted">{v.sku}</span></td>
+      <td role="cell" data-label="Price" className="figure">{formatINR(v.price)}</td>
+      <td role="cell" data-label="Restock">
         <fetcher.Form method="post" className="flex gap-2">
           <input type="hidden" name="productId" value={v.product._id} />
           <input type="hidden" name="variantId" value={v._id} />

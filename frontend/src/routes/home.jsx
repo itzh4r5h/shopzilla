@@ -48,8 +48,8 @@ export const Component = () => {
   return (
     <div className="wrap flex flex-col gap-16 md:gap-20 pt-6 md:pt-8">
       {/* Promo stage: the big yellow banner with the newest real product, and two tiles beside it. */}
-      <section className="grid lg:grid-cols-12 gap-4 md:gap-6">
-        <div className="card card--primary lg:col-span-8 grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] gap-8 items-center p-6 md:p-10 min-h-[26rem]">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
+        <div className="card card--primary lg:col-span-8 grid grid-cols-1 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] gap-8 items-center p-6 md:p-10 min-h-[26rem]">
           <div className="flex flex-col gap-5 min-w-0">
             <h1 className="text-display md:text-hero">Many shops, one cart.</h1>
             <p className="text-lead max-w-[32ch]">Independent shops in India sell food, electronics, furniture and more.</p>
@@ -57,6 +57,13 @@ export const Component = () => {
               <Link to="/products?sort=newest" className="btn btn--dark btn--lg">See new products</Link>
               <a href="#categories" className="btn btn--ghost btn--lg">See all categories</a>
             </div>
+            {/* Phones have no sign-in in the bars when signed out, so it lives here. */}
+            {!user && (
+              <div className="md:hidden flex flex-wrap gap-2 pt-5 border-t-2 border-dashed border-line">
+                <Link to="/signin" className="btn btn--ghost btn--sm">Sign in</Link>
+                <Link to="/signup" className="btn btn--ghost btn--sm">Create account</Link>
+              </div>
+            )}
           </div>
           <Suspense fallback={<SkeletonBlock className="aspect-square bg-surface" />}>
             <Await resolve={featured} errorElement={<FeaturedFallback />}>
@@ -65,7 +72,7 @@ export const Component = () => {
           </Suspense>
         </div>
 
-        <div className="lg:col-span-4 grid sm:grid-cols-2 lg:grid-cols-1 gap-4 md:gap-6">
+        <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 md:gap-6">
           <PromoTile
             className="card--highlight"
             icon={Star}
@@ -105,7 +112,7 @@ export const Component = () => {
         <Suspense fallback={<SkeletonBlock className="h-36" />}>
           <Await resolve={categories} errorElement={<p>The categories did not load. Refresh the page.</p>}>
             {(list) => (
-              <ul className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-8 gap-3 md:gap-4">
+              <ul className="grid grid-cols-2 min-[360px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-8 gap-3 md:gap-4">
                 {list.map((c, i) => (
                   <li key={c._id} className="min-w-0">
                     <Link
@@ -115,7 +122,8 @@ export const Component = () => {
                       <span className={`grid place-items-center size-14 rounded-pill border-2 border-line ${TINTS[i % TINTS.length]}`}>
                         <CategoryIcon name={c.icon} size={26} />
                       </span>
-                      <span className="text-label font-semibold leading-tight line-clamp-2 break-words">{c.name}</span>
+                      {/* Three tiles to a row on most phones take the smaller label, so "Improvement" fits whole. */}
+                      <span className="w-full text-label min-[360px]:max-sm:text-caption font-semibold leading-tight line-clamp-3 sm:line-clamp-2 break-words">{c.name}</span>
                     </Link>
                   </li>
                 ))}

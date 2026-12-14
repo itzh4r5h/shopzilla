@@ -132,8 +132,11 @@ const TopCategory = ({ category: c, index, onAdd }) => {
             <li key={s._id}>
               <Link to={`/admin/categories/${s._id}`} className="flex items-center gap-3 py-2.5 px-1 border-b border-rule text-ink no-underline hover:bg-band rounded-sm">
                 <CategoryIcon name={s.icon} size={20} className="text-muted" />
-                <span className="flex-1 min-w-0 font-bold truncate">{s.name}</span>
-                <span className="text-label text-muted">{count(s.options.length, "option")}, {count(s.specs.length, "spec")}</span>
+                {/* On a phone the counts go under the name, so the name is not cut short. */}
+                <span className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center sm:gap-3">
+                  <span className="font-bold truncate sm:flex-1 sm:min-w-0">{s.name}</span>
+                  <span className="text-label text-muted">{count(s.options.length, "option")}, {count(s.specs.length, "spec")}</span>
+                </span>
                 {!s.isActive && <span className="tag tag--neutral">Hidden</span>}
                 <Icon as={ChevronRight} size={18} />
               </Link>

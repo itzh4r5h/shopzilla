@@ -176,7 +176,7 @@ const Editor = ({ category, isSub }) => {
               <p className="text-label text-muted">Options are the choices that a buyer selects, for example size or colour. Each combination is a variant. Give one option photos, usually colour: sellers add photos for each of its values, and buyers pick a value by its photo.</p>
             </div>
             {options.map((o) => (
-              <div key={o.key} className="card card--flat grid sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] gap-4 items-start">
+              <div key={o.key} className="card card--flat grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] gap-4 items-start">
                 <Field label="Option" value={o.name} onChange={(e) => edit(setOptions, o.key, { name: e.target.value })} placeholder="Size" required autoFocus={o.key === fresh} />
                 {o.photos ? (
                   <div className="field">
@@ -219,7 +219,7 @@ const Editor = ({ category, isSub }) => {
               <p className="text-label text-muted">Specs are facts that sellers give, for example material or battery life. Buyers can filter by the filterable specs. Set a spec on each variant when its value can change with the options, for example weight for each storage size.</p>
             </div>
             {specs.map((s) => (
-              <div key={s.key} className="card card--flat grid sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_9rem_11.5rem_minmax(0,1.4fr)_auto] gap-4 items-end">
+              <div key={s.key} className="card card--flat grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_9rem_11.5rem_minmax(0,1.4fr)_auto] gap-4 items-end">
                 <Field label="Spec" value={s.name} onChange={(e) => edit(setSpecs, s.key, { name: e.target.value })} placeholder="Material" required autoFocus={s.key === fresh} />
                 <Select field label="Type" value={s.type} options={SPEC_TYPES} onChange={(type) => edit(setSpecs, s.key, type === "number" ? { type } : { type, unit: "" })} />
                 <Select field label="Set on" value={s.scope} options={SPEC_SCOPES} onChange={(scope) => edit(setSpecs, s.key, { scope })} />
@@ -265,7 +265,8 @@ const Editor = ({ category, isSub }) => {
           >
             <Icon as={Trash2} size={18} />Delete
           </button>
-          <p className="text-label ml-auto" role="status">
+          {/* The status shares the row with the buttons (and wraps inside it), so on a phone the bar stays one row. */}
+          <p className="text-caption sm:text-label ml-auto min-w-0 flex-1 basis-16 text-right" role="status">
             {result?.ok === false && !result.field ? <span className="field__error">{result.message}</span> : dirty ? "You have changes that are not saved." : "All changes are saved."}
           </p>
         </div>

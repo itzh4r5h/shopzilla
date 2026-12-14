@@ -1,14 +1,29 @@
-import { Form, Link, useLocation, useSearchParams } from "react-router";
-import { LogIn, Search } from "lucide-react";
+import { useRef, useState } from "react";
+import { Form, Link, useFetcher, useLocation, useSearchParams } from "react-router";
+import { LogIn, LogOut, Search, X } from "lucide-react";
 import { Icon } from "../Icon";
 import { CartButton } from "./CartButton";
 import { ProfileMenu } from "./ProfileMenu";
 
-/** Sticky cream bar: wordmark, search, cart icon and the avatar menu. */
+/**
+ * Sticky cream bar. md and up: wordmark, search field, cart icon and the avatar menu.
+ * Phones: wordmark, a search icon that opens the search field over the bar, and Sign out;
+ * everything else is on the dock (BottomBar.jsx).
+ */
 export const TopBar = ({ user, cart }) => {
   const [params] = useSearchParams();
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const q = pathname === "/products" ? params.get("q") ?? "" : "";
+
+  // Open for this page only: any navigation (a search, a dock tab) closes it without an effect.
+  const [openOn, setOpenOn] = useState(null);
+  const searching = openOn === location.key;
+  const trigger = useRef(null);
+  const closeSearch = (refocus) => {
+    setOpenOn(null);
+    if (refocus) trigger.current?.focus();
+  };
 
   return (
     <header className="sticky top-0 z-40 bg-paper text-ink border-b-2 border-line">
@@ -17,19 +32,22 @@ export const TopBar = ({ user, cart }) => {
           ShopZilla
         </Link>
 
-        <Form role="search" action="/products" className="flex-1 min-w-0 max-w-xl relative">
-          <label htmlFor="site-search" className="sr-only">Search products</label>
-          <Icon as={Search} size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
-          <input
-            id="site-search"
-            key={q}
-            type="search"
-            name="q"
-            defaultValue={q}
-            placeholder="Search for hoodies, rice, headphones"
-            className="input input--pill pl-11 min-w-0"
-          />
-        </Form>
+        <SearchField id="site-search" q={q} className="hidden md:block flex-1 max-w-xl" />
+
+        <div className="md:hidden flex items-center gap-2 ml-auto">
+          <button
+            ref={trigger}
+            type="button"
+            className="icon-btn icon-btn--plain"
+            aria-label="Search products"
+            aria-expanded={searching}
+            aria-controls="phone-search"
+            onClick={() => setOpenOn(location.key)}
+          >
+            <Icon as={Search} size={20} />
+          </button>
+          {user && <SignOutButton />}
+        </div>
 
         <div className="hidden md:flex items-center gap-4 ml-auto">
           {user ? (
@@ -45,6 +63,62 @@ export const TopBar = ({ user, cart }) => {
           )}
         </div>
       </div>
+
+      {/* Phones: the search field opens over the bar, growing from the search icon. */}
+      {searching && (
+        <div
+          id="phone-search"
+          className="search-pop md:hidden absolute inset-0 bg-paper"
+          onKeyDown={(e) => e.key === "Escape" && closeSearch(true)}
+          onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && closeSearch(false)}
+        >
+          <div className="wrap h-full flex items-center gap-2">
+            <SearchField
+              id="phone-search-field"
+              q={q}
+              placeholder="Search for products"
+              autoFocus
+              className="flex-1"
+              onSubmit={() => closeSearch(false)}
+            />
+            <button type="button" className="icon-btn icon-btn--plain" aria-label="Close search" onClick={() => closeSearch(true)}>
+              <Icon as={X} size={22} />
+            </button>
+          </div>
+        </div>
+      )}
     </header>
+  );
+};
+
+/** The pill search field: sends `q` to /products, and shows the current query there. */
+const SearchField = ({ id, q, placeholder = "Search for hoodies, rice, headphones", autoFocus, className = "", onSubmit }) => (
+  <Form role="search" action="/products" onSubmit={onSubmit} className={`relative min-w-0 ${className}`}>
+    <label htmlFor={id} className="sr-only">Search products</label>
+    <Icon as={Search} size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
+    <input
+      id={id}
+      key={q}
+      type="search"
+      name="q"
+      defaultValue={q}
+      placeholder={placeholder}
+      className="input input--pill pl-11 min-w-0"
+      enterKeyHint="search"
+      autoFocus={autoFocus}
+    />
+  </Form>
+);
+
+/** Phones: the same sign-out the avatar menu sends on desktop (POST /signout). */
+const SignOutButton = () => {
+  const fetcher = useFetcher();
+  return (
+    <fetcher.Form method="post" action="/signout">
+      <button type="submit" className="btn btn--ghost btn--sm" aria-busy={fetcher.state !== "idle" || undefined}>
+        <Icon as={LogOut} size={16} />
+        Sign out
+      </button>
+    </fetcher.Form>
   );
 };
