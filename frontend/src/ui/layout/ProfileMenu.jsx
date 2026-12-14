@@ -38,7 +38,7 @@ export const ProfileMenu = ({ user, placement = "top" }) => {
     <>
       <button
         type="button"
-        className="rounded-pill cursor-pointer"
+        className="grid place-items-center rounded-pill cursor-pointer"
         aria-label={`Account menu for ${user.name}`}
         aria-haspopup="menu"
         aria-expanded={anchor ? "true" : undefined}
