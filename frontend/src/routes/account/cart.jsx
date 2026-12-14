@@ -1,5 +1,5 @@
 import { Link, useFetcher, useLoaderData } from "react-router";
-import { Minus, Plus, ShoppingBag, ShoppingCart, Trash2 } from "lucide-react";
+import { Equal, Minus, Plus, ShoppingBag, ShoppingCart, Trash2, Truck } from "lucide-react";
 import { clearCart, getCart, removeFromCart, setCartQuantity } from "../../api/cart";
 import { attempt, load, readBody, unknownIntent } from "../../lib/actions";
 import { formatINR, optionText } from "../../lib/format";
@@ -29,6 +29,8 @@ export const Component = () => {
   const { items, summary } = useLoaderData();
   const clear = useFetcher();
   useActionToast(clear);
+  const saved = summary.savings > 0;
+  const count = `${summary.totalQuantity} ${summary.totalQuantity === 1 ? "item" : "items"}`;
 
   if (!items.length) {
     return (
@@ -51,7 +53,62 @@ export const Component = () => {
         </clear.Form>
       </PageHeader>
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] gap-10 items-start">
+      <div className="flex flex-col gap-3">
+        {/* The summary sits above the items and stays right under the top bar (64px + its 2px rule, 72px from md)
+            while the list scrolls. Its band is the page colour, so nothing scrolling past shows around the card. */}
+        <div className="sticky top-[66px] md:top-[74px] z-30 bg-paper -mx-3 px-3 py-3">
+          <aside className="card card--highlight p-4 sm:p-5 md:px-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3" aria-label="Summary">
+            {/* Read left to right as a sum: MRP − savings = subtotal. The dl is a two-row grid (the groups are
+                display: contents), so every label shares one line and every figure one baseline. The operators sit
+                in the column gaps and are hidden from screen readers, which hear the labels. */}
+            <dl className="grid grid-flow-col auto-cols-max grid-rows-[auto_auto] items-baseline gap-x-8 lg:gap-x-10 gap-y-1.5 min-w-0">
+              {saved && (
+                <>
+                  <div className="hidden sm:contents">
+                    <dt className="text-label font-medium">MRP of {count}</dt>
+                    <dd className="figure text-title leading-none">{formatINR(summary.mrpTotal)}</dd>
+                  </div>
+                  <div className="hidden sm:contents">
+                    <dt className="text-label font-medium">You save</dt>
+                    <dd className="figure text-title leading-none">
+                      <Operator icon={Minus} />
+                      <span className="inline-block rounded-pill bg-surface px-2.5 py-1">{formatINR(summary.savings)}</span>
+                    </dd>
+                  </div>
+                </>
+              )}
+              <div className="contents">
+                <dt className="text-label font-medium">
+                  Subtotal{saved ? <span className="sm:hidden"> for {count}</span> : ` for ${count}`}
+                </dt>
+                <dd className="figure text-heading leading-none">
+                  {saved && <Operator icon={Equal} className="hidden sm:inline-flex" />}
+                  {formatINR(summary.subtotal)}
+                  {/* On a phone the other terms are hidden, so the saving goes under the subtotal. */}
+                  {saved && (
+                    <span className="sm:hidden flex w-fit mt-2 rounded-pill bg-surface px-2.5 py-1 font-body text-label font-bold leading-snug">
+                      You save {formatINR(summary.savings)}
+                    </span>
+                  )}
+                </dd>
+              </div>
+            </dl>
+            {summary.itemsCount > 0 ? (
+              <Link to="/checkout" className="btn btn--primary btn--lg shrink-0 ml-auto">
+                <Icon as={ShoppingBag} size={18} />
+                <span className="lg:hidden">Pay</span>
+                <span className="hidden lg:inline">Continue to payment</span>
+              </Link>
+            ) : (
+              <p className="font-bold">You cannot buy the items in your cart now.</p>
+            )}
+          </aside>
+        </div>
+        <p className="flex items-center gap-2 text-label font-semibold text-ink-soft px-1 -mt-3 mb-1">
+          <Icon as={Truck} size={16} className="shrink-0" />
+          Delivery for each shop: ₹79, free over ₹500.
+        </p>
+
         <ul className="@container card p-2 sm:p-3 flex flex-col" aria-label="Items">
           {items.map((item, i) => (
             <li key={item.variant} className="border-t-2 border-dashed border-line first:border-t-0">
@@ -59,38 +116,17 @@ export const Component = () => {
             </li>
           ))}
         </ul>
-
-        <aside className="card card--highlight p-6 md:p-8 flex flex-col gap-5 lg:sticky lg:top-24" aria-label="Summary">
-          <h2 className="h-heading">Summary.</h2>
-          <dl className="flex flex-col gap-2 font-semibold">
-            <Row label={`Items (${summary.totalQuantity})`} value={formatINR(summary.mrpTotal)} />
-            {summary.savings > 0 && <Row label="You save" value={`− ${formatINR(summary.savings)}`} />}
-            <Row label="Delivery for each shop" value="₹79, free over ₹500" />
-          </dl>
-          <hr className="border-0 border-t-2 border-dashed border-ink/30" />
-          <p className="flex items-end justify-between gap-4">
-            <span className="font-bold">Subtotal</span>
-            <span className="font-display text-display leading-none">{formatINR(summary.subtotal)}</span>
-          </p>
-          {summary.itemsCount > 0 ? (
-            <Link to="/checkout" className="btn btn--primary btn--lg btn--block">
-              <Icon as={ShoppingBag} size={18} />
-              Continue to payment
-            </Link>
-          ) : (
-            <p className="font-bold">You cannot buy the items in your cart now.</p>
-          )}
-        </aside>
       </div>
     </div>
   );
 };
 
-const Row = ({ label, value }) => (
-  <div className="flex justify-between gap-4">
-    <dt>{label}</dt>
-    <dd className="text-right">{value}</dd>
-  </div>
+// A sign between two terms of the summary's sum. It is pulled into the column gap (the same width as the
+// dl's gap) so the figures keep their columns, and screen readers skip it.
+const Operator = ({ icon, className = "inline-flex" }) => (
+  <span aria-hidden="true" className={`${className} w-8 -ml-8 lg:w-10 lg:-ml-10 justify-center align-middle -translate-y-[0.1em]`}>
+    <Icon as={icon} size={20} />
+  </span>
 );
 
 const CartLine = ({ item, index }) => {
