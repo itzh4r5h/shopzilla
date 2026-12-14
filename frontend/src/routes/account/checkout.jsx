@@ -75,9 +75,41 @@ export const action = async ({ request }) => {
   }
 };
 
+/**
+ * Razorpay draws its window on its own site, and Chrome stops a public site from loading
+ * images from localhost (or any private address). So the logo goes over as a data URL,
+ * read from this site once the page opens; the plain URL stands in until then.
+ */
+const RAZORPAY_LOGO = "/brand/shopzilla-mark-256.png";
+const useDataUrl = (path) => {
+  const [dataUrl, setDataUrl] = useState(null);
+  useEffect(() => {
+    let live = true;
+    fetch(path)
+      .then((res) => (res.ok ? res.blob() : null))
+      .then(
+        (blob) =>
+          blob &&
+          new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(blob);
+          })
+      )
+      .then((url) => live && url && setDataUrl(url))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [path]);
+  return dataUrl;
+};
+
 export const Component = () => {
   const { addresses, lines, buy } = useLoaderData();
   const user = useUser();
+  const logo = useDataUrl(RAZORPAY_LOGO);
   const place = useFetcher();
   const pay = useFetcher();
   useActionToast(place, { quietSuccess: true });
@@ -105,8 +137,8 @@ export const Component = () => {
       currency: payment.currency,
       order_id: payment.razorpayOrderId,
       name: "ShopZilla",
-      // The square mark fits Razorpay's logo box. Razorpay runs on its own origin, so the URL is absolute.
-      image: new URL("/brand/shopzilla-mark-256.png", window.location.origin).href,
+      // The square mark fits Razorpay's logo box (see useDataUrl).
+      image: logo ?? new URL(RAZORPAY_LOGO, window.location.origin).href,
       prefill: { name: user?.name, email: user?.email },
       theme: { color: getComputedStyle(document.documentElement).getPropertyValue("--sz-color-primary").trim() || undefined },
       handler: (response) => pay.submit({ intent: "verify", ...response }, { method: "post" }),

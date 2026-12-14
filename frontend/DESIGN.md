@@ -176,7 +176,7 @@ Chubbo, cocoa, tabular, no fill. Struck MRP beside it in muted. On a photo or a 
 
 - **The idea:** a yellow shopping bag with three pink kaiju spikes down its back, eyes that look right at the name and a grin with one fang: the shop and the "zilla" in one sticker.
 - **Lockup, `shopzilla-logo.svg`** (800 x 224): the bag, then "Shop" in yellow and "Zilla" in pink, bubble letters with a cocoa outline and a hand-pressed bounce. The bag and the name share one cream die-cut with a cocoa edge and the hard drop, straight down. The letters are paths, so the file needs no font. Used in the top bar and the footer; `shopzilla-logo.png` (1600 x 448, transparent) is for places that take only an image.
-- **Mark, `shopzilla-mark.svg`** (square): the bag alone on its own die-cut. It is the favicon; `shopzilla-mark-256.png` is the Razorpay Checkout logo (`image`, an absolute URL), `shopzilla-mark.png` (1024) is for profile pictures, and `apple-touch-icon.png` (180, on paper 200) is the iOS home-screen icon.
+- **Mark, `shopzilla-mark.svg`** (square): the bag alone on its own die-cut. It is the favicon; `shopzilla-mark-256.png` is the Razorpay Checkout logo (`image`, sent as a data URL: Razorpay's frame cannot load images from localhost), `shopzilla-mark.png` (1024) is for profile pictures, and `apple-touch-icon.png` (180, on paper 200) is the iOS home-screen icon.
 - **Colours:** only the brand primitives: yellow 400 and 500, pink 400, cocoa ink 900, cream paper 100, white. Never cobalt or mint in the logo.
 - **Do not** recolour it, set it on a photograph, stretch it, add a second shadow, or crop the die-cut. It works on cream and on cocoa; on cocoa the cream die-cut carries the edge.
 
