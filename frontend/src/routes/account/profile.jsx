@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Await, useFetcher, useLoaderData, useSearchParams } from "react-router";
-import { Camera, KeyRound, Mail, MapPin, PencilLine, Plus, Star, Trash2, UserRound } from "lucide-react";
+import { Camera, CircleCheck, KeyRound, Mail, MapPin, PencilLine, Phone, Plus, Star, Trash2, UserRound } from "lucide-react";
 import { toast } from "react-toastify";
 import { getSession, setSession } from "../../router/session";
 import { addAddress, deleteAddress, listAddresses, setDefaultAddress, updateAddress } from "../../api/addresses";
@@ -17,6 +17,7 @@ import { PasswordField } from "../../ui/PasswordField";
 import { AddressDialog } from "../../ui/AddressDialog";
 import { PhotoCropDialog } from "../../ui/PhotoCropDialog";
 import { addressFrom } from "../../lib/forms";
+import { formatPhone } from "../../lib/format";
 import { Avatar } from "../../ui/layout/ProfileMenu";
 import { SkeletonBlock } from "../../ui/Skeleton";
 
@@ -237,64 +238,91 @@ const PasswordCard = ({ hasPassword }) => {
   );
 };
 
+const MAX_ADDRESSES = 5; // the backend's limit (api-guide §4)
+
 const Addresses = ({ list }) => {
   const [editing, setEditing] = useState(null); // null · "new" · address
+  const room = MAX_ADDRESSES - list.length;
 
   return (
-    <section id="addresses" className="band band--primary rounded-card px-5 md:px-8 scroll-mt-24">
-      <div className="flex flex-wrap items-end justify-between gap-4 pb-6">
-        <h2 className="text-section flex items-center gap-2">
-          <Icon as={MapPin} size={32} />
-          Addresses.
-        </h2>
-        <button type="button" className="btn btn--dark btn--sm" disabled={list.length >= 5} onClick={() => setEditing("new")}>
-          <Icon as={Plus} size={16} />
-          Add address
-        </button>
-      </div>
-      {list.length ? (
-        <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {list.map((a) => (
-            <li key={a._id}>
-              <AddressCard address={a} onEdit={() => setEditing(a)} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="font-bold">You have no addresses. Add an address before you pay.</p>
-      )}
-      {list.length >= 5 && <p className="text-label font-bold pt-4">You can save a maximum of 5 addresses.</p>}
+    <section id="addresses" className="card card--primary p-6 md:p-8 scroll-mt-24">
+      <h2 className="text-section flex items-center gap-2 pb-6">
+        <Icon as={MapPin} size={32} />
+        Addresses.
+      </h2>
+      {/* gap-6 leaves room for each card's corner edit badge. */}
+      <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {list.map((a) => (
+          <li key={a._id}>
+            <AddressCard address={a} onEdit={() => setEditing(a)} />
+          </li>
+        ))}
+        {room > 0 && (
+          <li>
+            <button type="button" className="add-row h-full min-h-48 w-full flex-col gap-3 text-center" onClick={() => setEditing("new")}>
+              <span className="grid place-items-center size-12 rounded-pill bg-inverse text-on-inverse">
+                <Icon as={Plus} size={24} />
+              </span>
+              <span className="flex flex-col gap-0.5">
+                <span className="font-display text-title">Add address</span>
+                <span className="text-label font-semibold">
+                  {list.length ? `You can save ${room} more.` : "You need one before you pay."}
+                </span>
+              </span>
+            </button>
+          </li>
+        )}
+      </ul>
+      {room <= 0 && <p className="text-label font-bold pt-5">You can save a maximum of {MAX_ADDRESSES} addresses.</p>}
 
       <AddressDialog editing={editing} onClose={() => setEditing(null)} />
     </section>
   );
 };
 
+/**
+ * One saved address, set like a postal label: the city, then the street, then state, PIN and country.
+ * The default address is cobalt, the colour of a chosen thing (checkout picks it first). Edit is the
+ * round badge on the corner, as on checkout; delete sits apart from it in the footer.
+ */
 const AddressCard = ({ address: a, onEdit }) => {
   const { guard } = useConfirm();
   const fetcher = useFetcher();
   useActionToast(fetcher);
+  const busy = fetcher.state !== "idle";
   return (
-    <article className={`card h-full flex flex-col gap-2 ${fetcher.state !== "idle" ? "opacity-60" : ""}`}>
-      <p className="flex items-center gap-2 font-bold text-ink">
-        {a.city}
-        {a.isDefault && <span className="tag ml-auto">Default</span>}
+    <article
+      className={`card relative h-full p-5 flex flex-col gap-3 transition-opacity ${
+        a.isDefault ? "on-color bg-selected text-on-selected [--sz-color-focus:var(--sz-color-on-selected)]" : ""
+      } ${busy ? "opacity-60" : ""}`}
+      aria-busy={busy}
+    >
+      <h3 className="text-title leading-tight pr-7">{a.city}</h3>
+      <button type="button" className="icon-btn edit-badge absolute -top-3 -right-3" aria-label={`Edit the ${a.city} address`} onClick={onEdit}>
+        <Icon as={PencilLine} size={16} />
+      </button>
+      <p className="flex flex-col">
+        <span className="break-words">{a.address}</span>
+        <span className="tabular-nums">{a.state} {a.pinCode}, {a.country}</span>
       </p>
-      <p>{a.address}, {a.state}, {a.country} {a.pinCode}</p>
-      <p className="text-label">Phone {a.mobileNumber}</p>
-      <fetcher.Form method="post" className="flex flex-wrap gap-2 pt-2 mt-auto">
+      <p className="flex items-center gap-2 text-label font-semibold tabular-nums">
+        <Icon as={Phone} size={16} label="Phone" />
+        {formatPhone(a.mobileNumber)}
+      </p>
+      <fetcher.Form method="post" className="flex items-center justify-between gap-3 mt-auto pt-4 border-t-2 border-dashed border-current/30">
         <input type="hidden" name="id" value={a._id} />
-        <button type="button" className="btn btn--ghost btn--sm" onClick={onEdit}>
-          <Icon as={PencilLine} size={16} />
-          Edit
-        </button>
-        {!a.isDefault && (
+        {a.isDefault ? (
+          <p className="flex items-center gap-2 font-bold">
+            <Icon as={CircleCheck} size={20} />
+            Default address
+          </p>
+        ) : (
           <button name="intent" value="address-default" className="btn btn--ghost btn--sm">
             <Icon as={Star} size={16} />
             Set as default
           </button>
         )}
-        <button name="intent" value="address-delete" className="icon-btn size-9 ml-auto" aria-label={`Delete the ${a.city} address`} onClick={guard({ title: `Delete the ${a.city} address?` })}>
+        <button name="intent" value="address-delete" className="icon-btn edit-badge" aria-label={`Delete the ${a.city} address`} onClick={guard({ title: `Delete the ${a.city} address?` })}>
           <Icon as={Trash2} size={16} />
         </button>
       </fetcher.Form>

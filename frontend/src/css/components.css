@@ -231,7 +231,7 @@
     box-shadow: var(--chip-selected-shadow);
   }
   .choice input { accent-color: currentColor; }
-  /* A small round action that sits on a card's corner, e.g. edit on an address. */
+  /* A small round paper action: edit on an address card's corner, delete in its footer. */
   .icon-btn.edit-badge {
     width: 2.25rem;
     height: 2.25rem;

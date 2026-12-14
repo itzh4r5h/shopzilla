@@ -4,6 +4,14 @@ export const formatINR = (n = 0) => `₹${inr.format(n ?? 0)}`;
 const short = new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 });
 /** Rupees in a few characters for chart axes: ₹12.5K, ₹1.5L. */
 export const formatINRShort = (n = 0) => `₹${short.format(n ?? 0)}`;
+/**
+ * A 10-digit Indian mobile number in two groups of five: 98765 43210. Anything else is left as it is.
+ * The API sends a saved address's number as a Number (user model), so it is read as text first.
+ */
+export const formatPhone = (n) => {
+  const s = String(n ?? "");
+  return /^\d{10}$/.test(s) ? `${s.slice(0, 5)} ${s.slice(5)}` : s;
+};
 export const formatPriceRange = (range) =>
   !range ? "" : range.min === range.max ? formatINR(range.min) : `${formatINR(range.min)} – ${formatINR(range.max)}`;
 
