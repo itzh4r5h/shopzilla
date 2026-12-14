@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="800" height="224" viewBox="-5 30 800 224" role="img" aria-labelledby="szl-t" stroke-linecap="round" stroke-linejoin="round">
+  <title id="szl-t">ShopZilla</title>
+  <defs>
+    <g id="szl-mark-sil"><path d="M 64 78 H 136 Q 148 78 149 90 L 157 184 Q 158 198 144 198 H 56 Q 42 198 43 184 L 51 90 Q 52 78 64 78 Z"/><path d="M 69 80 A 31 31 0 0 1 131 80 Z"/><path d="M 59.2 88.1 Q 42.0 89.1 23.0 95.8 Q 38.9 110.2 56.6 117.9 Z"/><path d="M 56.4 121.0 Q 36.5 122.2 14.3 130.3 Q 32.7 147.7 53.3 157.0 Z"/><path d="M 52.9 162.0 Q 37.4 162.8 20.2 168.7 Q 34.6 181.3 50.7 188.0 Z"/></g>
+    <g id="szl-word-sil"><use href="#szl-g0" xlink:href="#szl-g0"/><use href="#szl-g1" xlink:href="#szl-g1"/><use href="#szl-g2" xlink:href="#szl-g2"/><use href="#szl-g3" xlink:href="#szl-g3"/><use href="#szl-g4" xlink:href="#szl-g4"/><use href="#szl-g5" xlink:href="#szl-g5"/><use href="#szl-g6" xlink:href="#szl-g6"/><use href="#szl-g7" xlink:href="#szl-g7"/><use href="#szl-g8" xlink:href="#szl-g8"/></g>
+    <g id="szl-g0" transform="translate(186.00 180) rotate(-5 24.50 -40)"><path d="M 45 -75 C 38 -86 6 -88 5 -66 C 4 -48 47 -50 47 -27 C 47 -4 10 -2 2 -13"/></g>
+    <g id="szl-g1" transform="translate(266.00 184) rotate(3 20.00 -40)"><path d="M 0 -88 L 0 0 M 0 -34 C 0 -62 40 -64 40 -36 L 40 0"/></g>
+    <g id="szl-g2" transform="translate(339.00 181) rotate(-3 24.00 -40)"><path d="M 24 -59 C 4 -59 0 -42 0 -30 C 0 -16 6 -1 24 -1 C 42 -1 48 -16 48 -30 C 48 -44 42 -59 24 -59 Z"/></g>
+    <g id="szl-g3" transform="translate(420.00 184) rotate(4 23.00 -40)"><path d="M 0 -58 L 0 30 M 0 -40 C 4 -60 46 -66 46 -30 C 46 0 8 2 0 -16"/></g>
+    <g id="szl-g4" transform="translate(501.00 179) rotate(-6 27.00 -40)"><path d="M 4 -84 L 48 -84 L 4 -4 L 50 -4"/></g>
+    <g id="szl-g5" transform="translate(584.00 183) rotate(4 0.00 -40)"><path d="M 0 -56 L 0 0 M 0 -86 L 0 -85.99"/></g>
+    <g id="szl-g6" transform="translate(617.00 181) rotate(-3 7.50 -40)"><path d="M 0 -90 L 0 -14 C 0 -2 8 0 15 -3"/></g>
+    <g id="szl-g7" transform="translate(665.00 184) rotate(4 7.50 -40)"><path d="M 0 -90 L 0 -14 C 0 -2 8 0 15 -3"/></g>
+    <g id="szl-g8" transform="translate(713.00 182) rotate(-4 22.00 -40)"><path d="M 44 -30 C 44 -50 36 -59 22 -59 C 6 -59 0 -44 0 -30 C 0 -14 8 -1 22 -1 C 36 -1 44 -12 44 -30 M 44 -58 L 44 0"/></g>
+  </defs>
+  <g transform="translate(0 7)"><use href="#szl-mark-sil" xlink:href="#szl-mark-sil" fill="#2e1910" stroke="#2e1910" stroke-width="33.0"/><use href="#szl-word-sil" xlink:href="#szl-word-sil" fill="none" stroke="#2e1910" stroke-width="64.0"/></g>
+  <g><use href="#szl-mark-sil" xlink:href="#szl-mark-sil" fill="#2e1910" stroke="#2e1910" stroke-width="33.0"/><use href="#szl-word-sil" xlink:href="#szl-word-sil" fill="none" stroke="#2e1910" stroke-width="64.0"/></g>
+  <g><use href="#szl-mark-sil" xlink:href="#szl-mark-sil" fill="#fffbf3" stroke="#fffbf3" stroke-width="26"/><use href="#szl-word-sil" xlink:href="#szl-word-sil" fill="none" stroke="#fffbf3" stroke-width="57.0"/></g>
+  <path d="M 69 80 A 31 31 0 0 1 131 80 L 120 80 A 20 20 0 0 0 80 80 Z" fill="#2e1910"/>
+    <path d="M 59.2 88.1 Q 42.0 89.1 23.0 95.8 Q 38.9 110.2 56.6 117.9 Z" fill="#f68bca" stroke="#2e1910" stroke-width="5"/>
+    <path d="M 56.4 121.0 Q 36.5 122.2 14.3 130.3 Q 32.7 147.7 53.3 157.0 Z" fill="#f68bca" stroke="#2e1910" stroke-width="5"/>
+    <path d="M 52.9 162.0 Q 37.4 162.8 20.2 168.7 Q 34.6 181.3 50.7 188.0 Z" fill="#f68bca" stroke="#2e1910" stroke-width="5"/>
+    <path d="M 64 78 H 136 Q 148 78 149 90 L 157 184 Q 158 198 144 198 H 56 Q 42 198 43 184 L 51 90 Q 52 78 64 78 Z" fill="#fece34"/>
+    <path d="M 64 78 H 136 Q 148 78 149 90 L 149.6 98 H 50.4 L 51 90 Q 52 78 64 78 Z" fill="#f6b915"/>
+    <path d="M 50.4 98 H 149.6" stroke="#2e1910" stroke-width="4"/>
+    <path d="M 62 116 L 59 150" stroke="#fffdfa" stroke-width="6" opacity="0.85"/>
+    <path d="M 58 162 L 57.6 168" stroke="#fffdfa" stroke-width="6" opacity="0.85"/>
+    <path d="M 64 78 H 136 Q 148 78 149 90 L 157 184 Q 158 198 144 198 H 56 Q 42 198 43 184 L 51 90 Q 52 78 64 78 Z" fill="none" stroke="#2e1910" stroke-width="5"/>
+    <circle cx="102" cy="128" r="12" fill="#fffdfa" stroke="#2e1910" stroke-width="5"/>
+    <circle cx="106" cy="129" r="6" fill="#2e1910"/>
+    <circle cx="108" cy="126.5" r="2" fill="#fffdfa"/>
+    <circle cx="129" cy="126" r="12" fill="#fffdfa" stroke="#2e1910" stroke-width="5"/>
+    <circle cx="133" cy="127" r="6" fill="#2e1910"/>
+    <circle cx="135" cy="124.5" r="2" fill="#fffdfa"/>
+    <path d="M 94 153 Q 118 171 142 150" fill="none" stroke="#2e1910" stroke-width="6"/>
+    <path d="M 121 161.5 L 126.5 173 L 132 160" fill="#fffdfa" stroke="#2e1910" stroke-width="3.5"/>
+  <use href="#szl-g0" xlink:href="#szl-g0" fill="none" stroke="#2e1910" stroke-width="31.0"/>
+  <use href="#szl-g0" xlink:href="#szl-g0" fill="none" stroke="#fece34" stroke-width="22"/>
+  <use href="#szl-g1" xlink:href="#szl-g1" fill="none" stroke="#2e1910" stroke-width="31.0"/>
+  <use href="#szl-g1" xlink:href="#szl-g1" fill="none" stroke="#fece34" stroke-width="22"/>
+  <use href="#szl-g2" xlink:href="#szl-g2" fill="none" stroke="#2e1910" stroke-width="31.0"/>
+  <use href="#szl-g2" xlink:href="#szl-g2" fill="none" stroke="#fece34" stroke-width="22"/>
+  <use href="#szl-g3" xlink:href="#szl-g3" fill="none" stroke="#2e1910" stroke-width="31.0"/>
+  <use href="#szl-g3" xlink:href="#szl-g3" fill="none" stroke="#fece34" stroke-width="22"/>
+  <use href="#szl-g4" xlink:href="#szl-g4" fill="none" stroke="#2e1910" stroke-width="31.0"/>
+  <use href="#szl-g4" xlink:href="#szl-g4" fill="none" stroke="#f68bca" stroke-width="22"/>
+  <use href="#szl-g5" xlink:href="#szl-g5" fill="none" stroke="#2e1910" stroke-width="31.0"/>
+  <use href="#szl-g5" xlink:href="#szl-g5" fill="none" stroke="#f68bca" stroke-width="22"/>
+  <use href="#szl-g6" xlink:href="#szl-g6" fill="none" stroke="#2e1910" stroke-width="31.0"/>
+  <use href="#szl-g6" xlink:href="#szl-g6" fill="none" stroke="#f68bca" stroke-width="22"/>
+  <use href="#szl-g7" xlink:href="#szl-g7" fill="none" stroke="#2e1910" stroke-width="31.0"/>
+  <use href="#szl-g7" xlink:href="#szl-g7" fill="none" stroke="#f68bca" stroke-width="22"/>
+  <use href="#szl-g8" xlink:href="#szl-g8" fill="none" stroke="#2e1910" stroke-width="31.0"/>
+  <use href="#szl-g8" xlink:href="#szl-g8" fill="none" stroke="#f68bca" stroke-width="22"/>
+</svg>

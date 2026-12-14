@@ -16,7 +16,8 @@ References: the Pillow Snacks candy shop (palette, outlines) and an ecommerce ho
 | `src/css/components.css` | Component classes (`.btn`, `.card`, ...) | When a component spec changes |
 | `src/theme/mui-theme.js` | MUI theme read from the live tokens | When MUI needs a new override |
 | `src/css/index.css` | Entry: imports, base rules | Rarely |
-| `index.html` | Font links (Fontshare) | When a face or weight changes |
+| `index.html` | Font links (Fontshare), favicon and touch icon | When a face, weight or icon changes |
+| `public/brand/` | The logo: SVG masters and PNG exports (see Logo) | Only as a set: change the art, then export every file again |
 
 ## Token layers
 
@@ -171,14 +172,22 @@ Chubbo, cocoa, tabular, no fill. Struck MRP beside it in muted. On a photo or a 
 - `.tag`: pink pill by default; `.tag--success` / `--danger` / `--info` / `--warning` / `--neutral` for status.
 - Order status → tag: confirmed `info`, processing `warning`, shipped / dispatched / out for delivery `highlight` (plain `.tag`), delivered `success`, cancelled `danger`, pending `neutral`.
 
+### Logo (`public/brand/`)
+
+- **The idea:** a yellow shopping bag with three pink kaiju spikes down its back, eyes that look right at the name and a grin with one fang: the shop and the "zilla" in one sticker.
+- **Lockup, `shopzilla-logo.svg`** (800 x 224): the bag, then "Shop" in yellow and "Zilla" in pink, bubble letters with a cocoa outline and a hand-pressed bounce. The bag and the name share one cream die-cut with a cocoa edge and the hard drop, straight down. The letters are paths, so the file needs no font. Used in the top bar and the footer; `shopzilla-logo.png` (1600 x 448, transparent) is for places that take only an image.
+- **Mark, `shopzilla-mark.svg`** (square): the bag alone on its own die-cut. It is the favicon; `shopzilla-mark-256.png` is the Razorpay Checkout logo (`image`, an absolute URL), `shopzilla-mark.png` (1024) is for profile pictures, and `apple-touch-icon.png` (180, on paper 200) is the iOS home-screen icon.
+- **Colours:** only the brand primitives: yellow 400 and 500, pink 400, cocoa ink 900, cream paper 100, white. Never cobalt or mint in the logo.
+- **Do not** recolour it, set it on a photograph, stretch it, add a second shadow, or crop the die-cut. It works on cream and on cocoa; on cocoa the cream die-cut carries the edge.
+
 ### Navigation
 
-- **Top bar:** cream, sticky, a 2px cocoa rule below. md and up: the Chubbo "ShopZilla" wordmark, a pill search field, then the cart and the avatar (or a yellow Sign in when signed out). Phones: the wordmark, a plain search icon and, when signed in, a small ghost "Sign out" (the same `POST /signout` as the menu). The search icon opens the pill field over the whole bar, revealed leftward from the icon (`.search-pop`, a clip-path reveal on `--select-enter`; a fade under reduced motion), focused, with a close button. Escape or the close button shuts it and returns focus to the icon; a search, or any other navigation, closes it; so does moving focus out of it.
+- **Top bar:** cream, sticky, a 2px cocoa rule below. md and up: the sticker logo (48px tall), a pill search field, then the cart and the avatar (or a yellow Sign in when signed out). Phones: the logo (40px tall), a plain search icon and, when signed in, a small ghost "Sign out" (the same `POST /signout` as the menu). The search icon opens the pill field over the whole bar, revealed leftward from the icon (`.search-pop`, a clip-path reveal on `--select-enter`; a fade under reduced motion), focused, with a close button. Escape or the close button shuts it and returns focus to the icon; a search, or any other navigation, closes it; so does moving focus out of it.
 - **Cart:** an icon only (`.icon-btn`, `aria-label="Cart, N items"`) with a pink `.count-badge`.
 - **Avatar menu (`.avatar` button + MUI Menu, md and up):** the profile picture, or Lucide `CircleUserRound` on yellow. It holds Home, Orders, Profile, Sell on ShopZilla / Seller hub, Admin and Sign out. The current page's item is cobalt.
 - **Dock (`.dock` in `src/ui/layout/BottomBar.jsx`, below md, signed in only):** a mint card fixed 12px above the bottom edge: 2px cocoa outline, card radius, the hard drop. Phones have no avatar menu: its links are tabs here, an icon on a 32px pill over a caption label, in this order: Home, Orders, Cart (pink count badge on the icon's shoulder), Sell on ShopZilla ("Sell") / Seller hub / Admin by role, then Profile (the profile picture when there is one). Sign out is in the top bar. The current tab's pill is cobalt and its label bold. Tabs share the width and never shrink below their label; labels stay at least 8px apart. The dock is as wide as its tabs need (`--dock-items` × 4.75rem, capped at the screen). On phones narrower than about 340px "Seller hub" shortens to "Seller" (its accessible name stays "Seller hub"). Its top edge stays under 96px, so the `sticky bottom-24` save bars never overlap it, and the footer only leaves room under it when it is there. Signed out there is no dock: Sign in and Create account are in the home banner.
 - **Area tabs (`.tab` links in `src/ui/AreaLayout.jsx`):** inside the seller (pink) and admin (cocoa) title card, an outlined card within the page width with even padding round the title and tabs. Tabs scroll sideways on phones, with the current one brought to the middle of the strip on each page (only the strip moves, never the page), and wrap from md up. A tab with nothing behind it is left out ("Out of stock" appears once the area has a product). Surface pills; the current one is cobalt.
-- **Footer:** a slim cocoa bar in three columns (one centred stack below md): the Chubbo wordmark on the left, "Made by Harsh" in the centre, and GitHub, X and LinkedIn icon links on the right. Brand marks are inline SVGs (Simple Icons paths) because Lucide has no brand logos; each link has an `aria-label`.
+- **Footer:** a slim cocoa bar in three columns (one centred stack below md): the sticker logo (40px tall) on the left, "Made by Harsh" in the centre, and GitHub, X and LinkedIn icon links on the right. Brand marks are inline SVGs (Simple Icons paths) because Lucide has no brand logos; each link has an `aria-label`.
 
 ### Home page (`src/routes/home.jsx`)
 

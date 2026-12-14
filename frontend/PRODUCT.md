@@ -43,7 +43,7 @@ One cart and one payment across many independent shops. The order is split per s
 
 ## Brand Commitments
 
-- Name: ShopZilla. Logo file: `public/images/shopzillaLogo.webp`.
+- Name: ShopZilla. Logo files: `public/brand/` (`shopzilla-logo.svg` lockup, `shopzilla-mark.svg` bag mark, PNG exports).
 - Voice: all UI text follows ASD-STE100 Simplified Technical English: short sentences, one instruction per sentence, simple approved words ("category", never "aisle").
 
 ## Evidence on Hand

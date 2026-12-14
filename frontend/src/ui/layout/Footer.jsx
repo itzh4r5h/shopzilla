@@ -15,12 +15,12 @@ const SOCIAL = [
   { name: "LinkedIn", href: "https://www.linkedin.com/in/itzh4r5h" },
 ];
 
-/** Slim cocoa footer: wordmark left, the maker in the centre, social links right. On phones it leaves room under it for the dock when there is one. */
+/** Slim cocoa footer: the sticker logo left, the maker in the centre, social links right. On phones it leaves room under it for the dock when there is one. */
 export const Footer = ({ dock = false }) => (
   <footer className={`on-color bg-inverse text-on-inverse mt-20 ${dock ? "pb-24 md:pb-0" : ""}`}>
     <div className="wrap grid grid-cols-1 md:grid-cols-3 items-center justify-items-center md:justify-items-stretch gap-4 py-5">
-      <Link to="/" className="font-display text-title leading-none no-underline text-on-inverse md:justify-self-start">
-        ShopZilla
+      <Link to="/" className="no-underline md:justify-self-start">
+        <img src="/brand/shopzilla-logo.svg" alt="ShopZilla" width="800" height="224" loading="lazy" className="block h-10 w-auto" />
       </Link>
       <p className="text-label text-center">
         Made by{" "}

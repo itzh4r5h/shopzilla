@@ -105,6 +105,8 @@ export const Component = () => {
       currency: payment.currency,
       order_id: payment.razorpayOrderId,
       name: "ShopZilla",
+      // The square mark fits Razorpay's logo box. Razorpay runs on its own origin, so the URL is absolute.
+      image: new URL("/brand/shopzilla-mark-256.png", window.location.origin).href,
       prefill: { name: user?.name, email: user?.email },
       theme: { color: getComputedStyle(document.documentElement).getPropertyValue("--sz-color-primary").trim() || undefined },
       handler: (response) => pay.submit({ intent: "verify", ...response }, { method: "post" }),

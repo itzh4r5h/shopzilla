@@ -6,8 +6,8 @@ import { CartButton } from "./CartButton";
 import { ProfileMenu } from "./ProfileMenu";
 
 /**
- * Sticky cream bar. md and up: wordmark, search field, cart icon and the avatar menu.
- * Phones: wordmark, a search icon that opens the search field over the bar, and Sign out;
+ * Sticky cream bar. md and up: the sticker logo, search field, cart icon and the avatar menu.
+ * Phones: the logo, a search icon that opens the search field over the bar, and Sign out;
  * everything else is on the dock (BottomBar.jsx).
  */
 export const TopBar = ({ user, cart }) => {
@@ -28,8 +28,12 @@ export const TopBar = ({ user, cart }) => {
   return (
     <header className="sticky top-0 z-40 bg-paper text-ink border-b-2 border-line">
       <div className="wrap flex items-center gap-3 md:gap-6 h-16 md:h-[4.5rem]">
-        <Link to="/" className="font-display text-title md:text-heading leading-none text-ink no-underline shrink-0">
-          ShopZilla
+        <Link to="/" className="shrink-0 no-underline">
+          {/* Below 360px the full logo leaves no room for search and Sign out, so the bag mark stands in. */}
+          <picture>
+            <source media="(max-width: 359.98px)" srcSet="/brand/shopzilla-mark.svg" width="192" height="192" />
+            <img src="/brand/shopzilla-logo.svg" alt="ShopZilla" width="800" height="224" className="block h-10 md:h-12 w-auto" />
+          </picture>
         </Link>
 
         <SearchField id="site-search" q={q} className="hidden md:block flex-1 max-w-xl" />

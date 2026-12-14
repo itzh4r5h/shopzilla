@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="192" height="192" viewBox="-10 31 192 192" role="img" aria-labelledby="szm-t" stroke-linecap="round" stroke-linejoin="round">
+  <title id="szm-t">ShopZilla</title>
+  <defs>
+    <g id="szm-mark-sil"><path d="M 64 78 H 136 Q 148 78 149 90 L 157 184 Q 158 198 144 198 H 56 Q 42 198 43 184 L 51 90 Q 52 78 64 78 Z"/><path d="M 69 80 A 31 31 0 0 1 131 80 Z"/><path d="M 59.2 88.1 Q 42.0 89.1 23.0 95.8 Q 38.9 110.2 56.6 117.9 Z"/><path d="M 56.4 121.0 Q 36.5 122.2 14.3 130.3 Q 32.7 147.7 53.3 157.0 Z"/><path d="M 52.9 162.0 Q 37.4 162.8 20.2 168.7 Q 34.6 181.3 50.7 188.0 Z"/></g>
+  </defs>
+  <g transform="translate(0 7)"><use href="#szm-mark-sil" xlink:href="#szm-mark-sil" fill="#2e1910" stroke="#2e1910" stroke-width="33.0"/></g>
+  <g><use href="#szm-mark-sil" xlink:href="#szm-mark-sil" fill="#2e1910" stroke="#2e1910" stroke-width="33.0"/></g>
+  <g><use href="#szm-mark-sil" xlink:href="#szm-mark-sil" fill="#fffbf3" stroke="#fffbf3" stroke-width="26"/></g>
+  <path d="M 69 80 A 31 31 0 0 1 131 80 L 120 80 A 20 20 0 0 0 80 80 Z" fill="#2e1910"/>
+    <path d="M 59.2 88.1 Q 42.0 89.1 23.0 95.8 Q 38.9 110.2 56.6 117.9 Z" fill="#f68bca" stroke="#2e1910" stroke-width="5"/>
+    <path d="M 56.4 121.0 Q 36.5 122.2 14.3 130.3 Q 32.7 147.7 53.3 157.0 Z" fill="#f68bca" stroke="#2e1910" stroke-width="5"/>
+    <path d="M 52.9 162.0 Q 37.4 162.8 20.2 168.7 Q 34.6 181.3 50.7 188.0 Z" fill="#f68bca" stroke="#2e1910" stroke-width="5"/>
+    <path d="M 64 78 H 136 Q 148 78 149 90 L 157 184 Q 158 198 144 198 H 56 Q 42 198 43 184 L 51 90 Q 52 78 64 78 Z" fill="#fece34"/>
+    <path d="M 64 78 H 136 Q 148 78 149 90 L 149.6 98 H 50.4 L 51 90 Q 52 78 64 78 Z" fill="#f6b915"/>
+    <path d="M 50.4 98 H 149.6" stroke="#2e1910" stroke-width="4"/>
+    <path d="M 62 116 L 59 150" stroke="#fffdfa" stroke-width="6" opacity="0.85"/>
+    <path d="M 58 162 L 57.6 168" stroke="#fffdfa" stroke-width="6" opacity="0.85"/>
+    <path d="M 64 78 H 136 Q 148 78 149 90 L 157 184 Q 158 198 144 198 H 56 Q 42 198 43 184 L 51 90 Q 52 78 64 78 Z" fill="none" stroke="#2e1910" stroke-width="5"/>
+    <circle cx="102" cy="128" r="12" fill="#fffdfa" stroke="#2e1910" stroke-width="5"/>
+    <circle cx="106" cy="129" r="6" fill="#2e1910"/>
+    <circle cx="108" cy="126.5" r="2" fill="#fffdfa"/>
+    <circle cx="129" cy="126" r="12" fill="#fffdfa" stroke="#2e1910" stroke-width="5"/>
+    <circle cx="133" cy="127" r="6" fill="#2e1910"/>
+    <circle cx="135" cy="124.5" r="2" fill="#fffdfa"/>
+    <path d="M 94 153 Q 118 171 142 150" fill="none" stroke="#2e1910" stroke-width="6"/>
+    <path d="M 121 161.5 L 126.5 173 L 132 160" fill="#fffdfa" stroke="#2e1910" stroke-width="3.5"/>
+</svg>
