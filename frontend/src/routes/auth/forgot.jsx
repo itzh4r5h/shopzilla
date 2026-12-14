@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Form, Link, redirect, useActionData, useNavigation } from "react-router";
+import { Form, Link, redirect, useActionData, useNavigation, useSearchParams } from "react-router";
 import { KeyRound, Send } from "lucide-react";
 import { forgotPassword, resetPassword } from "../../api/auth";
 import { attempt, readBody, unknownIntent } from "../../lib/actions";
@@ -30,6 +30,7 @@ export const action = async ({ request }) => {
 
 export const Component = () => {
   const result = useActionData();
+  const [params] = useSearchParams();
   const { state } = useNavigation();
   const wait = useSyncedCountdown("sz-forgot-password");
   useActionToast(result);
@@ -48,7 +49,7 @@ export const Component = () => {
     >
       {step === 1 ? (
         <Form method="post" className="flex flex-col gap-5">
-          <Field label="Email" name="email" type="email" autoComplete="email" required defaultValue={result?.email} />
+          <Field label="Email" name="email" type="email" autoComplete="email" required defaultValue={result?.email ?? params.get("email") ?? ""} />
           <button name="intent" value="send-code" className="btn btn--primary btn--lg" disabled={wait.secondsLeft > 0} aria-busy={state === "submitting"}>
             <Icon as={Send} size={18} />
             {wait.secondsLeft > 0 ? `Send again in ${wait.secondsLeft}s` : "Send code"}

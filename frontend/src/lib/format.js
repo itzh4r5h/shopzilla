@@ -60,3 +60,8 @@ export const formatTime = (secs) => `${String(Math.floor(secs / 60)).padStart(2,
 
 /** "out for delivery" → "Out for delivery". (CSS ::first-letter skips inline-flex chips and tags.) */
 export const sentence = (s = "") => (s ? s[0].toUpperCase() + s.slice(1) : s);
+/** An API message ("invalid otp, 4 attempts left") as a sentence: "Invalid otp, 4 attempts left." */
+export const asSentence = (s = "") => {
+  const t = sentence(String(s).trim());
+  return !t || /[.!?]$/.test(t) ? t : `${t}.`;
+};

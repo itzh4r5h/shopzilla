@@ -28,7 +28,7 @@ http.interceptors.response.use(
   (err) => {
     const res = err.response;
     if (!res) {
-      throw new ApiError("can't reach shopzilla right now, check your connection", 0);
+      throw new ApiError("can't reach ShopZilla right now, check your connection", 0);
     }
     const retry = Number(res.headers?.["retry-after"]) || null;
     throw new ApiError(res.data?.message || "something went wrong, please try again", res.status, retry);

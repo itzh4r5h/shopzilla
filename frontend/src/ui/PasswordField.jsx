@@ -1,10 +1,11 @@
 import { useId, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Icon } from "./Icon";
+import { FieldNote } from "./FieldNote";
 import { PASSWORD_RULE } from "../lib/validate";
 
-/** Password input with a show/hide toggle and, for new passwords, the rule. */
-export const PasswordField = ({ label = "Password", name = "password", isNew = false, error, ...props }) => {
+/** Password input with a show/hide toggle and, for new passwords, the rule (an error takes its place). */
+export const PasswordField = ({ label = "Password", name = "password", isNew = false, error, reserve, ...props }) => {
   const id = useId();
   const [shown, setShown] = useState(false);
   return (
@@ -20,7 +21,7 @@ export const PasswordField = ({ label = "Password", name = "password", isNew = f
           required
           maxLength={20}
           aria-invalid={error ? "true" : undefined}
-          aria-describedby={`${id}-note`}
+          aria-describedby={isNew || error ? `${id}-note` : undefined}
           {...props}
         />
         <button
@@ -33,9 +34,7 @@ export const PasswordField = ({ label = "Password", name = "password", isNew = f
           <Icon as={shown ? EyeOff : Eye} size={18} />
         </button>
       </div>
-      <p id={`${id}-note`} className={error ? "field__error" : "text-caption text-muted"}>
-        {error ?? (isNew ? PASSWORD_RULE : "")}
-      </p>
+      <FieldNote id={`${id}-note`} hint={isNew ? PASSWORD_RULE : undefined} error={error} reserve={reserve} />
     </div>
   );
 };

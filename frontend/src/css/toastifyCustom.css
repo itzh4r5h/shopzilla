@@ -7,6 +7,8 @@
   --toastify-color-info: var(--sz-color-info);
   --toastify-color-warning: var(--sz-color-warning);
   --toastify-font-family: var(--sz-font-body);
+  /* room on the right so a two-line message never runs under the close button */
+  --toastify-toast-padding: var(--primitive-space-3) var(--primitive-space-8) var(--primitive-space-3) var(--primitive-space-3);
 }
 
 .Toastify__toast {

@@ -365,6 +365,54 @@
   .field { display: flex; flex-direction: column; gap: var(--primitive-space-1); }
   .field__label { font-size: var(--sz-text-label); font-weight: var(--primitive-font-weight-bold); color: var(--input-label-fg); }
   .field__error { font-size: var(--sz-text-label); color: var(--input-border-invalid); }
+  /* Hint and error share one cell, at least one error line tall (ui/FieldNote.jsx), so an error never
+     moves what is below the field. */
+  .field__note { display: grid; font-size: var(--sz-text-label); min-height: 1lh; }
+  .field__note > * { grid-area: 1 / 1; }
+
+  /* ---------- Alert (ui/Alert.jsx): what happened on a form, and what to do next ---------- */
+  /* A full frame in the tone's colour on its soft tint; the words stay ink so they read at any tone. */
+  .alert {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--primitive-space-1) var(--primitive-space-3);
+    align-items: start;
+    padding: var(--primitive-space-4);
+    border: var(--primitive-border-rule) solid var(--alert-tone);
+    border-radius: var(--sz-radius-inner);
+    background: var(--alert-soft);
+    color: var(--sz-color-fg);
+    scroll-margin-top: 6rem; /* clear of the sticky top bar when it takes focus */
+  }
+  .alert:focus { outline: none; }
+  .alert:focus-visible { outline: 3px solid var(--sz-color-focus); outline-offset: var(--primitive-border-rule); }
+  .alert__icon { color: var(--alert-tone); margin-top: 0.125rem; }
+  .alert__title { font-weight: var(--primitive-font-weight-bold); }
+  /* The status beside a form (AuthLayout): a sticker card like the panel above it, in the tone's tint. */
+  .alert--panel {
+    align-content: start;
+    gap: var(--primitive-space-2) var(--primitive-space-3);
+    padding: var(--primitive-space-6);
+    border: var(--card-border);
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
+  }
+  .alert--panel .alert__title { font-size: var(--sz-text-lead); line-height: var(--primitive-line-height-snug); }
+  .alert--panel .alert__icon { margin-top: 0; }
+  .alert--danger { --alert-tone: var(--sz-color-danger); --alert-soft: var(--sz-color-danger-soft); }
+  .alert--warning { --alert-tone: var(--sz-color-warning); --alert-soft: var(--sz-color-warning-soft); }
+  .alert--info { --alert-tone: var(--sz-color-info); --alert-soft: var(--sz-color-info-soft); }
+  .alert--success { --alert-tone: var(--sz-color-success); --alert-soft: var(--sz-color-success-soft); }
+
+  /* ---------- Auth side (ui/AuthLayout.jsx): the panel, and under it the form's status ---------- */
+  .auth-side { display: grid; gap: var(--primitive-space-6); }
+  /* Stacked on a phone, the panel sits above the form: the status takes the panel's place in the
+     same cell instead of pushing the form down. The panel is hidden from sight only, so screen
+     readers keep the page's heading. */
+  @media (width < 48rem) {
+    .auth-side > * { grid-area: 1 / 1; }
+    .auth-side:has(> .alert) > .card { opacity: 0; }
+  }
   .input {
     width: 100%;
     min-height: var(--input-height);

@@ -26,14 +26,15 @@ const signInRedirect = (request) => {
 /**
  * Runs one API write and turns the outcome into what an action returns:
  * `{ ok: true, message, data }` or `{ ok: false, message, status, retryAfter }`.
- * A 401 means the session ended: forget it and send the user to sign in.
+ * A 401 means the session ended: forget it and send the user to sign in. Except with
+ * `checksCredentials` (sign-in), where a 401 is a wrong email or password and goes back to the form.
  */
-export const attempt = async (request, fn) => {
+export const attempt = async (request, fn, { checksCredentials = false } = {}) => {
   try {
     const { data, message } = await fn();
     return { ok: true, message, data };
   } catch (e) {
-    if (e instanceof ApiError && e.status === 401) {
+    if (e instanceof ApiError && e.status === 401 && !checksCredentials) {
       clearSession();
       throw signInRedirect(request);
     }

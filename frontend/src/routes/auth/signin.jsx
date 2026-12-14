@@ -1,10 +1,14 @@
+import { useEffect, useRef } from "react";
 import { Form, Link, redirect, useActionData, useNavigation, useSearchParams } from "react-router";
-import { LogIn } from "lucide-react";
+import { Clock, LogIn } from "lucide-react";
+import { toast } from "react-toastify";
 import { googleSignInUrl, signIn } from "../../api/auth";
 import { attempt, readBody } from "../../lib/actions";
+import { commonProblem, fieldMessage, fieldOf, formatWait } from "../../lib/problems";
 import { setSession } from "../../router/session";
-import { useActionToast } from "../../hooks/useActionToast";
+import { useRetryWait } from "../../hooks/useRetryWait";
 import { AuthLayout } from "../../ui/AuthLayout";
+import { Alert } from "../../ui/Alert";
 import { Field } from "../../ui/Field";
 import { PasswordField } from "../../ui/PasswordField";
 import { Icon } from "../../ui/Icon";
@@ -15,37 +19,94 @@ const GOOGLE_ERRORS = {
 
 export const action = async ({ request }) => {
   const body = await readBody(request);
-  const result = await attempt(request, () => signIn({ email: body.email, password: body.password }));
-  if (!result.ok) return { ...result, email: body.email };
+  const email = String(body.email ?? "").trim();
+  // Here a 401 is a wrong email or password (api-guide §2, Sign-in errors), so it comes back to the form.
+  const result = await attempt(request, () => signIn({ email, password: body.password }), { checksCredentials: true });
+  if (!result.ok) return { ...result, email, field: fieldOf(result) };
   setSession(result.data);
+  const name = result.data?.user?.name;
+  toast.success(name ? `Welcome back, ${name}.` : "You signed in.");
   const next = new URL(request.url).searchParams.get("next");
   return redirect(next?.startsWith("/") ? next : "/");
+};
+
+/** The sign-in failures of api-guide §2, each with its way forward. */
+const problemOf = (result) => {
+  if (!result || result.ok || result.field) return null;
+  const email = encodeURIComponent(result.email ?? "");
+  if (result.status === 401 || /invalid credentials/i.test(result.message)) {
+    return {
+      title: "The email or password is wrong.",
+      body: "Check both and try again.",
+      action: <Link className="link" to={`/password/forgot?email=${email}`}>Set a new password</Link>,
+    };
+  }
+  if (result.status === 403) {
+    return {
+      tone: "warning",
+      title: "Verify your email first.",
+      body: "Open the link we emailed you, or ask for a new one.",
+      action: <Link className="link" to={`/verify-email/resend?email=${email}`}>Send a new link</Link>,
+    };
+  }
+  if (result.status === 400 && /google/i.test(result.message)) {
+    return {
+      tone: "info",
+      title: "This account signs in with Google.",
+      body: "It has no password yet.",
+      action: <a className="link" href={googleSignInUrl}>Sign in with Google</a>,
+    };
+  }
+  return commonProblem(result);
 };
 
 export const Component = () => {
   const result = useActionData();
   const [params] = useSearchParams();
   const { state } = useNavigation();
-  useActionToast(result);
-  const googleError = params.has("error") ? GOOGLE_ERRORS[params.get("error")] ?? "The Google sign-in did not complete. Try again." : null;
-  const unverified = result?.status === 403;
+  const form = useRef(null);
+  const alert = useRef(null);
+  const { secondsLeft: wait, over: waitOver } = useRetryWait("signin-wait", result);
+
+  const googleError = params.has("error") ? GOOGLE_ERRORS[params.get("error")] ?? "Try again, or sign in with your email and password." : null;
+  const problem = problemOf(result);
+  const wrong = result?.status === 401;
+  const fieldError = (name) => (result?.field === name ? fieldMessage(result) : undefined);
+
+  // After a failed try, take the reader to the message, or to the field it is about.
+  useEffect(() => {
+    if (!result || result.ok) return;
+    if (result.field) form.current?.elements[result.field]?.focus();
+    else alert.current?.focus();
+  }, [result]);
+
+  // One message at a time, beside the form (AuthLayout `status`), so the form never moves.
+  const status = problem && !waitOver ? (
+    <Alert ref={alert} panel tone={problem.tone} title={problem.title} action={problem.action}>{problem.body}</Alert>
+  ) : googleError ? (
+    <Alert panel title="The Google sign-in did not finish.">{googleError}</Alert>
+  ) : params.get("reset") === "done" ? (
+    <Alert panel tone="success" title="You changed your password.">Sign in with the new password.</Alert>
+  ) : null;
 
   return (
-    <AuthLayout title="Sign in." lead="Sign in to see your cart, your orders and your shop.">
-      {googleError && <p role="alert" className="tag tag--danger whitespace-normal">{googleError}</p>}
-      {params.get("reset") === "done" && <p role="status" className="tag tag--success whitespace-normal">You changed your password. Sign in with the new password.</p>}
-      <Form method="post" className="flex flex-col gap-5" replace>
-        <Field label="Email" name="email" type="email" autoComplete="email" required defaultValue={result?.email} />
-        <PasswordField />
-        {unverified && (
-          <p className="tag tag--warning whitespace-normal">
-            You did not verify your email.{" "}
-            <Link className="link" to={`/verify-email/resend?email=${encodeURIComponent(result.email ?? "")}`}>Send the link again</Link>
-          </p>
-        )}
-        <button className="btn btn--primary btn--lg" aria-busy={state === "submitting"}>
-          <Icon as={LogIn} size={18} />
-          Sign in
+    <AuthLayout title="Sign in." lead="Sign in to see your cart, your orders and your shop." status={status}>
+      <Form ref={form} method="post" className="flex flex-col gap-3" replace>
+        <Field
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+          defaultValue={result?.email ?? params.get("email") ?? ""}
+          error={fieldError("email")}
+          reserve
+          aria-invalid={wrong || fieldError("email") ? "true" : undefined}
+        />
+        <PasswordField error={fieldError("password")} reserve aria-invalid={wrong || fieldError("password") ? "true" : undefined} />
+        <button className="btn btn--primary btn--lg" aria-busy={state === "submitting"} disabled={wait > 0}>
+          <Icon as={wait > 0 ? Clock : LogIn} size={18} />
+          {wait > 0 ? `Try again in ${formatWait(wait)}` : "Sign in"}
         </button>
       </Form>
       <a href={googleSignInUrl} className="btn btn--ghost btn--lg">Sign in with Google</a>
