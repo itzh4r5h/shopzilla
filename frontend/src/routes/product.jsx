@@ -1,10 +1,10 @@
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { Await, Link, redirect, useFetcher, useLoaderData, useSearchParams } from "react-router";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination as SwiperPagination } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/pagination";
-import { MapPin, Minus, PencilLine, Plus, ShoppingCart, Star, Store, Trash2, Zap } from "lucide-react";
+import { MapPin, Minus, PencilLine, Plus, ShoppingCart, Star, Store, Zap } from "lucide-react";
 import { getProduct } from "../api/catalog";
 import { addToCart } from "../api/cart";
 import { deleteReview, getMyReview, listReviews, saveReview } from "../api/reviews";
@@ -14,10 +14,9 @@ import { userContext } from "../router/context";
 import { useUser } from "../router/useUser";
 import { useActionToast } from "../hooks/useActionToast";
 import { Icon } from "../ui/Icon";
-import { useConfirm } from "../hooks/useConfirm";
 import { PictureSlot } from "../ui/PictureSlot";
 import { Stars } from "../ui/Stars";
-import { Dialog } from "../ui/Dialog";
+import { ReviewDialog } from "../ui/ReviewDialog";
 import { SkeletonLines } from "../ui/Skeleton";
 
 export const loader = async ({ params, request, context }) => {
@@ -286,7 +285,7 @@ export const Component = () => {
       </div>
       </div>
 
-      <Reviews productId={product._id} reviews={reviews} myReview={myReview} />
+      <Reviews product={product} reviews={reviews} myReview={myReview} />
     </article>
   );
 };
@@ -297,7 +296,7 @@ const REVIEW_SORTS = [
   { value: "lowest", label: "Lowest" },
 ];
 
-const Reviews = ({ productId, reviews, myReview }) => {
+const Reviews = ({ product, reviews, myReview }) => {
   const [params, setParams] = useSearchParams();
   const sort = params.get("reviews") ?? "newest";
   return (
@@ -325,7 +324,7 @@ const Reviews = ({ productId, reviews, myReview }) => {
 
       {myReview && (
         <Suspense fallback={null}>
-          <Await resolve={myReview}>{(mine) => <MyReview productId={productId} review={mine} />}</Await>
+          <Await resolve={myReview}>{(mine) => <MyReview product={product} review={mine} />}</Await>
         </Suspense>
       )}
 
@@ -384,51 +383,37 @@ const Breakdown = ({ rating }) => (
   </div>
 );
 
-/** The signed-in buyer's own review: write, edit or delete it. */
-const MyReview = ({ productId, review }) => {
-  const { guard } = useConfirm();
+/** The signed-in buyer's own review: their stars and words, or an invitation to write one. */
+const MyReview = ({ product, review }) => {
   const [open, setOpen] = useState(false);
-  const [rating, setRating] = useState(review?.rating ?? 0);
-  const fetcher = useFetcher();
-  useActionToast(fetcher);
-  useEffect(() => {
-    if (fetcher.state === "idle" && fetcher.data?.ok) setOpen(false);
-  }, [fetcher.state, fetcher.data]);
-
   return (
-    <div className="card card--primary flex flex-wrap items-center justify-between gap-4 mb-8">
-      <p className="font-bold">{review ? "You wrote a review for this product." : "You bought this. How was it?"}</p>
-      <div className="flex gap-3">
-        <button type="button" className="btn btn--sm bg-surface text-ink" onClick={() => setOpen(true)}>
-          <Icon as={PencilLine} size={16} />
-          {review ? "Edit review" : "Write a review"}
-        </button>
-        {review && (
-          <fetcher.Form method="post">
-            <input type="hidden" name="productId" value={productId} />
-            <button name="intent" value="delete-review" className="icon-btn" aria-label="Delete your review" onClick={guard({ title: "Delete your review?" })}>
-              <Icon as={Trash2} size={18} />
-            </button>
-          </fetcher.Form>
-        )}
-      </div>
-      <Dialog open={open} onClose={() => setOpen(false)} title={review ? "Edit your review" : "Write a review"}>
-        <fetcher.Form method="post" className="flex flex-col gap-5">
-          <input type="hidden" name="productId" value={productId} />
-          <input type="hidden" name="rating" value={rating} />
-          <div className="flex flex-col gap-2">
-            <span className="field__label">Your rating</span>
-            <Stars value={rating} size={28} name="rating-input" onChange={(v) => setRating(v ?? 0)} />
-          </div>
-          <label className="field">
-            <span className="field__label">Your review (optional)</span>
-            <textarea name="comment" className="input min-h-32" maxLength={2000} defaultValue={review?.comment ?? ""} />
-          </label>
-          <button name="intent" value="save-review" className="btn btn--primary" disabled={!rating} aria-busy={fetcher.state !== "idle"}>
-            Save review
-          </button>
-        </fetcher.Form>
-      </Dialog>
+    <div className="card card--primary flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+      {review ? (
+        <div className="flex flex-col gap-1 min-w-0">
+          <p className="flex flex-wrap items-center gap-3 font-bold">
+            Your review
+            {/* On paper: the stars are yellow, like this card. */}
+            <span className="inline-flex rounded-pill bg-surface px-2 py-1">
+              <Stars value={review.rating} label={`You rated it ${review.rating} out of 5`} />
+            </span>
+          </p>
+          {review.comment && <p className="line-clamp-2">{review.comment}</p>}
+        </div>
+      ) : (
+        <p className="font-bold">You bought this. How was it?</p>
+      )}
+      <button type="button" className="btn btn--sm bg-surface text-ink shrink-0 self-start sm:self-auto" onClick={() => setOpen(true)}>
+        <Icon as={review ? PencilLine : Star} size={16} />
+        {review ? "Edit review" : "Write a review"}
+      </button>
+      <ReviewDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        productId={product._id}
+        name={product.name}
+        image={product.media?.find((m) => !m.optionValue)?.images?.[0]?.url ?? product.media?.[0]?.images?.[0]?.url ?? null}
+        review={review}
+      />
     </div>
   );
 };

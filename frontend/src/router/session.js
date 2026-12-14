@@ -30,3 +30,15 @@ export const setSession = (data) => (cached = data);
 export const clearSession = () => (cached = null);
 /** Forget the cache so the next navigation refetches /users/me. */
 export const staleSession = () => (cached = undefined);
+
+/**
+ * Adds products to the cached user's `orderedProducts` (the ones they received), once a page has seen
+ * them delivered. The session is fetched once, so without this the product page would not offer a
+ * review for an order delivered after sign-in until the app reloads.
+ */
+export const noteReceived = (productIds) => {
+  if (!cached?.user) return;
+  const known = new Set((cached.user.orderedProducts ?? []).map(String));
+  const fresh = productIds.map(String).filter((id) => !known.has(id));
+  if (fresh.length) cached = { ...cached, user: { ...cached.user, orderedProducts: [...known, ...fresh] } };
+};
