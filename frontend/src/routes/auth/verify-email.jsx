@@ -11,8 +11,8 @@ import { EmptyState } from "../../ui/EmptyState";
 import { Icon } from "../../ui/Icon";
 
 /**
- * The link from the sign-up email lands here (api-guide §2). The password set
- * here replaces the one typed at sign-up, then the user is signed in.
+ * The link from the sign-up email lands here (api-guide §2). This is the only
+ * place a new account gets its password, then the user is signed in.
  */
 export const action = async ({ request }) => {
   const { token, password, confirm } = await readBody(request);
@@ -43,7 +43,7 @@ export const Component = () => {
   }
 
   return (
-    <AuthLayout title="Verify your email." lead="Set your password to complete the sign-up. This password replaces the password from the sign-up form.">
+    <AuthLayout title="Verify your email." lead="Set a password to complete the sign-up. You sign in with this email and password.">
       <Form method="post" className="flex flex-col gap-5">
         <input type="hidden" name="token" value={token} />
         <PasswordField label="New password" isNew error={result?.field === "password" ? result.message.replace(/^Password: /, "") : undefined} />

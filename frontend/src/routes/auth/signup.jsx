@@ -4,12 +4,10 @@ import { Clock, MailCheck, UserPlus } from "lucide-react";
 import { googleSignInUrl, signUp } from "../../api/auth";
 import { attempt, readBody } from "../../lib/actions";
 import { commonProblem, fieldMessage, fieldOf, formatWait } from "../../lib/problems";
-import { invalid, passwordProblem } from "../../lib/validate";
 import { useRetryWait } from "../../hooks/useRetryWait";
 import { AuthLayout } from "../../ui/AuthLayout";
 import { Alert } from "../../ui/Alert";
 import { Field } from "../../ui/Field";
-import { PasswordField } from "../../ui/PasswordField";
 import { EmptyState } from "../../ui/EmptyState";
 import { Icon } from "../../ui/Icon";
 
@@ -17,9 +15,8 @@ export const action = async ({ request }) => {
   const body = await readBody(request);
   const name = String(body.name ?? "").trim();
   const email = String(body.email ?? "").trim();
-  const problem = passwordProblem(body.password);
-  if (problem) return { ...invalid(problem, "password"), status: 400, name, email };
-  const result = await attempt(request, () => signUp({ name, email, password: body.password }));
+  // No password here: it is set on /verify-email, from the link we email (api-guide §2).
+  const result = await attempt(request, () => signUp({ name, email }));
   return { ...result, field: fieldOf(result), name, email };
 };
 
@@ -81,7 +78,7 @@ export const Component = () => {
   return (
     <AuthLayout
       title="Create an account."
-      lead="Use one account to buy from all shops on ShopZilla. You can also open your own shop."
+      lead="Use one account to buy from all shops on ShopZilla. You can also open your own shop. We email you a link to set your password."
       status={problem && !waitOver && (
         <Alert ref={alert} panel tone={problem.tone} title={problem.title} action={problem.action}>{problem.body}</Alert>
       )}
@@ -89,7 +86,6 @@ export const Component = () => {
       <Form ref={form} method="post" className="flex flex-col gap-3">
         <Field label="Name" name="name" autoComplete="name" required minLength={3} maxLength={50} defaultValue={result?.name} error={fieldError("name")} reserve />
         <Field label="Email" name="email" type="email" autoComplete="email" required defaultValue={result?.email} error={fieldError("email")} reserve />
-        <PasswordField isNew error={fieldError("password")} />
         <button className="btn btn--primary btn--lg" aria-busy={state === "submitting"} disabled={wait > 0}>
           <Icon as={wait > 0 ? Clock : UserPlus} size={18} />
           {wait > 0 ? `Try again in ${formatWait(wait)}` : "Create account"}

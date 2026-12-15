@@ -45,7 +45,7 @@ const problemOf = (result) => {
     return {
       tone: "warning",
       title: "Verify your email first.",
-      body: "Open the link we emailed you, or ask for a new one.",
+      body: "Open the link we emailed you to set your password, or ask for a new one.",
       action: <Link className="link" to={`/verify-email/resend?email=${email}`}>Send a new link</Link>,
     };
   }
