@@ -41,6 +41,7 @@ const sendVerificationEmail = (user) => {
       verificationUrl: `${FRONTEND_URL}/verify-email?token=${token}`,
       resendUrl: `${FRONTEND_URL}/verify-email/resend`,
       expiresInHours: AUTH_LIMITS.EMAIL_VERIFICATION_EXPIRY_HOURS,
+      deleteAfterDays: AUTH_LIMITS.UNVERIFIED_USER_TTL_DAYS,
     }),
   });
 };
@@ -54,6 +55,7 @@ const sendPasswordResetOtp = (user) => {
       name: user.name,
       otp,
       expiresInMins: AUTH_LIMITS.OTP_EXPIRY_MINS,
+      maxAttempts: AUTH_LIMITS.MAX_OTP_ATTEMPTS,
     }),
   });
 };

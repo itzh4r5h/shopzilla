@@ -57,7 +57,12 @@ exports.requestEmailChange = asyncHandler(async (req, res, next) => {
   await saveAndSendEmail(user, "emailChange", {
     to: newEmail,
     subject: "Confirm your new ShopZilla email",
-    html: emailChangeOtp({ name: user.name, otp, expiresInMins: AUTH_LIMITS.OTP_EXPIRY_MINS }),
+    html: emailChangeOtp({
+      name: user.name,
+      otp,
+      expiresInMins: AUTH_LIMITS.OTP_EXPIRY_MINS,
+      maxAttempts: AUTH_LIMITS.MAX_OTP_ATTEMPTS,
+    }),
   });
 
   emailSentResponse(res, 200, "otp sent to your new email", newEmail);

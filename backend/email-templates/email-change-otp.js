@@ -1,15 +1,15 @@
 const { escapeHtml, otpEmail } = require("./layout");
 
 // sent to the NEW address, receiving it proves the user owns that inbox
-const emailChangeOtp = ({ name, otp, expiresInMins }) =>
+const emailChangeOtp = ({ name, otp, expiresInMins, maxAttempts }) =>
   otpEmail({
     title: "Confirm your new ShopZilla email",
-    heading: "Confirm your new email ✉️",
-    intro: `Hey ${escapeHtml(name)}, use the code below to make this address the email of your ShopZilla account.`,
+    heading: "Confirm your new email.",
+    intro: `Hi ${escapeHtml(name)}, enter this code on ShopZilla to make this address the email of your account.`,
     otp,
     expiresInMins,
-    notice:
-      "Never share this code with anyone. If you didn't ask to change your ShopZilla email, ignore this email and nothing will change.",
+    maxAttempts,
+    notice: "Do not share this code. If you did not ask to change your ShopZilla email, ignore this email. Nothing changes.",
   });
 
 module.exports = { emailChangeOtp };
