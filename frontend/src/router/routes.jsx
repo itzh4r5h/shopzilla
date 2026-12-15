@@ -34,6 +34,7 @@ export const routes = [
           { index: true, ...page(() => import("../routes/home")) },
           { path: "products", ...page(() => import("../routes/products")) },
           { path: "products/:slug", ...page(() => import("../routes/product")) },
+          { path: "privacy", ...page(() => import("../routes/privacy")) },
           { path: "signout", lazy: () => import("../routes/signout") },
           { path: "verify-email", ...page(() => import("../routes/auth/verify-email")) },
           { path: "verify-email/resend", ...page(() => import("../routes/auth/resend")) },

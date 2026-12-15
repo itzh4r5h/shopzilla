@@ -15,7 +15,7 @@ const SOCIAL = [
   { name: "LinkedIn", href: "https://www.linkedin.com/in/itzh4r5h" },
 ];
 
-/** Slim cocoa footer: the sticker logo left, the maker in the centre, social links right. On phones it leaves room under it for the dock when there is one. */
+/** Slim cocoa footer: the sticker logo left, the maker and the privacy policy link in the centre, social links right. On phones it leaves room under it for the dock when there is one. */
 export const Footer = ({ dock = false }) => (
   <footer className={`on-color bg-inverse text-on-inverse mt-20 ${dock ? "pb-24 md:pb-0" : ""}`}>
     <div className="wrap grid grid-cols-1 md:grid-cols-3 items-center justify-items-center md:justify-items-stretch gap-4 py-5">
@@ -27,6 +27,10 @@ export const Footer = ({ dock = false }) => (
         <a href="https://github.com/itzh4r5h" target="_blank" rel="noreferrer" className="link">
           Harsh
         </a>
+        <span aria-hidden="true" className="px-2">·</span>
+        <Link to="/privacy" className="link">
+          Privacy policy
+        </Link>
       </p>
       <ul className="flex items-center gap-2 md:justify-self-end">
         {SOCIAL.map(({ name, href }) => (
