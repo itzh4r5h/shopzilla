@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 const keyOf = (email) => String(email ?? "").trim().toLowerCase();
 
 /**
- * The wait before another email can go to an address (api-guide §2, Cooldowns). It starts from the
+ * The wait before another email can go to an address (the API's resend cooldown). It starts from the
  * `retryAfter` of the action's result (a sent email, or a 429) and belongs to the email in that
  * result, so another email is never held up. It lives only while the page is open: coming back,
  * the button is free until the API answers this email with a wait again.

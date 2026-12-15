@@ -15,12 +15,12 @@ export const action = async ({ request }) => {
   const body = await readBody(request);
   const name = String(body.name ?? "").trim();
   const email = String(body.email ?? "").trim();
-  // No password here: it is set on /verify-email, from the link we email (api-guide §2).
+  // No password here: it is set on /verify-email, from the link we email.
   const result = await attempt(request, () => signUp({ name, email }));
   return { ...result, field: fieldOf(result), name, email };
 };
 
-/** The sign-up failures of api-guide §2, each with its way forward. */
+/** Each sign-up failure, with its way forward. */
 const problemOf = (result) => {
   if (!result || result.ok || result.field) return null;
   const email = encodeURIComponent(result.email ?? "");

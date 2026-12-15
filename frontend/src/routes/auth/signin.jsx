@@ -20,7 +20,7 @@ const GOOGLE_ERRORS = {
 export const action = async ({ request }) => {
   const body = await readBody(request);
   const email = String(body.email ?? "").trim();
-  // Here a 401 is a wrong email or password (api-guide §2, Sign-in errors), so it comes back to the form.
+  // Here a 401 is a wrong email or password, so it comes back to the form.
   const result = await attempt(request, () => signIn({ email, password: body.password }), { checksCredentials: true });
   if (!result.ok) return { ...result, email, field: fieldOf(result) };
   setSession(result.data);
@@ -30,7 +30,7 @@ export const action = async ({ request }) => {
   return redirect(next?.startsWith("/") ? next : "/");
 };
 
-/** The sign-in failures of api-guide §2, each with its way forward. */
+/** Each sign-in failure, with its way forward. */
 const problemOf = (result) => {
   if (!result || result.ok || result.field) return null;
   const email = encodeURIComponent(result.email ?? "");

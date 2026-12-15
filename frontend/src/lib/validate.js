@@ -1,4 +1,4 @@
-// Client-side checks that mirror the API's rules (api-guide §2–§4), so the
+// Client-side checks that mirror the API's rules, so the
 // user hears about a mistake before a round trip. The API still decides.
 
 export const PASSWORD_RULE = "Use 8 to 20 characters. Include an uppercase letter, a lowercase letter, a digit and one of ! @ # $ % ^ & *.";

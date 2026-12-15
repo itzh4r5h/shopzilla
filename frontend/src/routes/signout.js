@@ -6,7 +6,7 @@ import { commonProblem } from "../lib/problems";
 import { clearSession } from "../router/session";
 
 /**
- * Signs out (api-guide §2, POST /users/signout clears the cookie) and says so. If the request fails
+ * Signs out (POST /users/signout clears the cookie) and says so. If the request fails
  * the cookie is still set, so the user is still signed in: say that instead of pretending, and stay
  * on the page. A 401 means the session had already ended, which is signed out too.
  */

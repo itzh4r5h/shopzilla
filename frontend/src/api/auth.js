@@ -1,6 +1,6 @@
 import { get, post, patch } from "./client";
 
-// api-guide §2. Sign-up does not sign in: a verification link is emailed.
+// Auth endpoints. Sign-up does not sign in: a verification link is emailed.
 export const signUp = (body) => post("users/signup", body);
 export const verifyEmail = (token, password) => post("users/verify-email", { token, password });
 export const resendVerification = (email) => post("users/verify-email/resend", { email });

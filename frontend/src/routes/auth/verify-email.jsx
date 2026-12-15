@@ -11,7 +11,7 @@ import { EmptyState } from "../../ui/EmptyState";
 import { Icon } from "../../ui/Icon";
 
 /**
- * The link from the sign-up email lands here (api-guide §2). This is the only
+ * The link from the sign-up email lands here. This is the only
  * place a new account gets its password, then the user is signed in.
  */
 export const action = async ({ request }) => {
