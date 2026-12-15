@@ -43,8 +43,8 @@ const userSchema = new mongoose.Schema({
     type: String,
     required: [
       function() {
-        // google users can exist without a password
-        return !this.googleId;
+        // unverified users set it when they verify, google users can exist without one
+        return this.isVerified && !this.googleId;
       },
       "password is required",
     ],

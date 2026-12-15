@@ -60,9 +60,9 @@ const nameFromGoogle = (name, email) => {
   return (trimmed.length >= 3 ? trimmed : email.split("@")[0]).slice(0, 50);
 };
 
-// ====================== SIGN UP (no login, sends verification link) =============================
+// ====================== SIGN UP (no password, no login, sends verification link) =============================
 exports.signUpUser = asyncHandler(async (req, res) => {
-  const { name, email, password } = validate("signup", req.body);
+  const { name, email } = validate("signup", req.body);
 
   const existing = await User.findOne({ email });
 
@@ -70,7 +70,7 @@ exports.signUpUser = asyncHandler(async (req, res) => {
     throw new CustomError("account already exists, please sign in", 409);
   }
 
-  // unverified account: the owner proves the email with the link and chooses the password there
+  // unverified account: the owner proves the email with the link and sets the password there
   if (existing) {
     throw new CustomError(
       "account already exists but is not verified, open the link in your email (or request a new one) to verify it and set your password",
@@ -78,15 +78,14 @@ exports.signUpUser = asyncHandler(async (req, res) => {
     );
   }
 
-  const user = new User({ name, email, password });
+  const user = new User({ name, email });
   await sendVerificationEmail(user);
 
   emailSentResponse(res, 201, "account created, verification link sent to your email", email);
 });
 
 // ====================== VERIFY EMAIL (sets the password, logs the user in) =============================
-// anyone can sign up with any email, so the password given at sign up may be someone else's.
-// it's replaced by the one sent here, by whoever opened the link, i.e. the owner of the inbox
+// the password is set only here, by whoever opened the link, i.e. the owner of the inbox
 exports.verifyEmail = asyncHandler(async (req, res) => {
   const { token, password } = validate("verifyEmail", req.body);
 
@@ -132,6 +131,11 @@ exports.signInUser = asyncHandler(async (req, res) => {
   }
 
   if (!user.password) {
+    // unverified accounts have no password yet, they set it when they verify
+    // (signup already tells anyone that an email is unverified, so this reveals nothing new)
+    if (!user.isVerified) {
+      throw new CustomError("email not verified, check your email or request a new verification link", 403);
+    }
     throw new CustomError("this account uses google, please sign in with google", 400);
   }
 
@@ -144,11 +148,6 @@ exports.signInUser = asyncHandler(async (req, res) => {
   }
 
   await User.resetLoginAttempts(user._id);
-
-  // checked after the password, so only the owner learns the account is unverified
-  if (!user.isVerified) {
-    throw new CustomError("email not verified, check your email or request a new verification link", 403);
-  }
 
   sendToken(res, user, 200, "signed in");
 });

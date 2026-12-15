@@ -61,7 +61,7 @@ const token = Joi.string().trim().hex().length(64).required().messages({
 
 // ---------- schemas ----------
 const schemas = {
-  signup: Joi.object({ name, email, password }),
+  signup: Joi.object({ name, email }), // the password is set when the email is verified
   signin: Joi.object({ email, password: currentPassword }),
   email: Joi.object({ email }), // resend verification, forgot password
   verifyEmail: Joi.object({ token, password }),
