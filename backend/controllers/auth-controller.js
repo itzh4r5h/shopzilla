@@ -18,6 +18,10 @@ const { forgotPasswordOtp } = require("../email-templates/forgot-password-otp");
 // same answer whether the account exists or not, so emails can't be checked one by one
 const GENERIC_EMAIL_SENT = "if an account exists for this email, we have sent an email to it";
 
+// what an unverified account must do, shown on sign up and sign in
+const VERIFY_TO_SET_PASSWORD =
+  "open the link in your email (or request a new one) to verify it and set your password";
+
 // =========================== HELPERS ====================================
 
 const accountLocked = (res, lockUntil) =>
@@ -72,10 +76,7 @@ exports.signUpUser = asyncHandler(async (req, res) => {
 
   // unverified account: the owner proves the email with the link and sets the password there
   if (existing) {
-    throw new CustomError(
-      "account already exists but is not verified, open the link in your email (or request a new one) to verify it and set your password",
-      409
-    );
+    throw new CustomError(`account already exists but is not verified, ${VERIFY_TO_SET_PASSWORD}`, 409);
   }
 
   const user = new User({ name, email });
@@ -133,8 +134,10 @@ exports.signInUser = asyncHandler(async (req, res) => {
   if (!user.password) {
     // unverified accounts have no password yet, they set it when they verify
     // (signup already tells anyone that an email is unverified, so this reveals nothing new)
+    // the attempt isn't counted: there is no password to guess, and a lock would hide this message
     if (!user.isVerified) {
-      throw new CustomError("email not verified, check your email or request a new verification link", 403);
+      await User.resetLoginAttempts(user._id);
+      throw new CustomError(`your email is not verified, ${VERIFY_TO_SET_PASSWORD}`, 403);
     }
     throw new CustomError("this account uses google, please sign in with google", 400);
   }
