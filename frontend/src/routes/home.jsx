@@ -57,13 +57,6 @@ export const Component = () => {
               <Link to="/products?sort=newest" className="btn btn--dark btn--lg">See new products</Link>
               <a href="#categories" className="btn btn--ghost btn--lg">See all categories</a>
             </div>
-            {/* Phones have no sign-in in the bars when signed out, so it lives here. */}
-            {!user && (
-              <div className="md:hidden flex flex-wrap gap-2 pt-5 border-t-2 border-dashed border-line">
-                <Link to="/signin" className="btn btn--ghost btn--sm">Sign in</Link>
-                <Link to="/signup" className="btn btn--ghost btn--sm">Create account</Link>
-              </div>
-            )}
           </div>
           <Suspense fallback={<SkeletonBlock className="aspect-square bg-surface" />}>
             <Await resolve={featured} errorElement={<FeaturedFallback />}>

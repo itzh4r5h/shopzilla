@@ -7,8 +7,8 @@ import { ProfileMenu } from "./ProfileMenu";
 
 /**
  * Sticky cream bar. md and up: the sticker logo, search field, cart icon and the avatar menu.
- * Phones: the logo, a search icon that opens the search field over the bar, and Sign out;
- * everything else is on the dock (BottomBar.jsx).
+ * Phones: the logo, a search icon that opens the search field over the bar, then Sign out
+ * (signed in) or Sign in (signed out); everything else is on the dock (BottomBar.jsx).
  */
 export const TopBar = ({ user, cart }) => {
   const [params] = useSearchParams();
@@ -50,7 +50,7 @@ export const TopBar = ({ user, cart }) => {
           >
             <Icon as={Search} size={20} />
           </button>
-          {user && <SignOutButton />}
+          {user ? <SignOutButton /> : <SignInLink pathname={pathname} />}
         </div>
 
         <div className="hidden md:flex items-center gap-4 ml-auto">
@@ -60,10 +60,7 @@ export const TopBar = ({ user, cart }) => {
               <ProfileMenu user={user} />
             </>
           ) : (
-            <Link to={`/signin?next=${encodeURIComponent(pathname)}`} className="btn btn--primary btn--sm">
-              <Icon as={LogIn} size={16} />
-              Sign in
-            </Link>
+            <SignInLink pathname={pathname} />
           )}
         </div>
       </div>
@@ -112,6 +109,14 @@ const SearchField = ({ id, q, placeholder = "Search for hoodies, rice, headphone
       autoFocus={autoFocus}
     />
   </Form>
+);
+
+/** Sign in, then come back to this page. Create account is linked from the sign-in page. */
+const SignInLink = ({ pathname }) => (
+  <Link to={`/signin?next=${encodeURIComponent(pathname)}`} className="btn btn--primary btn--sm">
+    <Icon as={LogIn} size={16} />
+    Sign in
+  </Link>
 );
 
 /** Phones: the same sign-out the avatar menu sends on desktop (POST /signout). */
