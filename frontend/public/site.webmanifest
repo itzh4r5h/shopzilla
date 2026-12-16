@@ -1,0 +1,16 @@
+{
+  "name": "ShopZilla",
+  "short_name": "ShopZilla",
+  "description": "Many shops, one cart. Shop from independent shops across India.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8eedc",
+  "theme_color": "#f8eedc",
+  "lang": "en-IN",
+  "icons": [
+    { "src": "/brand/shopzilla-mark-256.png", "sizes": "256x256", "type": "image/png" },
+    { "src": "/brand/shopzilla-mark.png", "sizes": "1024x1024", "type": "image/png" },
+    { "src": "/brand/shopzilla-mark.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

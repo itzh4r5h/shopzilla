@@ -10,6 +10,7 @@ import { BottomBar } from "../ui/layout/BottomBar";
 import { Footer } from "../ui/layout/Footer";
 import { NavProgress } from "../ui/layout/NavProgress";
 import { ErrorPage } from "../ui/layout/ErrorPage";
+import { RouteSeo } from "../router/RouteSeo";
 
 /**
  * Root route. The session middleware has already put the user in context;
@@ -56,6 +57,7 @@ const Shell = ({ children, user, cart }) => (
         transition={Bounce}
       />
       <ScrollRestoration />
+      <RouteSeo />
     </div>
   </ConfirmProvider>
 );

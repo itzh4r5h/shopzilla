@@ -1,0 +1,19 @@
+# Shoppers' and sellers' own pages and the API are not for search engines.
+# Product pages, the product listing and the home page are.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /cart
+Disallow: /checkout
+Disallow: /orders
+Disallow: /profile
+Disallow: /sell
+Disallow: /seller
+Disallow: /admin
+Disallow: /signin
+Disallow: /signup
+Disallow: /signout
+Disallow: /verify-email
+Disallow: /password/
+
+Sitemap: https://shopzilla.itzh4r5h.com/sitemap.xml

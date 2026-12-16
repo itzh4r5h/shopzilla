@@ -12,6 +12,7 @@ import { ProductCard } from "../ui/ProductCard";
 import { Pagination } from "../ui/Pagination";
 import { EmptyState } from "../ui/EmptyState";
 import { SkeletonLines } from "../ui/Skeleton";
+import { absoluteUrl, breadcrumbs, snippet } from "../lib/seo";
 
 const SORTS = [
   { value: "newest", label: "Newest" },
@@ -19,6 +20,70 @@ const SORTS = [
   { value: "price_desc", label: "Price, high to low" },
   { value: "rating", label: "Highest rating" },
 ];
+
+/**
+ * A category or subcategory listing is its own page in search results; the address keeps only
+ * those and the page number, so sorted and filtered copies count as the same page. Search
+ * results and empty listings stay out of the index.
+ */
+export const handle = {
+  seo: async ({ data, location }) => {
+    if (!data) return null;
+    const params = new URLSearchParams(location.search);
+    const q = params.get("q")?.trim();
+    const page = Math.max(1, Number(params.get("page")) || 1);
+    const { products = [], pagination } = data.result ?? {};
+    if (q) return { title: `Results for "${snippet(q, 60)}"`, description: `Products that match "${snippet(q, 60)}" on ShopZilla.`, noindex: true };
+
+    const categories = await data.categories.catch(() => []);
+    const category = categories.find((c) => c._id === params.get("category"));
+    const subcategory = category?.subcategories?.find((s) => s._id === params.get("subcategory"));
+    const unknown = (params.get("category") && !category) || (params.get("subcategory") && !subcategory);
+
+    const canonical = new URLSearchParams();
+    if (category) canonical.set("category", category._id);
+    if (subcategory) canonical.set("subcategory", subcategory._id);
+    if (page > 1) canonical.set("page", String(page));
+    const path = `/products${canonical.size ? `?${canonical}` : ""}`;
+
+    const name = subcategory?.name ?? category?.name;
+    const title = `${name ?? "All products"}${page > 1 ? `, page ${page}` : ""}`;
+    const description = name
+      ? `Shop ${name} from independent shops on ShopZilla${category && subcategory ? `, in ${category.name}` : ""}. ${pagination?.total ?? products.length} products, one cart and free shipping over ₹500.`
+      : `Browse every product on ShopZilla: phones, fashion, home, grocery and more from independent shops across India.`;
+
+    const trail = [["Home", "/"], ["All products", "/products"]];
+    if (category) trail.push([category.name, `/products?category=${category._id}`]);
+    if (subcategory) trail.push([subcategory.name, `/products?category=${category._id}&subcategory=${subcategory._id}`]);
+
+    return {
+      title,
+      description,
+      path,
+      noindex: Boolean(unknown) || products.length === 0,
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "CollectionPage",
+            name: title,
+            url: absoluteUrl(path),
+            mainEntity: {
+              "@type": "ItemList",
+              itemListElement: products.map((p, i) => ({
+                "@type": "ListItem",
+                position: (page - 1) * (pagination?.limit ?? products.length) + i + 1,
+                url: absoluteUrl(`/products/${p.slug}`),
+                name: p.name,
+              })),
+            },
+          },
+          breadcrumbs(trail),
+        ],
+      },
+    };
+  },
+};
 
 /** Every filter is a URL param, passed to GET /products as-is (api-guide §6). */
 export const loader = async ({ request }) => {

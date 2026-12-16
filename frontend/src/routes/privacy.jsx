@@ -5,6 +5,14 @@ import { PageHeader } from "../ui/PageHeader";
 // Every fact here must match what the backend does. When the backend changes, change this page and its date.
 const UPDATED = "15 December 2026";
 
+export const handle = {
+  seo: () => ({
+    title: "Privacy policy",
+    description: "Which data ShopZilla keeps, why we keep it, who can see it and how to remove it.",
+    path: "/privacy",
+  }),
+};
+
 const SECTIONS = [
   {
     id: "data",

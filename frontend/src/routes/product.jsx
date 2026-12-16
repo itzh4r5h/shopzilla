@@ -18,6 +18,68 @@ import { PictureSlot } from "../ui/PictureSlot";
 import { Stars } from "../ui/Stars";
 import { ReviewDialog } from "../ui/ReviewDialog";
 import { SkeletonLines } from "../ui/Skeleton";
+import { absoluteUrl, breadcrumbs, snippet } from "../lib/seo";
+
+/** Product page: its own title, photo and description, and schema.org Product data for rich results. */
+export const handle = {
+  seo: ({ data }) => {
+    if (!data) return null;
+    const { product, variants = [], shop } = data;
+    const path = `/products/${product.slug}`;
+    const photos = product.media.flatMap((m) => m.images.map((im) => im.url)).slice(0, 10);
+    const named = product.name.toLowerCase().startsWith(product.brand.toLowerCase()) ? product.name : `${product.brand} ${product.name}`;
+    const prices = variants.map((v) => v.price);
+    const low = prices.length ? Math.min(...prices) : product.priceRange?.min;
+    const high = prices.length ? Math.max(...prices) : product.priceRange?.max;
+    const description = snippet(`${product.description}${low ? ` From ${formatINR(low)}.` : ""}`);
+
+    return {
+      title: named,
+      description,
+      path,
+      image: photos[0],
+      type: "product",
+      noindex: !variants.length,
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Product",
+            name: product.name,
+            description: snippet(product.description, 5000),
+            url: absoluteUrl(path),
+            image: photos,
+            brand: { "@type": "Brand", name: product.brand },
+            category: [product.category?.name, product.subcategory?.name].filter(Boolean).join(" > "),
+            sku: variants[0]?.sku,
+            additionalProperty: product.specs?.map((s) => ({ "@type": "PropertyValue", name: s.name, value: String(s.value) })),
+            ...(product.rating?.count > 0 && {
+              aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating.average, reviewCount: product.rating.count, bestRating: 5, worstRating: 1 },
+            }),
+            ...(low && {
+              offers: {
+                "@type": "AggregateOffer",
+                priceCurrency: "INR",
+                lowPrice: low,
+                highPrice: high,
+                offerCount: variants.length,
+                availability: product.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+                url: absoluteUrl(path),
+                ...(shop?.shopName && { seller: { "@type": "Organization", name: shop.shopName } }),
+              },
+            }),
+          },
+          breadcrumbs([
+            ["Home", "/"],
+            [product.category.name, `/products?category=${product.category._id}`],
+            [product.subcategory.name, `/products?category=${product.category._id}&subcategory=${product.subcategory._id}`],
+            [product.name, path],
+          ]),
+        ],
+      },
+    };
+  },
+};
 
 export const loader = async ({ params, request, context }) => {
   const { data } = await load(request, getProduct(params.slug));

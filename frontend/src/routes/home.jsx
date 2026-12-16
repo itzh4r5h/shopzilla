@@ -10,6 +10,9 @@ import { ProductCard } from "../ui/ProductCard";
 import { SkeletonBlock, SkeletonCards } from "../ui/Skeleton";
 import { useUser } from "../router/useUser";
 
+/** The defaults from index.html; `?shelf=` only changes a tab, so it isn't part of the address. */
+export const handle = { seo: () => ({ path: "/" }) };
+
 /**
  * Nothing here blocks the first paint: every list streams in.
  * `?shelf=<category id>` picks the tab on the new products shelf.

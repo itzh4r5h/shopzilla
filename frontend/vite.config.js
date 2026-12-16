@@ -13,6 +13,8 @@ export default defineConfig({
   server: {
     proxy: {
       "/api": { target: DEV_BACKEND_URL, changeOrigin: false },
+      // built by the backend from the database (robots.txt points here)
+      "/sitemap.xml": { target: DEV_BACKEND_URL, changeOrigin: false },
     },
   },
 });

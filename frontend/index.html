@@ -1,19 +1,77 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/brand/shopzilla-mark.svg" />
-    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ShopZilla: many shops, one cart</title>
+    <!--
+      Defaults for the whole site. Crawlers and link previews that don't run JavaScript
+      read these; once the app runs, src/lib/seo.js updates them for each page.
+    -->
+    <meta name="description" content="Shop phones, fashion, home, grocery and more from independent shops across India. One cart, one payment, real reviews and free shipping over ₹500." />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://shopzilla.itzh4r5h.com/" />
+
+    <meta property="og:site_name" content="ShopZilla" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="ShopZilla: many shops, one cart" />
+    <meta property="og:description" content="Shop phones, fashion, home, grocery and more from independent shops across India. One cart, one payment, real reviews and free shipping over ₹500." />
+    <meta property="og:url" content="https://shopzilla.itzh4r5h.com/" />
+    <meta property="og:image" content="https://shopzilla.itzh4r5h.com/brand/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="ShopZilla" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ShopZilla: many shops, one cart" />
+    <meta name="twitter:description" content="Shop phones, fashion, home, grocery and more from independent shops across India. One cart, one payment, real reviews and free shipping over ₹500." />
+    <meta name="twitter:image" content="https://shopzilla.itzh4r5h.com/brand/og-image.png" />
+
+    <link rel="icon" type="image/svg+xml" href="/brand/shopzilla-mark.svg" />
+    <link rel="icon" type="image/png" sizes="256x256" href="/brand/shopzilla-mark-256.png" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#f8eedc" />
+
     <link rel="preconnect" href="https://api.fontshare.com" />
     <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin />
+    <link rel="preconnect" href="https://ik.imagekit.io" crossorigin />
     <link href="https://api.fontshare.com/v2/css?f[]=chubbo@700&f[]=general-sans@400,500,600,700&display=swap" rel="stylesheet" />
-    <title>ShopZilla</title>
+
+    <!-- Who runs the site and how to search it, for search engines' site name and search box. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://shopzilla.itzh4r5h.com/#organization",
+            "name": "ShopZilla",
+            "url": "https://shopzilla.itzh4r5h.com/",
+            "logo": "https://shopzilla.itzh4r5h.com/brand/shopzilla-mark.png"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://shopzilla.itzh4r5h.com/#website",
+            "name": "ShopZilla",
+            "url": "https://shopzilla.itzh4r5h.com/",
+            "inLanguage": "en-IN",
+            "publisher": { "@id": "https://shopzilla.itzh4r5h.com/#organization" },
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://shopzilla.itzh4r5h.com/products?q={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
+    <noscript>ShopZilla needs JavaScript to run. Turn it on in your browser to shop.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
-    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <!-- Only needed when the buyer pays, so it doesn't hold up the first paint. -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
   </body>
 </html>
