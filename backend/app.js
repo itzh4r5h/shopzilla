@@ -38,6 +38,7 @@ const order = require('./routes/order-route')
 const payment = require('./routes/payment-route')
 const seller = require('./routes/seller-route')
 const admin = require('./routes/admin-route')
+const sitemap = require('./routes/sitemap-route')
 
 
 app.use('/api/v1/admin',admin)
@@ -46,6 +47,9 @@ app.use('/api/v1',user)
 app.use('/api/v1',order)
 app.use('/api/v1',payment)
 app.use('/api/v1',seller)
+
+// /sitemap.xml, at the site root (nginx forwards it here)
+app.use(sitemap)
 
 // no route matched
 app.use(notFound)

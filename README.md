@@ -420,6 +420,12 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
+    # built by the backend from the database, so new products appear without a deploy
+    location = /sitemap.xml {
+        proxy_pass http://127.0.0.1:4000;
+        proxy_set_header Host $host;
+    }
+
     location /assets/ {
         expires 1y;
         add_header Cache-Control "public, immutable";
