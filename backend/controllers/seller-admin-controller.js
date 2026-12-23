@@ -125,6 +125,72 @@ exports.updateProduct = asyncHandler(async (req, res) => {
   sendResponse(res, 200, { message: "product updated", data: { product } });
 });
 
+// renames one value of an option, e.g. Colour "Silver" -> "White", everywhere the product keeps it:
+// the option's values, the photo group of that value and every variant using it.
+// skus stay as issued, orders keep their own copy and carts point at variant ids, so they're left alone
+exports.renameOptionValue = asyncHandler(async (req, res) => {
+  const productId = toObjectId(req.params.id, "product id");
+  const { option: optionName, from, to } = validateProduct("renameOption", req.body);
+  const product = await findManagedProduct(req.user, productId);
+
+  const option = product.options.find((item) => item.name.toLowerCase() === optionName.toLowerCase());
+  if (!option) {
+    throw new CustomError(`this product has no option called ${optionName}`, 404);
+  }
+  const index = option.values.indexOf(from);
+  if (index === -1) {
+    throw new CustomError(`this product has no ${option.name} called ${from}`, 404);
+  }
+  if (to === from) {
+    return sendResponse(res, 200, { message: "option value renamed", data: { product } });
+  }
+  // no merging: two variants would end up with the same options. a case-only change is fine
+  if (option.values.some((value, i) => i !== index && value.toLowerCase() === to.toLowerCase())) {
+    throw new CustomError(`this product already has a ${option.name} called ${to}`, 409);
+  }
+
+  // product first (option value and its photo group together, so the media check holds),
+  // then the variants, which are checked against the saved product
+  const renameOnProduct = (oldValue, newValue) => {
+    option.values = option.values.map((value) => (value === oldValue ? newValue : value));
+    if (option.name !== product.photoOption) return;
+    for (const group of product.media) {
+      if (group.optionValue === oldValue) group.optionValue = newValue;
+    }
+  };
+  renameOnProduct(from, to);
+  await product.save();
+
+  // save() one by one, not updateMany: the variant check runs again and optionKey is rebuilt
+  const variants = await Variant.find({
+    product: product._id,
+    optionValues: { $elemMatch: { name: option.name, value: from } },
+  });
+  const renamed = [];
+  try {
+    for (const variant of variants) {
+      variant.optionValues = variant.optionValues.map((item) =>
+        item.name === option.name && item.value === from ? { name: item.name, value: to } : item
+      );
+      await variant.save();
+      renamed.push(variant);
+    }
+  } catch (error) {
+    // put the old name back everywhere, so nothing is left half renamed
+    renameOnProduct(to, from);
+    await product.save();
+    for (const variant of renamed) {
+      variant.optionValues = variant.optionValues.map((item) =>
+        item.name === option.name && item.value === to ? { name: item.name, value: from } : item
+      );
+      await variant.save();
+    }
+    throw error;
+  }
+
+  sendResponse(res, 200, { message: "option value renamed", data: { product } });
+});
+
 // draft -> active publishes it, archived hides it again
 exports.updateProductStatus = asyncHandler(async (req, res) => {
   const { status } = validateProduct("productStatus", req.body);

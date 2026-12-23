@@ -9,6 +9,7 @@ const {
   getManagedProduct,
   updateProduct,
   updateProductStatus,
+  renameOptionValue,
   deleteProduct,
   uploadProductImages,
   deleteProductImage,
@@ -29,6 +30,8 @@ router.get("/stats", getProductStats);
 router.route("/:id").get(getManagedProduct).patch(updateProduct).delete(deleteProduct);
 // publish (active), archive (archived) or back to draft
 router.patch("/:id/status", updateProductStatus);
+// { option, from, to }: renames an option value on the product, its photos and its variants
+router.patch("/:id/options/rename", renameOptionValue);
 
 // ========================= IMAGES ==============================
 router.post("/:id/images", upload.array("images", IMAGE_LIMITS.MAX_PER_PRODUCT), uploadProductImages);

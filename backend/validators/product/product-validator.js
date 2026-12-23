@@ -84,6 +84,19 @@ const schemas = {
     }),
     comment: text("comment", 2000).allow(""),
   }),
+  // { option: "Colour", from: "Silver", to: "White" }. strict strings only, so no object
+  // ({ "$ne": "" }) or number can reach a query; unknown keys are refused, not stripped
+  renameOption: Joi.object({
+    option: text("option", 30).required(),
+    from: text("from", 30).required(),
+    // no control or invisible format characters (zero-width, bidi overrides) in the new name
+    to: text("to", 30)
+      .required()
+      .pattern(/^[^\p{Cc}\p{Cf}]+$/u)
+      .messages({ "string.pattern.base": "to can't contain control or invisible characters" }),
+  })
+    .prefs({ stripUnknown: false })
+    .messages({ "object.unknown": "{#label} is not allowed", "object.base": "invalid data" }),
 };
 
 const validate = (schemaName, data) => validateSchema(schemas[schemaName], data);
