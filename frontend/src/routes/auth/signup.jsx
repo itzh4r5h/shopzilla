@@ -7,6 +7,8 @@ import { commonProblem, fieldMessage, fieldOf, formatWait } from "../../lib/prob
 import { useRetryWait } from "../../hooks/useRetryWait";
 import { AuthLayout } from "../../ui/AuthLayout";
 import { Alert } from "../../ui/Alert";
+import { SiteDataBlockedAlert } from "../../ui/SiteDataBlockedAlert";
+import { siteDataBlocked } from "../../lib/storage";
 import { Field } from "../../ui/Field";
 import { EmptyState } from "../../ui/EmptyState";
 import { Icon } from "../../ui/Icon";
@@ -79,9 +81,11 @@ export const Component = () => {
     <AuthLayout
       title="Create an account."
       lead="Use one account to buy from all shops on ShopZilla. You can also open your own shop. We email you a link to set your password."
-      status={problem && !waitOver && (
+      status={problem && !waitOver ? (
         <Alert ref={alert} panel tone={problem.tone} title={problem.title} action={problem.action}>{problem.body}</Alert>
-      )}
+      ) : siteDataBlocked() ? (
+        <SiteDataBlockedAlert />
+      ) : null}
     >
       <Form ref={form} method="post" className="flex flex-col gap-3">
         <Field label="Name" name="name" autoComplete="name" required minLength={3} maxLength={50} defaultValue={result?.name} error={fieldError("name")} reserve />

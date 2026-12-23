@@ -9,6 +9,8 @@ import { setSession } from "../../router/session";
 import { useRetryWait } from "../../hooks/useRetryWait";
 import { AuthLayout } from "../../ui/AuthLayout";
 import { Alert } from "../../ui/Alert";
+import { SiteDataBlockedAlert } from "../../ui/SiteDataBlockedAlert";
+import { siteDataBlocked } from "../../lib/storage";
 import { Field } from "../../ui/Field";
 import { PasswordField } from "../../ui/PasswordField";
 import { Icon } from "../../ui/Icon";
@@ -87,6 +89,8 @@ export const Component = () => {
     <Alert panel title="The Google sign-in did not finish.">{googleError}</Alert>
   ) : params.get("reset") === "done" ? (
     <Alert panel tone="success" title="You changed your password.">Sign in with the new password.</Alert>
+  ) : siteDataBlocked() ? (
+    <SiteDataBlockedAlert />
   ) : null;
 
   return (

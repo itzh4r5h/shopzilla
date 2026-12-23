@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { formatTime } from "../lib/format";
+import { storage } from "../lib/storage";
 
 export const useSyncedCountdown = (key) => {
 
   const getSeconds = () => {
-    // Try from localStorage first
-    const saved = localStorage.getItem(key);
+    const saved = storage.get(key);
 
     const expiryTime = saved || 0;
 
@@ -39,7 +39,7 @@ export const useSyncedCountdown = (key) => {
     if (!expiresAt) return;
 
     const expiry = new Date(expiresAt).toISOString();
-    localStorage.setItem(key, expiry);
+    storage.set(key, expiry);
 
     const diff = Math.floor((new Date(expiry) - new Date()) / 1000);
     setSecondsLeft(diff > 0 ? diff : 0);
