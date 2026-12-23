@@ -371,11 +371,27 @@ db.users.updateOne({ email: "you@example.com" }, { $set: { role: "admin" } })
 
 The frontend expects the API on the **same domain**, under `/api/v1`. Put nginx in front of both.
 
-**1. Build the frontend** and copy `frontend/dist` to the server, for example `/var/www/shopzilla`:
+**1. Build the frontend on the server** and copy it to the folder nginx serves, `/var/www/shopzilla`:
 
 ```bash
-cd frontend && npm run build
+# download the code to the server (once)
+git clone https://github.com/itzh4r5h/shopzilla.git ~/shopzilla
+cd ~/shopzilla/frontend
+
+# install the exact versions in package-lock.json, after deleting any old node_modules
+npm ci
+
+# build the site into frontend/dist: plain HTML, CSS and JS files with hashed names
+npm run build
+
+# copy the build to the nginx folder; --delete removes files from earlier builds
+sudo rsync -a --delete dist/ /var/www/shopzilla/
 ```
+
+> [!NOTE]
+> The slash after `dist/` matters: it copies what is inside `dist`, not the `dist` folder itself. `-a` keeps file times and permissions. `sudo` is needed because `/var/www` belongs to root.
+
+To deploy a new version later, run `git pull` in `~/shopzilla`, then the last three commands again. Visitors get the new files on their next page load, because nginx tells browsers to check `index.html` every time (`no-cache` below).
 
 **2. Run the backend** with `npm start`, using a process manager such as **pm2**, and production values in `.env`:
 
