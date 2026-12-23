@@ -20,6 +20,8 @@ const GOOGLE_ERRORS = {
 };
 
 export const action = async ({ request }) => {
+  // The form is disabled then; this stops a sign-in that could not keep its session cookie.
+  if (siteDataBlocked()) return null;
   const body = await readBody(request);
   const email = String(body.email ?? "").trim();
   // Here a 401 is a wrong email or password, so it comes back to the form.
@@ -72,6 +74,7 @@ export const Component = () => {
 
   const googleError = params.has("error") ? GOOGLE_ERRORS[params.get("error")] ?? "Try again, or sign in with your email and password." : null;
   const problem = problemOf(result);
+  const blocked = siteDataBlocked();
   const wrong = result?.status === 401;
   const fieldError = (name) => (result?.field === name ? fieldMessage(result) : undefined);
 
@@ -89,7 +92,7 @@ export const Component = () => {
     <Alert panel title="The Google sign-in did not finish.">{googleError}</Alert>
   ) : params.get("reset") === "done" ? (
     <Alert panel tone="success" title="You changed your password.">Sign in with the new password.</Alert>
-  ) : siteDataBlocked() ? (
+  ) : blocked ? (
     <SiteDataBlockedAlert />
   ) : null;
 
@@ -108,12 +111,16 @@ export const Component = () => {
           aria-invalid={wrong || fieldError("email") ? "true" : undefined}
         />
         <PasswordField error={fieldError("password")} reserve aria-invalid={wrong || fieldError("password") ? "true" : undefined} />
-        <button className="btn btn--primary btn--lg" aria-busy={state === "submitting"} disabled={wait > 0}>
+        <button className="btn btn--primary btn--lg" aria-busy={state === "submitting"} disabled={wait > 0 || blocked}>
           <Icon as={wait > 0 ? Clock : LogIn} size={18} />
           {wait > 0 ? `Try again in ${formatWait(wait)}` : "Sign in"}
         </button>
       </Form>
-      <a href={googleSignInUrl} className="btn btn--ghost btn--lg">Sign in with Google</a>
+      {blocked ? (
+        <button type="button" className="btn btn--ghost btn--lg" disabled>Sign in with Google</button>
+      ) : (
+        <a href={googleSignInUrl} className="btn btn--ghost btn--lg">Sign in with Google</a>
+      )}
       <div className="flex flex-wrap justify-between gap-3 text-label">
         <Link className="link" to="/password/forgot">Forgot your password?</Link>
         <Link className="link" to={`/signup${params.get("next") ? `?next=${encodeURIComponent(params.get("next"))}` : ""}`}>Create an account</Link>

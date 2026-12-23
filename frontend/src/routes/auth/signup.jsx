@@ -95,7 +95,12 @@ export const Component = () => {
           {wait > 0 ? `Try again in ${formatWait(wait)}` : "Create account"}
         </button>
       </Form>
-      <a href={googleSignInUrl} className="btn btn--ghost btn--lg">Sign up with Google</a>
+      {/* Google signs the visitor in at once, so it waits for cookies; the email link does not. */}
+      {siteDataBlocked() ? (
+        <button type="button" className="btn btn--ghost btn--lg" disabled>Sign up with Google</button>
+      ) : (
+        <a href={googleSignInUrl} className="btn btn--ghost btn--lg">Sign up with Google</a>
+      )}
       <p className="text-label">
         Have an account? <Link className="link" to="/signin">Sign in</Link>
       </p>

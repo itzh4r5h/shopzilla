@@ -47,7 +47,10 @@ export const siteDataBlocked = () => {
     const probe = "sz-probe";
     window.localStorage.setItem(probe, "1");
     window.localStorage.removeItem(probe);
-    blocked = false;
+    // Some browsers block cookies but allow storage (Firefox exceptions), so write a cookie too.
+    document.cookie = `${probe}=1; path=/; SameSite=Lax`;
+    blocked = !document.cookie.includes(`${probe}=1`);
+    document.cookie = `${probe}=; path=/; max-age=0`;
   } catch {
     blocked = true;
   }
