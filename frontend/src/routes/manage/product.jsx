@@ -60,6 +60,10 @@ export const action = async ({ params, request }) => {
       if (!result.ok) return result;
       return redirect(`/${scopeOf(request)}/products`);
     }
+    case "rename-colour": {
+      const result = await attempt(request, () => api.renameOption(id, { option: body.option, from: body.from, to: body.to }));
+      return result.ok ? { ...result, message: `Renamed ${body.from} to ${body.to}.` } : result;
+    }
     case "upload": {
       const files = [].concat(body.images ?? []).filter((f) => f?.size);
       if (!files.length) return invalid("Select one or more photos.");
@@ -452,12 +456,13 @@ const Images = ({ product, definition }) => {
         ) : (
           <p className="grid place-items-center min-h-40 flex-1 rounded-inner border-2 border-dashed border-line text-label text-muted text-center p-6">There are no photos yet.</p>
         )}
+        {photoOption?.values.length > 0 && <Colours product={product} option={photoOption} names={names} />}
       </div>
 
       <div className="flex flex-col gap-3 pt-6 lg:pt-0 lg:pl-10 border-t-2 lg:border-t-0 lg:border-l-2 border-dashed border-line">
         {photoName && (
           <p className="text-label">
-            Add a photo of each {photoName.toLowerCase()} that you sell. We name the {photoName.toLowerCase()} from the photo, and you can change the name before you add it.
+            Add a photo of each {photoName.toLowerCase()} that you sell. We name the {photoName.toLowerCase()} from the photo. You can change the name before you add it, or later under {photoName}s.
           </p>
         )}
         <Field
@@ -519,6 +524,41 @@ const Images = ({ product, definition }) => {
         />
       </div>
     </section>
+  );
+};
+
+/**
+ * The product's colours (its photo option's values), each with a picker to rename it. The name was
+ * read from a photo and can be wrong; a rename changes the photos' group and every variant at once.
+ */
+const Colours = ({ product, option, names }) => {
+  const rename = useFetcher();
+  useActionToast(rename);
+  const busy = rename.state !== "idle" ? rename.formData?.get("from") : null;
+  const firstPhoto = (value) => product.media.find((m) => m.optionValue === value)?.images[0]?.url ?? null;
+  return (
+    <div className="flex flex-col gap-3">
+      <h3 className="font-bold">{option.name}s</h3>
+      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {option.values.map((value) => (
+          <li key={value} className={`card card--flat p-2 grid grid-cols-[3rem_minmax(0,1fr)] gap-3 items-end ${busy === value ? "opacity-60" : ""}`} aria-busy={busy === value || undefined}>
+            {firstPhoto(value) ? (
+              <img src={firstPhoto(value)} alt="" className="size-12 rounded-inner object-cover bg-surface" />
+            ) : (
+              <span className="size-12 rounded-inner bg-surface" aria-hidden="true" />
+            )}
+            <Select
+              field
+              label={`Rename ${value}`}
+              value={value}
+              options={names}
+              disabled={Boolean(busy)}
+              onChange={(to) => to !== value && rename.submit({ intent: "rename-colour", option: option.name, from: value, to }, { method: "post" })}
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 };
 

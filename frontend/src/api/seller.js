@@ -23,6 +23,8 @@ export const productsApi = (scope = "seller") => ({
     return post(`${scope}/products/${id}/images`, form);
   },
   deleteImage: (id, fileId) => del(`${scope}/products/${id}/images/${fileId}`),
+  // Renames one value of an option (a colour) on the product, its photo groups and its variants at once.
+  renameOption: (id, body) => patch(`${scope}/products/${id}/options/rename`, body),
   addVariant: (id, body) => post(`${scope}/products/${id}/variants`, body),
   updateVariant: (id, variantId, body) => patch(`${scope}/products/${id}/variants/${variantId}`, body),
   setStock: (id, variantId, stock) => patch(`${scope}/products/${id}/variants/${variantId}/stock`, { stock }),
