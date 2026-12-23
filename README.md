@@ -424,6 +424,11 @@ server {
     root /var/www/shopzilla;
     index index.html;
 
+    # compress text files: the JavaScript bundle shrinks to about a third
+    gzip on;
+    gzip_vary on;
+    gzip_types text/css application/javascript application/json image/svg+xml application/xml;
+
     # product images are uploaded through the api, 10 images of 1 MB at most
     client_max_body_size 12m;
 
