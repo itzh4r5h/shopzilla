@@ -11,16 +11,21 @@ import { Pagination } from "../../ui/Pagination";
 import { EmptyState } from "../../ui/EmptyState";
 import { Avatar } from "../../ui/layout/ProfileMenu";
 import { Select } from "../../ui/Select";
+import { Deferred } from "../../ui/Deferred";
+import { SkeletonBlock, SkeletonRows } from "../../ui/Skeleton";
 
 const ROLES = [
   { value: "user", label: "Buyer" },
   { value: "seller", label: "Seller" },
 ];
 
-export const loader = async ({ request }) => {
+const read = async ({ request }) => {
   const p = Object.fromEntries(new URL(request.url).searchParams);
   return (await load(request, listUsers({ role: p.role, search: p.search, page: p.page, limit: 15 }))).data;
 };
+
+/** Returned unawaited, so the page opens at once with a skeleton (ui/Deferred). */
+export const loader = (args) => ({ page: read(args) });
 
 export const action = async ({ request }) => {
   const body = await readBody(request);
@@ -30,7 +35,16 @@ export const action = async ({ request }) => {
 };
 
 export const Component = () => {
-  const { users, pagination } = useLoaderData();
+  const { page } = useLoaderData();
+  return (
+    <Deferred resolve={page} fallback={<div className="wrap pt-6 flex flex-col gap-6"><SkeletonBlock className="h-12" /><SkeletonRows rows={8} className="h-16" /></div>}>
+      {(data) => <Page data={data} />}
+    </Deferred>
+  );
+};
+
+const Page = ({ data }) => {
+  const { users, pagination } = data;
   const [params] = useSearchParams();
   return (
     <div className="wrap flex flex-col gap-6 pt-6">

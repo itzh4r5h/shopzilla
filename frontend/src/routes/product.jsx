@@ -1,5 +1,5 @@
-import { Suspense, useMemo, useState } from "react";
-import { Await, Link, redirect, useFetcher, useLoaderData, useSearchParams } from "react-router";
+import { useMemo, useState } from "react";
+import { Link, redirect, useFetcher, useLoaderData, useSearchParams } from "react-router";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination as SwiperPagination } from "swiper/modules";
 import "swiper/css";
@@ -17,12 +17,14 @@ import { Icon } from "../ui/Icon";
 import { PictureSlot } from "../ui/PictureSlot";
 import { Stars } from "../ui/Stars";
 import { ReviewDialog } from "../ui/ReviewDialog";
-import { SkeletonLines } from "../ui/Skeleton";
+import { SkeletonBlock, SkeletonLines } from "../ui/Skeleton";
 import { absoluteUrl, breadcrumbs, snippet } from "../lib/seo";
+import { Deferred } from "../ui/Deferred";
 
 /** Product page: its own title, photo and description, and schema.org Product data for rich results. */
 export const handle = {
-  seo: ({ data }) => {
+  seo: async ({ data: loaded }) => {
+    const data = await loaded?.page.catch(() => null);
     if (!data) return null;
     const { product, variants = [], shop } = data;
     const path = `/products/${product.slug}`;
@@ -81,7 +83,7 @@ export const handle = {
   },
 };
 
-export const loader = async ({ params, request, context }) => {
+const read = async ({ params, request, context }) => {
   const { data } = await load(request, getProduct(params.slug));
   const user = context.get(userContext);
   const url = new URL(request.url);
@@ -94,6 +96,9 @@ export const loader = async ({ params, request, context }) => {
       : null,
   };
 };
+
+/** Returned unawaited, so the page opens at once with a skeleton (ui/Deferred). */
+export const loader = (args) => ({ page: read(args) });
 
 // Reviews re-sort without refetching the product; writes refetch everything.
 export const shouldRevalidate = ({ currentUrl, nextUrl, formMethod, defaultShouldRevalidate }) =>
@@ -148,7 +153,16 @@ const useSelection = (product, variants) => {
 };
 
 export const Component = () => {
-  const { product, variants, shop, reviews, myReview } = useLoaderData();
+  const { page } = useLoaderData();
+  return (
+    <Deferred resolve={page} resetOn="path" fallback={<div className="wrap pt-8 grid md:grid-cols-2 gap-10"><SkeletonBlock className="aspect-square" /><SkeletonLines lines={6} /></div>}>
+      {(data) => <Page data={data} />}
+    </Deferred>
+  );
+};
+
+const Page = ({ data }) => {
+  const { product, variants, shop, reviews, myReview } = data;
   const user = useUser();
   const { chosen, variant, choose, available } = useSelection(product, variants);
   const [qty, setQty] = useState(1);
@@ -385,36 +399,32 @@ const Reviews = ({ product, reviews, myReview }) => {
       </div>
 
       {myReview && (
-        <Suspense fallback={null}>
-          <Await resolve={myReview}>{(mine) => <MyReview product={product} review={mine} />}</Await>
-        </Suspense>
+        <Deferred resolve={myReview} resetOn="path" fallback={null}>{(mine) => <MyReview product={product} review={mine} />}</Deferred>
       )}
 
-      <Suspense fallback={<SkeletonLines lines={6} />}>
-        <Await resolve={reviews} errorElement={<p>The reviews did not load.</p>}>
-          {({ reviews: list, rating }) => (
-            <div className="grid grid-cols-1 md:grid-cols-[16rem_minmax(0,1fr)] gap-10">
-              <Breakdown rating={rating} />
-              {list.length ? (
-                <ul className="flex flex-col">
-                  {list.map((r) => (
-                    <li key={r._id} className="flex flex-col gap-1 py-4 border-b-2 border-dashed border-rule last:border-0">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <span className="font-bold text-ink">{r.user.name}</span>
-                        <Stars value={r.rating} />
-                        <span className="text-label text-muted">{formatDate(r.createdAt)}</span>
-                      </div>
-                      {r.comment && <p>{r.comment}</p>}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="font-bold">There are no written reviews.</p>
-              )}
-            </div>
-          )}
-        </Await>
-      </Suspense>
+      <Deferred resolve={reviews} resetOn="path" fallback={<SkeletonLines lines={6} />} errorElement={<p>The reviews did not load.</p>}>
+        {({ reviews: list, rating }) => (
+          <div className="grid grid-cols-1 md:grid-cols-[16rem_minmax(0,1fr)] gap-10">
+            <Breakdown rating={rating} />
+            {list.length ? (
+              <ul className="flex flex-col">
+                {list.map((r) => (
+                  <li key={r._id} className="flex flex-col gap-1 py-4 border-b-2 border-dashed border-rule last:border-0">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="font-bold text-ink">{r.user.name}</span>
+                      <Stars value={r.rating} />
+                      <span className="text-label text-muted">{formatDate(r.createdAt)}</span>
+                    </div>
+                    {r.comment && <p>{r.comment}</p>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="font-bold">There are no written reviews.</p>
+            )}
+          </div>
+        )}
+      </Deferred>
     </section>
   );
 };

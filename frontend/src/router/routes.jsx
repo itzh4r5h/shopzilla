@@ -2,6 +2,7 @@ import { data } from "react-router";
 import * as root from "../routes/root";
 import { session, requireUser, requireRole, guestOnly } from "./middleware";
 import { ErrorPage } from "../ui/layout/ErrorPage";
+import { pageModule } from "./pages";
 
 /**
  * Every route, in React Router data mode. Pages load on demand (`lazy`) and
@@ -31,43 +32,43 @@ export const routes = [
       {
         ErrorBoundary: ErrorPage,
         children: [
-          { index: true, ...page(() => import("../routes/home")) },
-          { path: "products", ...page(() => import("../routes/products")) },
-          { path: "products/:slug", ...page(() => import("../routes/product")) },
-          { path: "privacy", ...page(() => import("../routes/privacy")) },
-          { path: "signout", lazy: () => import("../routes/signout") },
-          { path: "verify-email", ...page(() => import("../routes/auth/verify-email")) },
-          { path: "verify-email/resend", ...page(() => import("../routes/auth/resend")) },
-          { path: "password/forgot", ...page(() => import("../routes/auth/forgot")) },
+          { index: true, ...page(pageModule("home")) },
+          { path: "products", ...page(pageModule("products")) },
+          { path: "products/:slug", ...page(pageModule("product")) },
+          { path: "privacy", ...page(pageModule("privacy")) },
+          { path: "signout", lazy: pageModule("signout") },
+          { path: "verify-email", ...page(pageModule("auth/verify-email")) },
+          { path: "verify-email/resend", ...page(pageModule("auth/resend")) },
+          { path: "password/forgot", ...page(pageModule("auth/forgot")) },
 
           guard(guestOnly, [
-            { path: "signin", ...page(() => import("../routes/auth/signin")) },
-            { path: "signup", ...page(() => import("../routes/auth/signup")) },
+            { path: "signin", ...page(pageModule("auth/signin")) },
+            { path: "signup", ...page(pageModule("auth/signup")) },
           ]),
 
           guard(requireUser, [
-            { path: "cart", ...page(() => import("../routes/account/cart")) },
-            { path: "checkout", ...page(() => import("../routes/account/checkout")) },
-            { path: "orders", ...page(() => import("../routes/account/orders")) },
-            { path: "orders/:id", ...page(() => import("../routes/account/order")) },
-            { path: "profile", ...page(() => import("../routes/account/profile")) },
-            { path: "sell", ...page(() => import("../routes/account/sell")) },
+            { path: "cart", ...page(pageModule("account/cart")) },
+            { path: "checkout", ...page(pageModule("account/checkout")) },
+            { path: "orders", ...page(pageModule("account/orders")) },
+            { path: "orders/:id", ...page(pageModule("account/order")) },
+            { path: "profile", ...page(pageModule("account/profile")) },
+            { path: "sell", ...page(pageModule("account/sell")) },
           ]),
 
           guard(requireRole("seller", "admin"), [
             {
               path: "seller",
-              lazy: () => import("../routes/seller/layout"),
+              lazy: pageModule("seller/layout"),
               ErrorBoundary: ErrorPage,
               children: [
-                { index: true, ...page(() => import("../routes/seller/overview")) },
-                { path: "products", ...page(() => import("../routes/manage/products")), handle: { scope: "seller" } },
-                { path: "products/new", middleware: [requireRole("seller")], ...page(() => import("../routes/seller/product-new")) }, // admins can't create products (api-guide §9)
-                { path: "products/:id", ...page(() => import("../routes/manage/product")), handle: { scope: "seller" } },
-                { path: "out-of-stock", ...page(() => import("../routes/manage/out-of-stock")), handle: { scope: "seller" } },
-                { path: "orders", ...page(() => import("../routes/seller/orders")) },
-                { path: "orders/:id", ...page(() => import("../routes/seller/order")) },
-                { path: "earnings", middleware: [requireRole("seller")], ...page(() => import("../routes/seller/earnings")) },
+                { index: true, ...page(pageModule("seller/overview")) },
+                { path: "products", ...page(pageModule("manage/products")), handle: { scope: "seller" } },
+                { path: "products/new", middleware: [requireRole("seller")], ...page(pageModule("seller/product-new")) }, // admins can't create products (api-guide §9)
+                { path: "products/:id", ...page(pageModule("manage/product")), handle: { scope: "seller" } },
+                { path: "out-of-stock", ...page(pageModule("manage/out-of-stock")), handle: { scope: "seller" } },
+                { path: "orders", ...page(pageModule("seller/orders")) },
+                { path: "orders/:id", ...page(pageModule("seller/order")) },
+                { path: "earnings", middleware: [requireRole("seller")], ...page(pageModule("seller/earnings")) },
               ],
             },
           ]),
@@ -75,20 +76,20 @@ export const routes = [
           guard(requireRole("admin"), [
             {
               path: "admin",
-              lazy: () => import("../routes/admin/layout"),
+              lazy: pageModule("admin/layout"),
               ErrorBoundary: ErrorPage,
               children: [
-                { index: true, ...page(() => import("../routes/admin/overview")) },
-                { path: "users", ...page(() => import("../routes/admin/users")) },
-                { path: "sellers", ...page(() => import("../routes/admin/sellers")) },
-                { path: "sellers/:id", ...page(() => import("../routes/admin/seller")) },
-                { path: "applications", ...page(() => import("../routes/admin/applications")) },
-                { path: "applications/:id", ...page(() => import("../routes/admin/application")) },
-                { path: "products", ...page(() => import("../routes/manage/products")), handle: { scope: "admin" } },
-                { path: "products/:id", ...page(() => import("../routes/manage/product")), handle: { scope: "admin" } },
-                { path: "out-of-stock", ...page(() => import("../routes/manage/out-of-stock")), handle: { scope: "admin" } },
-                { path: "categories", ...page(() => import("../routes/admin/categories")) },
-                { path: "categories/:id", ...page(() => import("../routes/admin/category")) },
+                { index: true, ...page(pageModule("admin/overview")) },
+                { path: "users", ...page(pageModule("admin/users")) },
+                { path: "sellers", ...page(pageModule("admin/sellers")) },
+                { path: "sellers/:id", ...page(pageModule("admin/seller")) },
+                { path: "applications", ...page(pageModule("admin/applications")) },
+                { path: "applications/:id", ...page(pageModule("admin/application")) },
+                { path: "products", ...page(pageModule("manage/products")), handle: { scope: "admin" } },
+                { path: "products/:id", ...page(pageModule("manage/product")), handle: { scope: "admin" } },
+                { path: "out-of-stock", ...page(pageModule("manage/out-of-stock")), handle: { scope: "admin" } },
+                { path: "categories", ...page(pageModule("admin/categories")) },
+                { path: "categories/:id", ...page(pageModule("admin/category")) },
               ],
             },
           ]),

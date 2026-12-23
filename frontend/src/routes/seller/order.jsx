@@ -6,8 +6,13 @@ import { useActionToast } from "../../hooks/useActionToast";
 import { PageHeader } from "../../ui/PageHeader";
 import { OrderDetails } from "../../ui/OrderDetails";
 import { MarkAsButton } from "../../ui/MarkAsButton";
+import { Deferred } from "../../ui/Deferred";
+import { SkeletonLines, SkeletonBlock } from "../../ui/Skeleton";
 
-export const loader = async ({ params, request }) => (await load(request, getSellerOrder(params.id))).data.order;
+const read = async ({ params, request }) => (await load(request, getSellerOrder(params.id))).data.order;
+
+/** Returned unawaited, so the page opens at once with a skeleton (ui/Deferred). */
+export const loader = (args) => ({ page: read(args) });
 
 /** Status only moves one step forward (api-guide §9). */
 export const action = async ({ params, request }) => {
@@ -16,7 +21,16 @@ export const action = async ({ params, request }) => {
 };
 
 export const Component = () => {
-  const order = useLoaderData();
+  const { page } = useLoaderData();
+  return (
+    <Deferred resolve={page} fallback={<div className="wrap pt-6 flex flex-col gap-6"><SkeletonLines lines={2} /><SkeletonBlock className="h-80" /></div>}>
+      {(data) => <Page data={data} />}
+    </Deferred>
+  );
+};
+
+const Page = ({ data }) => {
+  const order = data;
   const fetcher = useFetcher();
   useActionToast(fetcher);
   const next = order.status === "cancelled" ? null : nextStatus(order.status);

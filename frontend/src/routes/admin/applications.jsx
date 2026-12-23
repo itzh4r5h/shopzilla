@@ -7,16 +7,30 @@ import { Icon } from "../../ui/Icon";
 import { StatusChips } from "../../ui/StatusChips";
 import { Pagination } from "../../ui/Pagination";
 import { EmptyState } from "../../ui/EmptyState";
+import { Deferred } from "../../ui/Deferred";
+import { SkeletonBlock, SkeletonRows } from "../../ui/Skeleton";
 
 const SAY = { pending: "Pending", approved: "Approved", rejected: "Rejected" };
 
-export const loader = async ({ request }) => {
+const read = async ({ request }) => {
   const p = Object.fromEntries(new URL(request.url).searchParams);
   return (await load(request, listApplications({ status: p.status || "pending", page: p.page, limit: 15 }))).data;
 };
 
+/** Returned unawaited, so the page opens at once with a skeleton (ui/Deferred). */
+export const loader = (args) => ({ page: read(args) });
+
 export const Component = () => {
-  const { sellers, pagination } = useLoaderData();
+  const { page } = useLoaderData();
+  return (
+    <Deferred resolve={page} fallback={<div className="wrap pt-6 flex flex-col gap-6"><SkeletonBlock className="h-12" /><SkeletonRows rows={6} className="h-16" /></div>}>
+      {(data) => <Page data={data} />}
+    </Deferred>
+  );
+};
+
+const Page = ({ data }) => {
+  const { sellers, pagination } = data;
   const [params] = useSearchParams();
   const status = params.get("status") || "pending";
   return (

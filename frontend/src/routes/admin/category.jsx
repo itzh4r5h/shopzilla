@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { data, redirect, useFetcher, useLoaderData, useSearchParams } from "react-router";
+import { redirect, useFetcher, useLoaderData, useSearchParams } from "react-router";
 import { Image as ImageIcon, Plus, Save, Trash2, X } from "lucide-react";
 import { CategoryIcon } from "../../ui/CategoryIcon";
 import { Dialog } from "../../ui/Dialog";
 import { deleteCategory, listAdminCategories, updateCategory } from "../../api/admin";
 import { attempt, load, readBody, unknownIntent } from "../../lib/actions";
+import { ApiError } from "../../api/client";
 import { invalid } from "../../lib/validate";
 import { useActionToast } from "../../hooks/useActionToast";
 import { Icon } from "../../ui/Icon";
@@ -13,17 +14,23 @@ import { IconPicker } from "../../ui/IconPicker";
 import { PageHeader } from "../../ui/PageHeader";
 import { Field } from "../../ui/Field";
 import { Select } from "../../ui/Select";
+import { Deferred } from "../../ui/Deferred";
+import { SkeletonLines, SkeletonBlock } from "../../ui/Skeleton";
 
 /** `:id` may be a top category or a subcategory; both live in the admin tree. */
-export const loader = async ({ params, request }) => {
+const read = async ({ params, request }) => {
   const tree = (await load(request, listAdminCategories())).data.categories;
   for (const top of tree) {
     if (top._id === params.id) return { category: top, parent: null };
     const sub = top.subcategories.find((s) => s._id === params.id);
     if (sub) return { category: sub, parent: top };
   }
-  throw data("Category not found", { status: 404 });
+  // Thrown while the page renders (ui/Deferred), where ErrorPage reads `status` from an ApiError.
+  throw new ApiError("Category not found", 404);
 };
+
+/** Returned unawaited, so the page opens at once with a skeleton (ui/Deferred). */
+export const loader = (args) => ({ page: read(args) });
 
 const SPEC_TYPES = ["text", "number", "boolean", "select"];
 // Where sellers fill a spec in (api-guide §10): once for the product, or for each variant.
@@ -72,7 +79,16 @@ export const action = async ({ params, request }) => {
 };
 
 export const Component = () => {
-  const { category, parent } = useLoaderData();
+  const { page } = useLoaderData();
+  return (
+    <Deferred resolve={page} fallback={<div className="wrap pt-6 flex flex-col gap-6"><SkeletonLines lines={2} /><SkeletonBlock className="h-96" /></div>}>
+      {(data) => <Page data={data} />}
+    </Deferred>
+  );
+};
+
+const Page = ({ data }) => {
+  const { category, parent } = data;
   const [params] = useSearchParams();
   return (
     <div className="wrap pt-6">

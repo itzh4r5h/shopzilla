@@ -8,8 +8,13 @@ import { Icon } from "../../ui/Icon";
 import { PictureSlot } from "../../ui/PictureSlot";
 import { PageHeader } from "../../ui/PageHeader";
 import { EmptyState } from "../../ui/EmptyState";
+import { Deferred } from "../../ui/Deferred";
+import { SkeletonBlock, SkeletonRows } from "../../ui/Skeleton";
 
-export const loader = async ({ request }) => (await load(request, getCart())).data.cart;
+const read = async ({ request }) => (await load(request, getCart())).data.cart;
+
+/** Returned unawaited, so the page opens at once with a skeleton (ui/Deferred). */
+export const loader = (args) => ({ page: read(args) });
 
 export const action = async ({ request }) => {
   const body = await readBody(request);
@@ -26,7 +31,16 @@ export const action = async ({ request }) => {
 };
 
 export const Component = () => {
-  const { items, summary } = useLoaderData();
+  const { page } = useLoaderData();
+  return (
+    <Deferred resolve={page} fallback={<div className="wrap pt-10 flex flex-col gap-4"><PageHeader title="Your cart." /><SkeletonBlock className="h-24" /><SkeletonRows rows={3} className="h-32" /></div>}>
+      {(data) => <Page data={data} />}
+    </Deferred>
+  );
+};
+
+const Page = ({ data }) => {
+  const { items, summary } = data;
   const clear = useFetcher();
   useActionToast(clear);
   const saved = summary.savings > 0;

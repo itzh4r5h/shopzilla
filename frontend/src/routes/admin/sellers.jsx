@@ -10,8 +10,10 @@ import { Icon } from "../../ui/Icon";
 import { Field } from "../../ui/Field";
 import { Pagination } from "../../ui/Pagination";
 import { EmptyState } from "../../ui/EmptyState";
+import { Deferred } from "../../ui/Deferred";
+import { SkeletonBlock, SkeletonRows } from "../../ui/Skeleton";
 
-export const loader = async ({ request }) => {
+const read = async ({ request }) => {
   const p = Object.fromEntries(new URL(request.url).searchParams);
   const [list, settings] = await Promise.all([
     load(request, listSellers({ search: p.search, page: p.page, limit: 12 })).then((r) => r.data),
@@ -19,6 +21,9 @@ export const loader = async ({ request }) => {
   ]);
   return { ...list, platformLimit: settings.maxProductsPerSeller };
 };
+
+/** Returned unawaited, so the page opens at once with a skeleton (ui/Deferred). */
+export const loader = (args) => ({ page: read(args) });
 
 /** A whole number from 0 up, or null when the text is not one. */
 const wholeNumber = (text) => (/^\d+$/.test(String(text ?? "").trim()) ? Number(text) : null);
@@ -56,7 +61,16 @@ export const action = async ({ request }) => {
 };
 
 export const Component = () => {
-  const { sellers, pagination, platformLimit } = useLoaderData();
+  const { page } = useLoaderData();
+  return (
+    <Deferred resolve={page} fallback={<div className="wrap pt-6 flex flex-col gap-6"><SkeletonBlock className="h-12" /><SkeletonRows rows={8} className="h-16" /></div>}>
+      {(data) => <Page data={data} />}
+    </Deferred>
+  );
+};
+
+const Page = ({ data }) => {
+  const { sellers, pagination, platformLimit } = data;
   const [params] = useSearchParams();
   const { search } = useLocation();
   const [picked, setPicked] = useState(() => new Set());

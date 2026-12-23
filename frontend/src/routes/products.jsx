@@ -1,5 +1,5 @@
-import { Suspense, useState } from "react";
-import { Await, Form, Link, useLoaderData, useNavigation, useSearchParams, useSubmit } from "react-router";
+import { useState } from "react";
+import { Form, Link, useLoaderData, useNavigation, useSearchParams, useSubmit } from "react-router";
 import Drawer from "@mui/material/Drawer";
 import { ArrowLeft, SearchX, SlidersHorizontal, Star, X } from "lucide-react";
 import { getProductFilters, listCategories, listProducts } from "../api/catalog";
@@ -11,7 +11,8 @@ import { CategoryIcon } from "../ui/CategoryIcon";
 import { ProductCard } from "../ui/ProductCard";
 import { Pagination } from "../ui/Pagination";
 import { EmptyState } from "../ui/EmptyState";
-import { SkeletonLines } from "../ui/Skeleton";
+import { SkeletonCards, SkeletonLines } from "../ui/Skeleton";
+import { Deferred } from "../ui/Deferred";
 import { absoluteUrl, breadcrumbs, snippet } from "../lib/seo";
 
 const SORTS = [
@@ -32,7 +33,7 @@ export const handle = {
     const params = new URLSearchParams(location.search);
     const q = params.get("q")?.trim();
     const page = Math.max(1, Number(params.get("page")) || 1);
-    const { products = [], pagination } = data.result ?? {};
+    const { products = [], pagination } = (await data.result.catch(() => null)) ?? {};
     if (q) return { title: `Results for "${snippet(q, 60)}"`, description: `Products that match "${snippet(q, 60)}" on ShopZilla.`, noindex: true };
 
     const categories = await data.categories.catch(() => []);
@@ -85,13 +86,15 @@ export const handle = {
   },
 };
 
-/** Every filter is a URL param, passed to GET /products as-is (api-guide §6). */
-export const loader = async ({ request }) => {
+/**
+ * Every filter is a URL param, passed to GET /products as-is (api-guide §6). Nothing is awaited,
+ * so the page (header, sort, filters) opens at once and the results stream in (ui/Deferred).
+ */
+export const loader = ({ request }) => {
   const params = Object.fromEntries(new URL(request.url).searchParams);
   const scope = { q: params.q, category: params.category, subcategory: params.subcategory };
-  const { data } = await load(request, listProducts({ limit: 12, ...params }));
   return {
-    result: data,
+    result: load(request, listProducts({ limit: 12, ...params })).then((r) => r.data),
     filters: stream(getProductFilters(scope)).then((d) => d.filters),
     categories: stream(listCategories()).then((d) => d.categories),
   };
@@ -115,13 +118,13 @@ export const Component = () => {
             {q ? (
               `“${q}”`
             ) : (
-              <Suspense fallback="All products.">
-                <Await resolve={categories} errorElement="All products.">{(list) => titleFor(list, params)}</Await>
-              </Suspense>
+              <Deferred resolve={categories} resetOn="path" fallback="All products." errorElement="All products.">{(list) => titleFor(list, params)}</Deferred>
             )}
           </h1>
           <p className="text-label font-bold text-muted" aria-live="polite">
-            {result.pagination?.total} {result.pagination?.total === 1 ? "product" : "products"}
+            <Deferred resolve={result} fallback={<span className="skeleton inline-block h-4 w-24 align-middle" />}>
+              {({ pagination }) => `${pagination?.total} ${pagination?.total === 1 ? "product" : "products"}`}
+            </Deferred>
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -155,29 +158,39 @@ export const Component = () => {
         </Drawer>
 
         <section aria-label="Products" aria-busy={busy} className={busy ? "opacity-60 transition-opacity" : ""}>
-          {result.products.length ? (
-            <ul className="grid grid-cols-2 md:grid-cols-3 gap-6 md:gap-8">
-              {result.products.map((p, i) => (
-                <li key={p._id} className="min-w-0">
-                  <ProductCard product={p} index={i} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState
-              icon={SearchX}
-              title="No products match your search."
-              action={<Link to="/products" className="btn btn--primary">Remove filters</Link>}
-            >
-              Remove some filters or use a different word.
-            </EmptyState>
-          )}
-          <Pagination totalPages={result.pagination?.totalPages} page={result.pagination?.page} />
+          <Deferred resolve={result} fallback={<SkeletonCards count={6} className={GRID} />}>
+            {(result) => <Results result={result} />}
+          </Deferred>
         </section>
       </div>
     </div>
   );
 };
+
+const GRID = "grid grid-cols-2 md:grid-cols-3 gap-6 md:gap-8";
+
+const Results = ({ result }) => (
+  <>
+    {result.products.length ? (
+      <ul className={GRID}>
+        {result.products.map((p, i) => (
+          <li key={p._id} className="min-w-0">
+            <ProductCard product={p} index={i} />
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <EmptyState
+        icon={SearchX}
+        title="No products match your search."
+        action={<Link to="/products" className="btn btn--primary">Remove filters</Link>}
+      >
+        Remove some filters or use a different word.
+      </EmptyState>
+    )}
+    <Pagination totalPages={result.pagination?.totalPages} page={result.pagination?.page} />
+  </>
+);
 
 /** Changing a URL param resets the page, keeps the rest. */
 const useParamSetter = () => {
@@ -287,62 +300,58 @@ const Filters = ({ filters, categories }) => {
 
   return (
     <div className="flex flex-col gap-8">
-    <Suspense fallback={<SkeletonLines lines={6} />}>
-      <Await resolve={categories} errorElement={<p>The categories did not load.</p>}>{(list) => <Categories categories={list} />}</Await>
-    </Suspense>
-    <Suspense fallback={<SkeletonLines lines={8} />}>
-      <Await resolve={filters} errorElement={<p>The filters did not load.</p>}>
-        {(f) => (
-          <Form key={params.toString()} onChange={onChange} onSubmit={(e) => (e.preventDefault(), onChange(e))} className="flex flex-col gap-8">
-            <fieldset className="flex flex-col gap-3">
-              <legend className="font-display text-title pb-2">Price</legend>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="field">
-                  <span className="field__label">From</span>
-                  <input className="input" type="number" name="minPrice" min="0" inputMode="numeric" placeholder={formatINR(f.price.min)} defaultValue={params.get("minPrice") ?? ""} />
+    <Deferred resolve={categories} resetOn="path" fallback={<SkeletonLines lines={6} />} errorElement={<p>The categories did not load.</p>}>{(list) => <Categories categories={list} />}</Deferred>
+    <Deferred resolve={filters} resetOn="path" fallback={<SkeletonLines lines={8} />} errorElement={<p>The filters did not load.</p>}>
+      {(f) => (
+        <Form key={params.toString()} onChange={onChange} onSubmit={(e) => (e.preventDefault(), onChange(e))} className="flex flex-col gap-8">
+          <fieldset className="flex flex-col gap-3">
+            <legend className="font-display text-title pb-2">Price</legend>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="field">
+                <span className="field__label">From</span>
+                <input className="input" type="number" name="minPrice" min="0" inputMode="numeric" placeholder={formatINR(f.price.min)} defaultValue={params.get("minPrice") ?? ""} />
+              </label>
+              <label className="field">
+                <span className="field__label">To</span>
+                <input className="input" type="number" name="maxPrice" min="0" inputMode="numeric" placeholder={formatINR(f.price.max)} defaultValue={params.get("maxPrice") ?? ""} />
+              </label>
+            </div>
+          </fieldset>
+
+          <label className="flex items-center gap-3 font-bold cursor-pointer">
+            <input type="checkbox" name="inStock" value="true" defaultChecked={params.get("inStock") === "true"} className="size-5 accent-[var(--sz-color-primary)]" />
+            In stock only
+          </label>
+
+          <fieldset className="flex flex-col gap-3">
+            <legend className="font-display text-title pb-2">Rating</legend>
+            <div className="flex flex-wrap gap-2">
+              {[4, 3].map((r) => (
+                <label key={r} className="chip" aria-label={`${r} stars and up`}>
+                  <input type="radio" name="rating" value={r} defaultChecked={params.get("rating") === String(r)} className="sr-only" />
+                  <Icon as={Star} size={16} fill="currentColor" />
+                  {r}+
                 </label>
-                <label className="field">
-                  <span className="field__label">To</span>
-                  <input className="input" type="number" name="maxPrice" min="0" inputMode="numeric" placeholder={formatINR(f.price.max)} defaultValue={params.get("maxPrice") ?? ""} />
-                </label>
-              </div>
-            </fieldset>
+              ))}
+            </div>
+          </fieldset>
 
-            <label className="flex items-center gap-3 font-bold cursor-pointer">
-              <input type="checkbox" name="inStock" value="true" defaultChecked={params.get("inStock") === "true"} className="size-5 accent-[var(--sz-color-primary)]" />
-              In stock only
-            </label>
+          {f.brands.length > 0 && (
+            <CheckList legend="Brand" name="brand" items={f.brands} chosen={listOf("brand")} />
+          )}
+          {f.options.map((o) => (
+            <CheckList key={o.name} legend={o.name} name={`option.${o.name}`} items={o.values} chosen={listOf(`option.${o.name}`)} />
+          ))}
+          {f.specs.filter((s) => s.values.length).map((s) => (
+            <CheckList key={s.name} legend={s.unit ? `${s.name} (${s.unit})` : s.name} name={`spec.${s.name}`} items={s.values} chosen={listOf(`spec.${s.name}`)} />
+          ))}
 
-            <fieldset className="flex flex-col gap-3">
-              <legend className="font-display text-title pb-2">Rating</legend>
-              <div className="flex flex-wrap gap-2">
-                {[4, 3].map((r) => (
-                  <label key={r} className="chip" aria-label={`${r} stars and up`}>
-                    <input type="radio" name="rating" value={r} defaultChecked={params.get("rating") === String(r)} className="sr-only" />
-                    <Icon as={Star} size={16} fill="currentColor" />
-                    {r}+
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            {f.brands.length > 0 && (
-              <CheckList legend="Brand" name="brand" items={f.brands} chosen={listOf("brand")} />
-            )}
-            {f.options.map((o) => (
-              <CheckList key={o.name} legend={o.name} name={`option.${o.name}`} items={o.values} chosen={listOf(`option.${o.name}`)} />
-            ))}
-            {f.specs.filter((s) => s.values.length).map((s) => (
-              <CheckList key={s.name} legend={s.unit ? `${s.name} (${s.unit})` : s.name} name={`spec.${s.name}`} items={s.values} chosen={listOf(`spec.${s.name}`)} />
-            ))}
-
-            <Link to={`/products${params.get("q") ? `?q=${encodeURIComponent(params.get("q"))}` : ""}`} className="link w-fit">
-              Remove filters
-            </Link>
-          </Form>
-        )}
-      </Await>
-    </Suspense>
+          <Link to={`/products${params.get("q") ? `?q=${encodeURIComponent(params.get("q"))}` : ""}`} className="link w-fit">
+            Remove filters
+          </Link>
+        </Form>
+      )}
+    </Deferred>
     </div>
   );
 };

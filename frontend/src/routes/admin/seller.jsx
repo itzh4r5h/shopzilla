@@ -5,8 +5,10 @@ import { load } from "../../lib/actions";
 import { Icon } from "../../ui/Icon";
 import { PageHeader } from "../../ui/PageHeader";
 import { EarningsView } from "../../ui/EarningsView";
+import { Deferred } from "../../ui/Deferred";
+import { SkeletonLines, SkeletonBlock, SkeletonStats } from "../../ui/Skeleton";
 
-export const loader = async ({ params, request }) => {
+const read = async ({ params, request }) => {
   const p = Object.fromEntries(new URL(request.url).searchParams);
   const [earnings, list] = await Promise.all([
     load(request, sellerEarningsFor(params.id, { by: p.by ?? "month", year: p.year, month: p.month })).then((r) => r.data),
@@ -16,8 +18,20 @@ export const loader = async ({ params, request }) => {
   return { earnings, shop, id: params.id };
 };
 
+/** Returned unawaited, so the page opens at once with a skeleton (ui/Deferred). */
+export const loader = (args) => ({ page: read(args) });
+
 export const Component = () => {
-  const { earnings, shop, id } = useLoaderData();
+  const { page } = useLoaderData();
+  return (
+    <Deferred resolve={page} fallback={<div className="wrap pt-6 flex flex-col gap-10"><SkeletonLines lines={2} /><SkeletonStats /><SkeletonBlock className="h-72" /></div>}>
+      {(data) => <Page data={data} />}
+    </Deferred>
+  );
+};
+
+const Page = ({ data }) => {
+  const { earnings, shop, id } = data;
   return (
     <div className="wrap pt-6 flex flex-col gap-10">
       <PageHeader title={shop?.shopName ?? "Seller."} back="/admin/sellers" backLabel="All sellers" lead={shop ? `${shop.user.name}, ${shop.user.email}.` : undefined}>

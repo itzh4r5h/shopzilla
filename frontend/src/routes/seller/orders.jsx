@@ -10,11 +10,16 @@ import { MarkAsButton } from "../../ui/MarkAsButton";
 import { StatusChips } from "../../ui/StatusChips";
 import { Pagination } from "../../ui/Pagination";
 import { EmptyState } from "../../ui/EmptyState";
+import { Deferred } from "../../ui/Deferred";
+import { SkeletonBlock, SkeletonRows } from "../../ui/Skeleton";
 
-export const loader = async ({ request }) => {
+const read = async ({ request }) => {
   const p = new URL(request.url).searchParams;
   return (await load(request, listSellerOrders({ status: p.get("status"), page: p.get("page"), limit: 15 }))).data;
 };
+
+/** Returned unawaited, so the page opens at once with a skeleton (ui/Deferred). */
+export const loader = (args) => ({ page: read(args) });
 
 /** Moves one order a step forward from the list (api-guide §9), as the order page does. */
 export const action = async ({ request }) => {
@@ -23,7 +28,16 @@ export const action = async ({ request }) => {
 };
 
 export const Component = () => {
-  const { orders, pagination } = useLoaderData();
+  const { page } = useLoaderData();
+  return (
+    <Deferred resolve={page} fallback={<div className="wrap pt-6 flex flex-col gap-6"><SkeletonBlock className="h-12" /><SkeletonRows rows={6} className="h-16" /></div>}>
+      {(data) => <Page data={data} />}
+    </Deferred>
+  );
+};
+
+const Page = ({ data }) => {
+  const { orders, pagination } = data;
   const [params] = useSearchParams();
   return (
     <div className="wrap flex flex-col gap-6 pt-6">

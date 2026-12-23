@@ -1,5 +1,4 @@
-import { Suspense } from "react";
-import { Await, Link, useLoaderData, useNavigation } from "react-router";
+import { Link, useLoaderData, useNavigation } from "react-router";
 import { ArrowRight, BadgeCheck, CreditCard, ShieldCheck, Star, Store, Truck } from "lucide-react";
 import { listCategories, listProducts } from "../api/catalog";
 import { stream } from "../lib/actions";
@@ -9,6 +8,7 @@ import { CategoryIcon } from "../ui/CategoryIcon";
 import { ProductCard } from "../ui/ProductCard";
 import { SkeletonBlock, SkeletonCards } from "../ui/Skeleton";
 import { useUser } from "../router/useUser";
+import { Deferred } from "../ui/Deferred";
 
 /** The defaults from index.html; `?shelf=` only changes a tab, so it isn't part of the address. */
 export const handle = { seo: () => ({ path: "/" }) };
@@ -61,11 +61,9 @@ export const Component = () => {
               <a href="#categories" className="btn btn--ghost btn--lg">See all categories</a>
             </div>
           </div>
-          <Suspense fallback={<SkeletonBlock className="aspect-square bg-surface" />}>
-            <Await resolve={featured} errorElement={<FeaturedFallback />}>
-              {(p) => (p ? <Featured product={p} /> : <FeaturedFallback />)}
-            </Await>
-          </Suspense>
+          <Deferred resolve={featured} resetOn="path" fallback={<SkeletonBlock className="aspect-square bg-surface" />} errorElement={<FeaturedFallback />}>
+            {(p) => (p ? <Featured product={p} /> : <FeaturedFallback />)}
+          </Deferred>
         </div>
 
         <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 md:gap-6">
@@ -105,94 +103,86 @@ export const Component = () => {
       {/* Categories: every active category as an icon tile. */}
       <section id="categories" className="flex flex-col gap-6 scroll-mt-24">
         <SectionHead title="Shop by category." to="/products" cta="See all products" />
-        <Suspense fallback={<SkeletonBlock className="h-36" />}>
-          <Await resolve={categories} errorElement={<p>The categories did not load. Refresh the page.</p>}>
-            {(list) => (
-              <ul className="grid grid-cols-2 min-[360px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-8 gap-3 md:gap-4">
-                {list.map((c, i) => (
-                  <li key={c._id} className="min-w-0">
-                    <Link
-                      to={`/products?category=${c._id}`}
-                      className="card lift h-full flex flex-col items-center gap-3 px-2 py-4 text-center no-underline text-ink"
-                    >
-                      <span className={`grid place-items-center size-14 rounded-pill border-2 border-line ${TINTS[i % TINTS.length]}`}>
-                        <CategoryIcon name={c.icon} size={26} />
-                      </span>
-                      {/* Three tiles to a row on most phones take the smaller label, so "Improvement" fits whole. */}
-                      <span className="w-full text-label min-[360px]:max-sm:text-caption font-semibold leading-tight line-clamp-3 sm:line-clamp-2 break-words">{c.name}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Await>
-        </Suspense>
+        <Deferred resolve={categories} resetOn="path" fallback={<SkeletonBlock className="h-36" />} errorElement={<p>The categories did not load. Refresh the page.</p>}>
+          {(list) => (
+            <ul className="grid grid-cols-2 min-[360px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-8 gap-3 md:gap-4">
+              {list.map((c, i) => (
+                <li key={c._id} className="min-w-0">
+                  <Link
+                    to={`/products?category=${c._id}`}
+                    className="card lift h-full flex flex-col items-center gap-3 px-2 py-4 text-center no-underline text-ink"
+                  >
+                    <span className={`grid place-items-center size-14 rounded-pill border-2 border-line ${TINTS[i % TINTS.length]}`}>
+                      <CategoryIcon name={c.icon} size={26} />
+                    </span>
+                    {/* Three tiles to a row on most phones take the smaller label, so "Improvement" fits whole. */}
+                    <span className="w-full text-label min-[360px]:max-sm:text-caption font-semibold leading-tight line-clamp-3 sm:line-clamp-2 break-words">{c.name}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Deferred>
       </section>
 
       {/* New products, with a tab for each of the first categories. */}
       <section className="flex flex-col gap-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h2 className="text-section md:text-display">New products.</h2>
-          <Suspense fallback={null}>
-            <Await resolve={categories} errorElement={null}>
-              {(list) => (
-                <nav aria-label="New products by category" className="flex gap-2 overflow-x-auto max-w-full p-1 -m-1">
-                  <ShelfTab to="/" current={!shelf}>All</ShelfTab>
-                  {list.slice(0, 5).map((c) => (
-                    <ShelfTab key={c._id} to={`/?shelf=${c._id}`} current={shelf === c._id}>{c.name}</ShelfTab>
-                  ))}
-                </nav>
-              )}
-            </Await>
-          </Suspense>
+          <Deferred resolve={categories} resetOn="path" fallback={null} errorElement={null}>
+            {(list) => (
+              <nav aria-label="New products by category" className="flex gap-2 overflow-x-auto max-w-full p-1 -m-1">
+                <ShelfTab to="/" current={!shelf}>All</ShelfTab>
+                {list.slice(0, 5).map((c) => (
+                  <ShelfTab key={c._id} to={`/?shelf=${c._id}`} current={shelf === c._id}>{c.name}</ShelfTab>
+                ))}
+              </nav>
+            )}
+          </Deferred>
         </div>
-        <Suspense fallback={<SkeletonCards count={5} className={GRID} />}>
-          <Await resolve={newIn} errorElement={<p>The new products did not load. Refresh the page.</p>}>
-            {(products) =>
-              products.length ? (
-                <ul className={`${GRID} transition-opacity ${switching ? "opacity-60" : ""}`} aria-busy={switching}>
-                  {products.map((p, i) => (
-                    <li key={p._id} className="min-w-0">
-                      <ProductCard product={p} index={i} />
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="card card--flat p-6">
-                  {shelf ? (
-                    <>
-                      There are no products in this category yet.{" "}
-                      <Link to="/" className="link" preventScrollReset>See all new products</Link>
-                    </>
-                  ) : (
-                    "There are no products yet."
-                  )}
-                </p>
-              )
-            }
-          </Await>
-        </Suspense>
+        <Deferred resolve={newIn} fallback={<SkeletonCards count={5} className={GRID} />} errorElement={<p>The new products did not load. Refresh the page.</p>}>
+          {(products) =>
+            products.length ? (
+              <ul className={`${GRID} transition-opacity ${switching ? "opacity-60" : ""}`} aria-busy={switching}>
+                {products.map((p, i) => (
+                  <li key={p._id} className="min-w-0">
+                    <ProductCard product={p} index={i} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="card card--flat p-6">
+                {shelf ? (
+                  <>
+                    There are no products in this category yet.{" "}
+                    <Link to="/" className="link" preventScrollReset>See all new products</Link>
+                  </>
+                ) : (
+                  "There are no products yet."
+                )}
+              </p>
+            )
+          }
+        </Deferred>
       </section>
 
       {/* Top rated: shown only when buyers have rated something. */}
-      <Suspense fallback={null}>
-        <Await resolve={topRated} errorElement={null}>
-          {(products) =>
-            products.length > 0 && (
-              <section className="flex flex-col gap-6">
-                <SectionHead title="Rated highest by buyers." to="/products?sort=rating" cta="See all top rated" />
-                <ul className={GRID}>
-                  {products.map((p, i) => (
-                    <li key={p._id} className="min-w-0">
-                      <ProductCard product={p} index={i + 1} />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )
-          }
-        </Await>
-      </Suspense>
+      <Deferred resolve={topRated} resetOn="path" fallback={null} errorElement={null}>
+        {(products) =>
+          products.length > 0 && (
+            <section className="flex flex-col gap-6">
+              <SectionHead title="Rated highest by buyers." to="/products?sort=rating" cta="See all top rated" />
+              <ul className={GRID}>
+                {products.map((p, i) => (
+                  <li key={p._id} className="min-w-0">
+                    <ProductCard product={p} index={i + 1} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+      </Deferred>
     </div>
   );
 };

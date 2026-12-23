@@ -13,8 +13,13 @@ import { Field } from "../../ui/Field";
 import { AddressFields } from "../../ui/AddressFields";
 import { addressFrom } from "../../lib/forms";
 import { EmptyState } from "../../ui/EmptyState";
+import { Deferred } from "../../ui/Deferred";
+import { SkeletonLines, SkeletonBlock } from "../../ui/Skeleton";
 
-export const loader = async ({ request }) => (await load(request, getMyShop())).data.seller;
+const read = async ({ request }) => (await load(request, getMyShop())).data.seller;
+
+/** Returned unawaited, so the page opens at once with a skeleton (ui/Deferred). */
+export const loader = (args) => ({ page: read(args) });
 
 /** Apply (or re-apply after a rejection) to sell, api-guide §8. */
 export const action = async ({ request }) => {
@@ -32,7 +37,16 @@ export const action = async ({ request }) => {
 };
 
 export const Component = () => {
-  const shop = useLoaderData();
+  const { page } = useLoaderData();
+  return (
+    <Deferred resolve={page} fallback={<div className="wrap pt-10 flex flex-col gap-6"><SkeletonLines lines={3} /><SkeletonBlock className="h-96" /></div>}>
+      {(data) => <Page data={data} />}
+    </Deferred>
+  );
+};
+
+const Page = ({ data }) => {
+  const shop = data;
   const user = useUser();
   const [reapply, setReapply] = useState(false);
 

@@ -2,6 +2,7 @@ import { ClipboardList, LayoutDashboard, Package, PackageX, Store, Tags, Users }
 import { useLoaderData } from "react-router";
 import { productsApi } from "../../api/seller";
 import { AreaLayout } from "../../ui/AreaLayout";
+import { useResolved } from "../../hooks/useResolved";
 
 const TABS = [
   { to: "/admin", label: "Overview", icon: LayoutDashboard, end: true },
@@ -14,12 +15,13 @@ const TABS = [
 ];
 
 /** Products on the platform, so "Out of stock" shows only when there are any. If the count fails, the tab stays. */
-export const loader = async () => ({
-  productCount: await productsApi("admin").stats().then((r) => r.data.products.total).catch(() => null),
+export const loader = () => ({
+  // Not awaited: the hub opens at once and the tab hides when the count arrives.
+  productCount: productsApi("admin").stats().then((r) => r.data.products.total).catch(() => null),
 });
 
 export const Component = () => {
-  const { productCount } = useLoaderData();
+  const productCount = useResolved(useLoaderData().productCount);
   const tabs = productCount === 0 ? TABS.filter((t) => t.to !== "/admin/out-of-stock") : TABS;
   return <AreaLayout title="Admin." tabs={tabs} tone="card--inverse" />;
 };

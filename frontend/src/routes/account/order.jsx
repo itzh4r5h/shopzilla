@@ -1,5 +1,5 @@
-import { Suspense, useState } from "react";
-import { Await, useLoaderData, useSearchParams } from "react-router";
+import { useState } from "react";
+import { useLoaderData, useSearchParams } from "react-router";
 import { PencilLine, Star } from "lucide-react";
 import { getOrder } from "../../api/orders";
 import { deleteReview, getOrderReviews, saveReview } from "../../api/reviews";
@@ -11,9 +11,11 @@ import { PageHeader } from "../../ui/PageHeader";
 import { OrderDetails } from "../../ui/OrderDetails";
 import { ReviewDialog } from "../../ui/ReviewDialog";
 import { Stars } from "../../ui/Stars";
+import { Deferred } from "../../ui/Deferred";
+import { SkeletonLines, SkeletonBlock, SkeletonRows } from "../../ui/Skeleton";
 
 /** The order loads first; whether each item is reviewed streams in. */
-export const loader = async ({ params, request }) => {
+const read = async ({ params, request }) => {
   const { order } = (await load(request, getOrder(params.id))).data;
   const delivered = order.status === "delivered";
   // The backend now counts these products as received; tell the cached session too.
@@ -23,6 +25,9 @@ export const loader = async ({ params, request }) => {
     reviews: delivered ? stream(getOrderReviews(order._id)).then((d) => d.orderedProductReviews).catch(() => []) : null,
   };
 };
+
+/** Returned unawaited, so the page opens at once with a skeleton (ui/Deferred). */
+export const loader = (args) => ({ page: read(args) });
 
 /** Reviews are written from here once the order is delivered (api-guide §6, Reviews). */
 export const action = async ({ request }) => {
@@ -38,7 +43,16 @@ export const action = async ({ request }) => {
 };
 
 export const Component = () => {
-  const { order, reviews } = useLoaderData();
+  const { page } = useLoaderData();
+  return (
+    <Deferred resolve={page} fallback={<div className="wrap pt-10 flex flex-col gap-6"><SkeletonLines lines={2} /><SkeletonBlock className="h-40" /><SkeletonRows rows={3} className="h-24" /></div>}>
+      {(data) => <Page data={data} />}
+    </Deferred>
+  );
+};
+
+const Page = ({ data }) => {
+  const { order, reviews } = data;
   const [params] = useSearchParams();
   return (
     <div className="wrap pt-10">
@@ -62,14 +76,12 @@ export const Component = () => {
 
 /** Under each item of a delivered order: "Rate this", or the buyer's stars and "Edit review". */
 const ItemReview = ({ reviews, item }) => (
-  <Suspense fallback={null}>
-    <Await resolve={reviews}>
-      {(list) => {
-        const entry = list.find((x) => String(x.productId) === String(item.product));
-        return entry ? <ReviewControl item={item} review={entry.review} /> : null;
-      }}
-    </Await>
-  </Suspense>
+  <Deferred resolve={reviews} resetOn="path" fallback={null}>
+    {(list) => {
+      const entry = list.find((x) => String(x.productId) === String(item.product));
+      return entry ? <ReviewControl item={item} review={entry.review} /> : null;
+    }}
+  </Deferred>
 );
 
 const ReviewControl = ({ item, review }) => {

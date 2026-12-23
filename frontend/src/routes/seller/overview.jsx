@@ -1,5 +1,4 @@
-import { Suspense } from "react";
-import { Await, Link, useLoaderData } from "react-router";
+import { Link, useLoaderData } from "react-router";
 import { ArrowRight, Plus } from "lucide-react";
 import { productsApi, sellerEarnings, sellerOrderStats } from "../../api/seller";
 import { load, stream } from "../../lib/actions";
@@ -9,10 +8,11 @@ import { useUser } from "../../router/useUser";
 import { Icon } from "../../ui/Icon";
 import { Stat } from "../../ui/Stat";
 import { EarningsChart } from "../../ui/EarningsChart";
-import { SkeletonBlock } from "../../ui/Skeleton";
+import { SkeletonBlock, SkeletonStats } from "../../ui/Skeleton";
+import { Deferred } from "../../ui/Deferred";
 
 /** Counts load first; the earnings chart streams (sellers only; admins skip it). */
-export const loader = async ({ request, context }) => {
+const read = async ({ request, context }) => {
   const user = context.get(userContext);
   const [products, orders] = await Promise.all([
     load(request, productsApi("seller").stats()).then((r) => r.data),
@@ -25,8 +25,20 @@ export const loader = async ({ request, context }) => {
   };
 };
 
+/** Returned unawaited, so the page opens at once with a skeleton (ui/Deferred). */
+export const loader = (args) => ({ page: read(args) });
+
 export const Component = () => {
-  const { products, orders, earnings } = useLoaderData();
+  const { page } = useLoaderData();
+  return (
+    <Deferred resolve={page} fallback={<div className="wrap pt-6 flex flex-col gap-10"><SkeletonStats /><SkeletonBlock className="h-72" /></div>}>
+      {(data) => <Page data={data} />}
+    </Deferred>
+  );
+};
+
+const Page = ({ data }) => {
+  const { products, orders, earnings } = data;
   const waiting = (orders.byStatus.confirmed ?? 0) + (orders.byStatus.processing ?? 0);
   const isSeller = useUser()?.role === "seller"; // only sellers create products
   return (
@@ -53,9 +65,7 @@ export const Component = () => {
             <h2 className="h-heading">This year&apos;s sales.</h2>
             <Link to="/seller/earnings" className="link inline-flex items-center gap-1">Earnings<Icon as={ArrowRight} size={16} /></Link>
           </div>
-          <Suspense fallback={<SkeletonBlock className="h-64" />}>
-            <Await resolve={earnings} errorElement={<p>The earnings did not load.</p>}>{(e) => <EarningsChart earnings={e} />}</Await>
-          </Suspense>
+          <Deferred resolve={earnings} resetOn="path" fallback={<SkeletonBlock className="h-64" />} errorElement={<p>The earnings did not load.</p>}>{(e) => <EarningsChart earnings={e} />}</Deferred>
         </section>
       )}
 

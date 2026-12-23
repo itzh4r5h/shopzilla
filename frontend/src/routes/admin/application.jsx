@@ -9,10 +9,15 @@ import { useActionToast } from "../../hooks/useActionToast";
 import { Icon } from "../../ui/Icon";
 import { PageHeader } from "../../ui/PageHeader";
 import { Field } from "../../ui/Field";
+import { Deferred } from "../../ui/Deferred";
+import { SkeletonLines, SkeletonBlock } from "../../ui/Skeleton";
 
 const SAY = { pending: "Pending", approved: "Approved", rejected: "Rejected" };
 
-export const loader = async ({ params, request }) => (await load(request, getApplication(params.id))).data.seller;
+const read = async ({ params, request }) => (await load(request, getApplication(params.id))).data.seller;
+
+/** Returned unawaited, so the page opens at once with a skeleton (ui/Deferred). */
+export const loader = (args) => ({ page: read(args) });
 
 export const action = async ({ params, request }) => {
   const { decision, reason } = await readBody(request);
@@ -21,7 +26,16 @@ export const action = async ({ params, request }) => {
 };
 
 export const Component = () => {
-  const app = useLoaderData();
+  const { page } = useLoaderData();
+  return (
+    <Deferred resolve={page} fallback={<div className="wrap pt-6 flex flex-col gap-6"><SkeletonLines lines={2} /><SkeletonBlock className="h-80" /></div>}>
+      {(data) => <Page data={data} />}
+    </Deferred>
+  );
+};
+
+const Page = ({ data }) => {
+  const app = data;
   const fetcher = useFetcher();
   const result = useActionToast(fetcher);
   const [rejecting, setRejecting] = useState(false);

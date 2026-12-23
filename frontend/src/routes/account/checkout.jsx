@@ -16,12 +16,14 @@ import { PageHeader } from "../../ui/PageHeader";
 import { EmptyState } from "../../ui/EmptyState";
 import { PictureSlot } from "../../ui/PictureSlot";
 import { AddressDialog } from "../../ui/AddressDialog";
+import { Deferred } from "../../ui/Deferred";
+import { SkeletonBlock } from "../../ui/Skeleton";
 
 /**
  * Checkout (api-guide §7): the whole cart, or one item with `?buy=<variant>`.
  * Lines and addresses load first; nothing here streams, the page needs both.
  */
-export const loader = async ({ request }) => {
+const read = async ({ request }) => {
   const url = new URL(request.url);
   const buy = url.searchParams.get("buy");
   const qty = Math.max(1, Math.min(10, Number(url.searchParams.get("qty")) || 1));
@@ -39,6 +41,9 @@ export const loader = async ({ request }) => {
   ]);
   return { addresses, lines, buy: buy ? { variantId: buy, quantity: qty } : null };
 };
+
+/** Returned unawaited, so the page opens at once with a skeleton (ui/Deferred). */
+export const loader = (args) => ({ page: read(args) });
 
 export const action = async ({ request }) => {
   const body = await readBody(request);
@@ -107,7 +112,16 @@ const useDataUrl = (path) => {
 };
 
 export const Component = () => {
-  const { addresses, lines, buy } = useLoaderData();
+  const { page } = useLoaderData();
+  return (
+    <Deferred resolve={page} fallback={<div className="wrap pt-10 flex flex-col gap-6"><PageHeader title="Place your order." /><SkeletonBlock className="h-48" /><SkeletonBlock className="h-64" /></div>}>
+      {(data) => <Page data={data} />}
+    </Deferred>
+  );
+};
+
+const Page = ({ data }) => {
+  const { addresses, lines, buy } = data;
   const user = useUser();
   const logo = useDataUrl(RAZORPAY_LOGO);
   const place = useFetcher();

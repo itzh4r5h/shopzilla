@@ -1,5 +1,5 @@
-import { Suspense, useEffect, useRef, useState } from "react";
-import { Await, useFetcher, useLoaderData, useSearchParams } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { useFetcher, useLoaderData, useSearchParams } from "react-router";
 import { Camera, CircleCheck, KeyRound, Mail, MapPin, PencilLine, Phone, Plus, Star, Trash2, UserRound } from "lucide-react";
 import { toast } from "react-toastify";
 import { getSession, setSession } from "../../router/session";
@@ -20,6 +20,7 @@ import { addressFrom } from "../../lib/forms";
 import { formatPhone } from "../../lib/format";
 import { Avatar } from "../../ui/layout/ProfileMenu";
 import { SkeletonBlock } from "../../ui/Skeleton";
+import { Deferred } from "../../ui/Deferred";
 
 export const loader = async () => {
   const session = await getSession();
@@ -90,11 +91,9 @@ export const Component = () => {
           </div>
           <PasswordCard hasPassword={isPasswordExists} />
         </div>
-        <Suspense fallback={<SkeletonBlock className="h-64" />}>
-          <Await resolve={addresses} errorElement={<p>The addresses did not load.</p>}>
-            {(list) => <Addresses list={list} />}
-          </Await>
-        </Suspense>
+        <Deferred resolve={addresses} resetOn="path" fallback={<SkeletonBlock className="h-64" />} errorElement={<p>The addresses did not load.</p>}>
+          {(list) => <Addresses list={list} />}
+        </Deferred>
       </div>
     </div>
   );

@@ -11,8 +11,13 @@ import { BasicFields, OptionFields, SpecFields } from "../../ui/ProductDetailsFi
 import { OPTIONS_NOTE, productBodyFrom } from "../../lib/forms";
 import { Select } from "../../ui/Select";
 import { FormSection } from "../../ui/FormSection";
+import { Deferred } from "../../ui/Deferred";
+import { SkeletonBlock } from "../../ui/Skeleton";
 
-export const loader = async ({ request }) => (await load(request, listCategories())).data.categories;
+const read = async ({ request }) => (await load(request, listCategories())).data.categories;
+
+/** Returned unawaited, so the page opens at once with a skeleton (ui/Deferred). */
+export const loader = (args) => ({ page: read(args) });
 
 /** Creates the product as a draft, then opens its editor for variants and images. */
 export const action = async ({ request }) => {
@@ -30,7 +35,16 @@ export const action = async ({ request }) => {
 };
 
 export const Component = () => {
-  const categories = useLoaderData();
+  const { page } = useLoaderData();
+  return (
+    <Deferred resolve={page} fallback={<div className="wrap pt-6 flex flex-col gap-6"><PageHeader title="New product." /><SkeletonBlock className="h-96" /></div>}>
+      {(data) => <Page data={data} />}
+    </Deferred>
+  );
+};
+
+const Page = ({ data }) => {
+  const categories = data;
   const result = useActionData();
   const { state } = useNavigation();
   useActionToast(result);

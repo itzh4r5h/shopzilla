@@ -11,8 +11,10 @@ import { Pagination } from "../../ui/Pagination";
 import { EmptyState } from "../../ui/EmptyState";
 import { apiFor, scopeOf } from "./scope";
 import { useUser } from "../../router/useUser";
+import { Deferred } from "../../ui/Deferred";
+import { SkeletonBlock, SkeletonStats, SkeletonCards } from "../../ui/Skeleton";
 
-export const loader = async ({ request }) => {
+const read = async ({ request }) => {
   const p = Object.fromEntries(new URL(request.url).searchParams);
   const api = apiFor(request);
   const [list, stats] = await Promise.all([
@@ -21,6 +23,9 @@ export const loader = async ({ request }) => {
   ]);
   return { ...list, stats, scope: scopeOf(request) };
 };
+
+/** Returned unawaited, so the page opens at once with a skeleton (ui/Deferred). */
+export const loader = (args) => ({ page: read(args) });
 
 export const action = async ({ request }) => {
   const body = await readBody(request);
@@ -36,7 +41,16 @@ export const action = async ({ request }) => {
 };
 
 export const Component = () => {
-  const { products, pagination, stats, scope } = useLoaderData();
+  const { page } = useLoaderData();
+  return (
+    <Deferred resolve={page} fallback={<div className="wrap pt-6 flex flex-col gap-6"><SkeletonStats /><SkeletonBlock className="h-12" /><SkeletonCards /></div>}>
+      {(data) => <Page data={data} />}
+    </Deferred>
+  );
+};
+
+const Page = ({ data }) => {
+  const { products, pagination, stats, scope } = data;
   const [params] = useSearchParams();
   const { pathname } = useLocation();
   const s = stats.products;

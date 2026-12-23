@@ -12,8 +12,13 @@ import { IconPicker } from "../../ui/IconPicker";
 import { Dialog } from "../../ui/Dialog";
 import { Field } from "../../ui/Field";
 import { EmptyState } from "../../ui/EmptyState";
+import { Deferred } from "../../ui/Deferred";
+import { SkeletonBlock, SkeletonRows } from "../../ui/Skeleton";
 
-export const loader = async ({ request }) => (await load(request, listAdminCategories())).data.categories;
+const read = async ({ request }) => (await load(request, listAdminCategories())).data.categories;
+
+/** Returned unawaited, so the page opens at once with a skeleton (ui/Deferred). */
+export const loader = (args) => ({ page: read(args) });
 
 const nameProblem = (name = "") => (name.trim().length < 2 || name.trim().length > 50 ? "A name must have 2 to 50 characters." : null);
 
@@ -43,7 +48,16 @@ export const action = async ({ request }) => {
 };
 
 export const Component = () => {
-  const categories = useLoaderData();
+  const { page } = useLoaderData();
+  return (
+    <Deferred resolve={page} fallback={<div className="wrap pt-6 flex flex-col gap-6"><SkeletonBlock className="h-12" /><SkeletonRows rows={5} className="h-20" /></div>}>
+      {(data) => <Page data={data} />}
+    </Deferred>
+  );
+};
+
+const Page = ({ data }) => {
+  const categories = data;
   const [adding, setAdding] = useState(null); // null, "top", or a parent category
   return (
     <div className="wrap flex flex-col gap-8 pt-6">

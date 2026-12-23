@@ -23,8 +23,10 @@ import { apiFor, scopeOf } from "./scope";
 import { Select } from "../../ui/Select";
 import { COLOUR_NAMES, detectColour } from "../../lib/colour";
 import { PhotoCropDialog } from "../../ui/PhotoCropDialog";
+import { Deferred } from "../../ui/Deferred";
+import { SkeletonLines, SkeletonBlock } from "../../ui/Skeleton";
 
-export const loader = async ({ params, request }) => {
+const read = async ({ params, request }) => {
   const { product: raw, variants } = (await load(request, apiFor(request).get(params.id))).data;
   // The product endpoints send category and subcategory as plain ids, not populated objects.
   const [{ category: sub }, { category: top }] = await Promise.all([
@@ -38,6 +40,9 @@ export const loader = async ({ params, request }) => {
   };
   return { product, variants, definition: sub, scope: scopeOf(request) };
 };
+
+/** Returned unawaited, so the page opens at once with a skeleton (ui/Deferred). */
+export const loader = (args) => ({ page: read(args) });
 
 export const action = async ({ params, request }) => {
   const api = apiFor(request);
@@ -164,8 +169,17 @@ const dropUnusedColours = async (request, api, id) => {
 };
 
 export const Component = () => {
+  const { page } = useLoaderData();
+  return (
+    <Deferred resolve={page} fallback={<div className="wrap pt-6 flex flex-col gap-8"><SkeletonLines lines={2} /><SkeletonBlock className="h-96" /></div>}>
+      {(data) => <Page data={data} />}
+    </Deferred>
+  );
+};
+
+const Page = ({ data }) => {
   const { guard } = useConfirm();
-  const { product, variants, definition, scope } = useLoaderData();
+  const { product, variants, definition, scope } = data;
   const [params] = useSearchParams();
   const status = useFetcher();
   useActionToast(status);

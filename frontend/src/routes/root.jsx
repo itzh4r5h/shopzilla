@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Outlet, ScrollRestoration, useLoaderData, useRouteLoaderData } from "react-router";
 import { Bounce, ToastContainer } from "react-toastify";
 import { ConfirmProvider } from "../ui/ConfirmDialog";
@@ -11,6 +12,7 @@ import { Footer } from "../ui/layout/Footer";
 import { NavProgress } from "../ui/layout/NavProgress";
 import { ErrorPage } from "../ui/layout/ErrorPage";
 import { RouteSeo } from "../router/RouteSeo";
+import { prefetchPages } from "../router/pages";
 
 /**
  * Root route. The session middleware has already put the user in context;
@@ -66,6 +68,8 @@ export const Component = () => {
   const data = useLoaderData();
   const user = data ? data.user : peekSession();
   const cart = data?.cart ?? null;
+  const role = user?.role ?? null;
+  useEffect(() => prefetchPages(role), [role]);
   return (
     <Shell user={user} cart={cart}>
       <Outlet />

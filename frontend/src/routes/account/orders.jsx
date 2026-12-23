@@ -9,19 +9,32 @@ import { PageHeader } from "../../ui/PageHeader";
 import { StatusChips } from "../../ui/StatusChips";
 import { Pagination } from "../../ui/Pagination";
 import { EmptyState } from "../../ui/EmptyState";
+import { Deferred } from "../../ui/Deferred";
+import { SkeletonRows } from "../../ui/Skeleton";
 
-export const loader = async ({ request }) => {
+export const loader = ({ request }) => {
   const p = new URL(request.url).searchParams;
-  return (await load(request, listOrders({ status: p.get("status"), page: p.get("page"), limit: 10 }))).data;
+  return { page: load(request, listOrders({ status: p.get("status"), page: p.get("page"), limit: 10 })).then((r) => r.data) };
 };
 
 export const Component = () => {
-  const { orders, pagination } = useLoaderData();
+  const { page } = useLoaderData();
   const [params] = useSearchParams();
   return (
     <div className="wrap pt-10">
       <PageHeader title="Your orders." lead={params.get("paid") ? "Payment received. Your order is confirmed." : "Each shop sends a separate order. Follow the status of each order here."} />
       <StatusChips options={[...ORDER_STATUSES, "cancelled"]} />
+      <Deferred resolve={page} fallback={<div className="pt-8"><SkeletonRows rows={4} className="h-44" /></div>}>
+        {(data) => <Orders {...data} />}
+      </Deferred>
+    </div>
+  );
+};
+
+const Orders = ({ orders, pagination }) => {
+  const [params] = useSearchParams();
+  return (
+    <>
       {orders.length ? (
         <ul className="flex flex-col gap-6 pt-8">
           {orders.map((o) => (
@@ -34,7 +47,7 @@ export const Component = () => {
         <EmptyState icon={Package} title={params.get("status") ? `No ${params.get("status")} orders.` : "No orders yet."} action={<Link to="/products" className="btn btn--primary">Find products</Link>} />
       )}
       <Pagination totalPages={pagination?.totalPages} page={pagination?.page} />
-    </div>
+    </>
   );
 };
 
